@@ -90,6 +90,10 @@ tests/unit/              Vitest unit tests
 - The API never trusts client-supplied chapter/section IDs (derived from the lesson page) and
   returns 404 rather than revealing whether another student exists.
 
+## Deploying
+
+See [docs/DEPLOY.md](docs/DEPLOY.md) (Vercel + Supabase, Mumbai region).
+
 ## Open decisions (from the handover, section 19)
 
 Family-only vs school multi-tenant, launch languages, minimum age and consent workflow (India

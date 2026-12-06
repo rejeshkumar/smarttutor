@@ -1,4 +1,5 @@
 "use server";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -14,6 +15,15 @@ export type AuthState = { error?: string; info?: string };
 
 function safeNext(next?: string) {
   return next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+}
+
+/** Public origin of this deployment, for links in confirmation emails. */
+async function requestOrigin() {
+  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return `${proto}://${host}`;
 }
 
 export async function signIn(_prev: AuthState, form: FormData): Promise<AuthState> {
@@ -32,10 +42,14 @@ export async function signUp(_prev: AuthState, form: FormData): Promise<AuthStat
   const parsed = Credentials.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check your details." };
   const supabase = await createServerSupabase();
+  const origin = await requestOrigin();
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
-    options: { data: { display_name: parsed.data.displayName || undefined } },
+    options: {
+      data: { display_name: parsed.data.displayName || undefined },
+      emailRedirectTo: `${origin}/auth/callback`,
+    },
   });
   if (error) return { error: "Could not create the account. Try a different email." };
   if (!data.session) return { info: "Check your email to confirm your account, then sign in." };

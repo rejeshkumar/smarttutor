@@ -16,6 +16,15 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
 }
 
 async function LoginFormWithNext({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { next } = await searchParams;
-  return <LoginForm next={typeof next === "string" ? next : undefined} />;
+  const { next, error } = await searchParams;
+  return (
+    <>
+      {error === "confirm" && (
+        <p role="alert" className="text-sm text-red-700">
+          That confirmation link didn&apos;t work or has expired. Try signing in, or sign up again.
+        </p>
+      )}
+      <LoginForm next={typeof next === "string" ? next : undefined} />
+    </>
+  );
 }
