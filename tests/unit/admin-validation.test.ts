@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   ChapterInput,
+  ChapterPdfRecord,
+  chapterPdfPath,
+  pdfFileProblem,
   LessonPageInput,
   SectionInput,
   SubjectInput,
@@ -60,5 +63,26 @@ describe("neighbourIndex", () => {
     expect(neighbourIndex(3, 0, "up")).toBe(-1);
     expect(neighbourIndex(3, 2, "down")).toBe(-1);
     expect(neighbourIndex(3, -1, "down")).toBe(-1);
+  });
+});
+
+describe("chapter PDFs", () => {
+  const chapterId = "00000000-0000-4000-8000-000000000007";
+  it("accepts PDFs up to 50 MB only", () => {
+    expect(pdfFileProblem({ name: "iesc107.pdf", type: "application/pdf", size: 3_000_000 })).toBeNull();
+    expect(pdfFileProblem({ name: "notes.docx", type: "application/msword", size: 10 })).toMatch(/PDF/);
+    expect(pdfFileProblem({ name: "book.pdf", type: "application/pdf", size: 60 * 1024 * 1024 })).toMatch(/50 MB/);
+  });
+
+  it("builds a storage path inside the chapter's folder", () => {
+    expect(chapterPdfPath(chapterId, "Chapter 7 (NCERT).PDF", 123)).toBe(`chapters/${chapterId}/123-chapter-7-ncert.pdf`);
+  });
+
+  it("rejects a recorded path outside the chapter's folder", () => {
+    const ok = { chapterId, path: chapterPdfPath(chapterId, "a.pdf", 1), fileName: "a.pdf", size: "10" };
+    expect(ChapterPdfRecord.safeParse(ok).success).toBe(true);
+    const other = { ...ok, path: "chapters/00000000-0000-4000-8000-000000000008/1-a.pdf" };
+    expect(ChapterPdfRecord.safeParse(other).success).toBe(false);
+    expect(ChapterPdfRecord.safeParse({ ...ok, path: `chapters/${chapterId}/../x.pdf` }).success).toBe(false);
   });
 });

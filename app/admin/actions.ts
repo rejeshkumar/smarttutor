@@ -6,6 +6,8 @@ import type { z } from "zod";
 import { adminSupabase } from "@/lib/admin/auth";
 import {
   ChapterInput,
+  ChapterPdfRecord,
+  TEXTBOOK_BUCKET,
   ChapterUpdate,
   LessonPageInput,
   LessonPageUpdate,
@@ -183,11 +185,76 @@ export async function deleteChapter(_prev: ActionState, form: FormData): Promise
   const supabase = await adminSupabase();
   if (!supabase) return NOT_ALLOWED;
   const subjectId = idFrom(form, "subjectId");
+  const { data: pdf } = await supabase
+    .from("chapter_source_documents")
+    .select("storage_path")
+    .eq("chapter_id", idFrom(form))
+    .maybeSingle();
   const { data, error } = await supabase.from("chapters").delete().eq("id", idFrom(form)).select("id");
   if (error) return friendly(error, "chapter");
   if (!touched(data)) return NOT_ALLOWED;
+  if (pdf) await supabase.storage.from(TEXTBOOK_BUCKET).remove([pdf.storage_path]);
   revalidatePath("/", "layout");
   redirect(`/admin/subjects/${subjectId}`);
+}
+
+// ---------------------------------------------------------------------------
+// Chapter textbook PDF. The browser uploads the file straight to Storage (Vercel caps
+// request bodies at about 4.5 MB), then this records it against the chapter.
+// ---------------------------------------------------------------------------
+export async function recordChapterPdf(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const parsed = ChapterPdfRecord.safeParse(formObject(form));
+  if (!parsed.success) return invalid(parsed.error);
+  const r = parsed.data;
+
+  // The file must really be in Storage under this chapter's folder.
+  const folder = `chapters/${r.chapterId}`;
+  const name = r.path.slice(folder.length + 1);
+  const { data: listed, error: listError } = await supabase.storage
+    .from(TEXTBOOK_BUCKET)
+    .list(folder, { search: name, limit: 10 });
+  const stored = listed?.find((f) => f.name === name);
+  if (listError || !stored) return { error: "The upload didn't finish. Please try again." };
+
+  const { data: previous } = await supabase
+    .from("chapter_source_documents")
+    .select("storage_path")
+    .eq("chapter_id", r.chapterId)
+    .maybeSingle();
+  const { data: claims } = await supabase.auth.getClaims();
+  const size = Number((stored.metadata as { size?: number } | null)?.size ?? r.size);
+  const { error } = await supabase.from("chapter_source_documents").upsert({
+    chapter_id: r.chapterId,
+    storage_path: r.path,
+    file_name: r.fileName,
+    size_bytes: size > 0 ? size : r.size,
+    uploaded_by: claims?.claims?.sub ?? null,
+    uploaded_at: new Date().toISOString(),
+  });
+  if (error) {
+    await supabase.storage.from(TEXTBOOK_BUCKET).remove([r.path]);
+    return friendly(error, "textbook PDF");
+  }
+  if (previous && previous.storage_path !== r.path) {
+    await supabase.storage.from(TEXTBOOK_BUCKET).remove([previous.storage_path]);
+  }
+  return saved();
+}
+
+export async function removeChapterPdf(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const { data, error } = await supabase
+    .from("chapter_source_documents")
+    .delete()
+    .eq("chapter_id", idFrom(form, "chapterId"))
+    .select("storage_path");
+  if (error) return friendly(error, "textbook PDF");
+  if (!touched(data)) return NOT_ALLOWED;
+  await supabase.storage.from(TEXTBOOK_BUCKET).remove(data.map((d) => d.storage_path));
+  return saved();
 }
 
 // ---------------------------------------------------------------------------

@@ -127,3 +127,36 @@ export function formObject(form: FormData): Record<string, string> {
   for (const [k, v] of form.entries()) if (typeof v === "string") out[k] = v;
   return out;
 }
+
+// ---------------------------------------------------------------------------
+// Chapter textbook PDFs (private "textbooks" Storage bucket)
+// ---------------------------------------------------------------------------
+export const TEXTBOOK_BUCKET = "textbooks";
+export const MAX_PDF_BYTES = 50 * 1024 * 1024;
+
+/** Problem with a chosen file, or null when it can be uploaded. */
+export function pdfFileProblem(file: { name: string; type: string; size: number }): string | null {
+  const looksPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+  if (!looksPdf) return "Choose a PDF file.";
+  if (file.size <= 0) return "That file is empty.";
+  if (file.size > MAX_PDF_BYTES) return "That PDF is larger than 50 MB. Upload a single chapter instead of the whole book.";
+  return null;
+}
+
+/** Storage path for a chapter's PDF: chapters/<chapterId>/<timestamp>-<safe-name>.pdf */
+export function chapterPdfPath(chapterId: string, fileName: string, now = Date.now()): string {
+  const base = slugify(fileName.replace(/\.pdf$/i, "")) || "chapter";
+  return `chapters/${chapterId}/${now}-${base}.pdf`;
+}
+
+export const ChapterPdfRecord = z
+  .object({
+    chapterId: z.uuid(),
+    path: z.string().max(300),
+    fileName: z.string().trim().min(1).max(200),
+    size: z.coerce.number().int().positive().max(MAX_PDF_BYTES),
+  })
+  .refine((r) => /^chapters\/[0-9a-f-]{36}\/[0-9]+-[a-z0-9-]+\.pdf$/.test(r.path) && r.path.startsWith(`chapters/${r.chapterId}/`), {
+    message: "That upload doesn't belong to this chapter.",
+    path: ["path"],
+  });
