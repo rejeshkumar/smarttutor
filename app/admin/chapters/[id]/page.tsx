@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 import { ActionForm } from "@/components/admin/ActionForm";
+import { ChapterPdfUpload } from "@/components/admin/ChapterPdfUpload";
 import { MoveButtons } from "@/components/admin/MoveButtons";
 import {
   Breadcrumbs,
@@ -13,7 +14,7 @@ import {
   primaryButton,
   secondaryButton,
 } from "@/components/admin/fields";
-import { getChapterForAdmin } from "@/lib/admin/repository";
+import { getChapterForAdmin, textbookPdfUrl } from "@/lib/admin/repository";
 import { adminPageSupabase, NoAdminAccess } from "@/lib/admin/page";
 import {
   createSection,
@@ -42,6 +43,8 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
   if (!chapter) notFound();
   const subject = chapter.curriculum_versions;
   const nextCode = `${chapter.chapter_number}.${chapter.sections.length + 1}`;
+  const pdf = chapter.chapter_source_documents;
+  const pdfUrl = pdf ? await textbookPdfUrl(supabase, pdf.storage_path) : null;
 
   return (
     <>
@@ -90,6 +93,20 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
           Save chapter
         </button>
       </ActionForm>
+
+      <section aria-labelledby="textbook" className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5">
+        <h2 id="textbook" className="text-lg font-semibold">
+          Textbook PDF
+        </h2>
+        <ChapterPdfUpload
+          chapterId={chapter.id}
+          current={
+            pdf
+              ? { fileName: pdf.file_name, sizeBytes: pdf.size_bytes, uploadedAt: pdf.uploaded_at, url: pdfUrl }
+              : null
+          }
+        />
+      </section>
 
       <section aria-labelledby="sections" className="flex flex-col gap-4">
         <h2 id="sections" className="text-xl font-bold">

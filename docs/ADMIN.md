@@ -28,3 +28,18 @@ where u.id = p.id and u.email = 'you@example.com';
 
 Sign out and back in, then open `/admin` (an **Admin** link also appears in the header of
 the dashboard).
+
+## Textbook PDFs
+
+Each chapter page has a **Textbook PDF** box: upload the chapter's PDF (up to 50 MB),
+open it, replace it, or remove it. The subject page shows which chapters have one.
+
+- Files go to the private Supabase Storage bucket `textbooks`, under
+  `chapters/<chapter id>/`. Storage policies let only `admin` and `curriculum_approver`
+  read or write it. Learners never get the file.
+- The browser uploads straight to Storage, because Vercel limits request bodies to about
+  4.5 MB. The server then checks the file is there and records it in
+  `chapter_source_documents`.
+- One PDF per chapter. Uploading again replaces the old file and deletes it.
+- PDFs are per chapter, not per subject, because NCERT publishes each chapter as its own
+  PDF and later features (questions answered from the chapter) will work chapter by chapter.

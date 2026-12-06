@@ -53,6 +53,9 @@ async function Subject({ params }: { params: Promise<{ id: string }> }) {
         <h2 id="chapters" className="text-xl font-bold">
           Chapters
         </h2>
+        <p className="text-sm text-slate-600">
+          Open a chapter to upload its textbook PDF and add its sections and lesson pages.
+        </p>
         {subject.chapters.length === 0 ? (
           <p className="text-slate-600">No chapters yet. Add the first one below.</p>
         ) : (
@@ -64,8 +67,11 @@ async function Subject({ params }: { params: Promise<{ id: string }> }) {
                     <span className="mr-3 text-sm font-semibold text-brand-700">Chapter {c.chapter_number}</span>
                     <span className="font-medium">{c.title}</span>
                   </span>
-                  <span className="text-sm text-slate-500">
-                    {c.sectionCount} {c.sectionCount === 1 ? "section" : "sections"}
+                  <span className="flex items-center gap-3 text-sm text-slate-500">
+                    <span className={c.hasPdf ? "text-green-700" : ""}>{c.hasPdf ? "PDF uploaded" : "No PDF"}</span>
+                    <span>
+                      {c.sectionCount} {c.sectionCount === 1 ? "section" : "sections"}
+                    </span>
                   </span>
                 </Link>
               </li>

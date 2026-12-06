@@ -29,7 +29,7 @@ export async function getSubject(supabase: ServerSupabase, id: string) {
   const { data, error } = await supabase
     .from("curriculum_versions")
     .select(
-      "id, board, grade, subject, textbook, edition, version, status, chapters(id, chapter_number, title, slug, sequence, sections(count))",
+      "id, board, grade, subject, textbook, edition, version, status, chapters(id, chapter_number, title, slug, sequence, sections(count), chapter_source_documents(chapter_id))",
     )
     .eq("id", id)
     .order("chapter_number", { referencedTable: "chapters" })
@@ -41,6 +41,7 @@ export async function getSubject(supabase: ServerSupabase, id: string) {
     chapters: data.chapters.map((c) => ({
       ...c,
       sectionCount: (c.sections as unknown as Array<{ count: number }>)[0]?.count ?? 0,
+      hasPdf: c.chapter_source_documents !== null,
     })),
   };
 }
@@ -51,6 +52,7 @@ export async function getChapterForAdmin(supabase: ServerSupabase, id: string) {
     .select(
       `id, chapter_number, title, slug, curriculum_version_id,
        curriculum_versions(id, grade, subject, board, status),
+       chapter_source_documents(storage_path, file_name, size_bytes, uploaded_at),
        sections(id, section_code, title, sequence, source_page_start, source_page_end,
          lesson_pages(id, sequence, title, content_status))`,
     )
@@ -79,4 +81,10 @@ export async function getLessonPageForAdmin(supabase: ServerSupabase, id: string
     .maybeSingle();
   if (error) throw error;
   return data;
+}
+
+/** Short-lived link for an admin to open a chapter's textbook PDF. */
+export async function textbookPdfUrl(supabase: ServerSupabase, path: string) {
+  const { data } = await supabase.storage.from("textbooks").createSignedUrl(path, 60 * 60);
+  return data?.signedUrl ?? null;
 }
