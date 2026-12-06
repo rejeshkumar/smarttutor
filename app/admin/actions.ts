@@ -2,8 +2,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { PostgrestError } from "@supabase/supabase-js";
-import type { z } from "zod";
+import { z } from "zod";
 import { adminSupabase } from "@/lib/admin/auth";
+import { AiProviderError, aiProvider } from "@/lib/ai/provider";
 import {
   ChapterInput,
   ChapterPdfRecord,
@@ -12,6 +13,7 @@ import {
   LessonPageInput,
   LessonPageUpdate,
   MoveInput,
+  QuizQuestionUpdate,
   SectionInput,
   SectionUpdate,
   SubjectInput,
@@ -23,7 +25,7 @@ import {
 } from "@/lib/admin/validation";
 import type { ServerSupabase } from "@/lib/supabase/server";
 
-export type ActionState = { error?: string; ok?: boolean; at?: number };
+export type ActionState = { error?: string; ok?: boolean; at?: number; message?: string };
 
 const NOT_ALLOWED: ActionState = { error: "You need admin access to change the curriculum." };
 
@@ -255,6 +257,107 @@ export async function removeChapterPdf(_prev: ActionState, form: FormData): Prom
   if (!touched(data)) return NOT_ALLOWED;
   await supabase.storage.from(TEXTBOOK_BUCKET).remove(data.map((d) => d.storage_path));
   return saved();
+}
+
+// ---------------------------------------------------------------------------
+// AI drafts from the chapter's textbook PDF. Everything is saved as a draft for an admin to
+// review and publish; nothing reaches learners until a person publishes it.
+// ---------------------------------------------------------------------------
+export async function draftChapterFromPdf(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const chapterId = z.uuid().safeParse(idFrom(form, "chapterId"));
+  if (!chapterId.success) return { error: "That chapter no longer exists." };
+  const provider = aiProvider();
+  if (!provider) {
+    return { error: "AI drafting isn't switched on yet. Add OPENAI_API_KEY to the server's environment variables." };
+  }
+
+  const { data: chapter, error: chapterError } = await supabase
+    .from("chapters")
+    .select(
+      "chapter_number, title, curriculum_versions(board, grade, subject, textbook), chapter_source_documents(storage_path, file_name)",
+    )
+    .eq("id", chapterId.data)
+    .maybeSingle();
+  if (chapterError) return friendly(chapterError, "draft");
+  if (!chapter) return { error: "That chapter no longer exists." };
+  const pdf = chapter.chapter_source_documents;
+  if (!pdf) return { error: "Upload the chapter's textbook PDF first." };
+
+  const { data: file, error: downloadError } = await supabase.storage.from(TEXTBOOK_BUCKET).download(pdf.storage_path);
+  if (downloadError || !file) return { error: "Couldn't open the uploaded PDF. Try uploading it again." };
+
+  const subject = chapter.curriculum_versions;
+  let draft;
+  try {
+    draft = await provider.draftChapter({
+      chapter: {
+        board: subject.board,
+        grade: subject.grade,
+        subject: subject.subject,
+        textbook: subject.textbook,
+        chapterNumber: chapter.chapter_number,
+        chapterTitle: chapter.title,
+      },
+      pdf: { fileName: pdf.file_name, bytes: new Uint8Array(await file.arrayBuffer()) },
+    });
+  } catch (e) {
+    if (e instanceof AiProviderError) return { error: e.message };
+    console.error("AI chapter draft failed", e);
+    return { error: "Drafting failed. Please try again." };
+  }
+
+  const { data: counts, error } = await supabase.rpc("import_chapter_draft", {
+    p_chapter_id: chapterId.data,
+    p_draft: draft,
+  });
+  if (error) return friendly(error, "draft");
+  const c = counts as { sections: number; pages: number; questions: number };
+  revalidatePath("/", "layout");
+  return {
+    ok: true,
+    at: Date.now(),
+    message: `Drafted ${c.pages} lesson pages (${c.sections} new sections) and ${c.questions} quiz questions. They're saved as drafts: review each one and publish it when it's ready.`,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Quiz questions
+// ---------------------------------------------------------------------------
+export async function updateQuizQuestion(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const parsed = QuizQuestionUpdate.safeParse(formObject(form));
+  if (!parsed.success) return invalid(parsed.error);
+  const q = parsed.data;
+  const { data, error } = await supabase
+    .from("quiz_questions")
+    .update({
+      prompt: q.prompt,
+      options: q.options,
+      correct_option: q.correctOption,
+      explanation: q.explanation,
+      difficulty: q.difficulty,
+      section_id: q.sectionId,
+      content_status: q.status,
+    })
+    .eq("id", q.id)
+    .select("id");
+  if (error) return friendly(error, "quiz question");
+  if (!touched(data)) return NOT_ALLOWED;
+  return saved();
+}
+
+export async function deleteQuizQuestion(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const chapterId = idFrom(form, "chapterId");
+  const { data, error } = await supabase.from("quiz_questions").delete().eq("id", idFrom(form)).select("id");
+  if (error) return friendly(error, "quiz question");
+  if (!touched(data)) return NOT_ALLOWED;
+  revalidatePath("/", "layout");
+  redirect(`/admin/chapters/${chapterId}#quiz`);
 }
 
 // ---------------------------------------------------------------------------

@@ -12,10 +12,20 @@ type Props = {
   resetOnSuccess?: boolean;
   /** Ask before submitting, for deletes. */
   confirmMessage?: string;
+  /** Shown while the action runs, for slow actions. */
+  pendingMessage?: string;
 };
 
 /** A form bound to an admin server action that shows its error or success inline. */
-export function ActionForm({ action, children, className, successMessage, resetOnSuccess, confirmMessage }: Props) {
+export function ActionForm({
+  action,
+  children,
+  className,
+  successMessage,
+  resetOnSuccess,
+  confirmMessage,
+  pendingMessage,
+}: Props) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(action, {});
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -41,9 +51,14 @@ export function ActionForm({ action, children, className, successMessage, resetO
           {state.error}
         </p>
       )}
-      {state.ok && successMessage && !pending && (
+      {pending && pendingMessage && (
+        <p role="status" className="basis-full text-sm text-slate-600">
+          {pendingMessage}
+        </p>
+      )}
+      {state.ok && (state.message ?? successMessage) && !pending && (
         <p role="status" className="basis-full text-sm text-green-700">
-          {successMessage}
+          {state.message ?? successMessage}
         </p>
       )}
     </form>
