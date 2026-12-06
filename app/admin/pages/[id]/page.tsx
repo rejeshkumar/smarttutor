@@ -1,0 +1,65 @@
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { z } from "zod";
+import { ActionForm } from "@/components/admin/ActionForm";
+import { LessonPageFields } from "@/components/admin/LessonPageFields";
+import { Breadcrumbs, dangerButton, primaryButton } from "@/components/admin/fields";
+import { getLessonPageForAdmin } from "@/lib/admin/repository";
+import { adminPageSupabase, NoAdminAccess } from "@/lib/admin/page";
+import { deleteLessonPage, updateLessonPage } from "../../actions";
+
+export default function EditLessonPage({ params }: PageProps<"/admin/pages/[id]">) {
+  return (
+    <Suspense fallback={<p className="text-slate-500">Loading…</p>}>
+      <EditPage params={params} />
+    </Suspense>
+  );
+}
+
+async function EditPage({ params }: { params: Promise<{ id: string }> }) {
+  const supabase = await adminPageSupabase();
+  if (!supabase) return <NoAdminAccess />;
+  const id = z.uuid().safeParse((await params).id);
+  if (!id.success) notFound();
+  const page = await getLessonPageForAdmin(supabase, id.data);
+  if (!page) notFound();
+  const section = page.sections;
+  const chapter = section.chapters;
+  const subject = chapter.curriculum_versions;
+
+  return (
+    <>
+      <Breadcrumbs
+        items={[
+          { href: "/admin", label: "Admin" },
+          { href: `/admin?grade=${subject.grade}`, label: `Class ${subject.grade}` },
+          { href: `/admin/subjects/${subject.id}`, label: subject.subject },
+          { href: `/admin/chapters/${chapter.id}`, label: `Chapter ${chapter.chapter_number}` },
+          { label: page.title },
+        ]}
+      />
+      <h1 className="text-2xl font-bold">
+        {section.section_code} {section.title}: page {page.sequence}
+      </h1>
+      <ActionForm
+        key={page.id}
+        action={updateLessonPage}
+        successMessage="Saved."
+        className="flex flex-wrap items-end gap-4 rounded-xl border border-slate-200 bg-white p-5"
+      >
+        <input type="hidden" name="id" value={page.id} />
+        <LessonPageFields page={page} />
+        <button type="submit" className={primaryButton}>
+          Save page
+        </button>
+      </ActionForm>
+      <ActionForm action={deleteLessonPage} confirmMessage="Delete this lesson page? This can't be undone.">
+        <input type="hidden" name="id" value={page.id} />
+        <input type="hidden" name="chapterId" value={chapter.id} />
+        <button type="submit" className={dangerButton}>
+          Delete lesson page
+        </button>
+      </ActionForm>
+    </>
+  );
+}
