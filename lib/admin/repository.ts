@@ -1,0 +1,82 @@
+import "server-only";
+import type { ServerSupabase } from "@/lib/supabase/server";
+
+/** Subjects (curriculum versions) for one class, with chapter counts, in every status. */
+export async function listSubjectsForGrade(supabase: ServerSupabase, grade: string) {
+  const { data, error } = await supabase
+    .from("curriculum_versions")
+    .select("id, board, grade, subject, textbook, edition, version, status, chapters(count)")
+    .eq("grade", grade)
+    .order("subject")
+    .order("version");
+  if (error) throw error;
+  return data.map((v) => ({
+    ...v,
+    chapterCount: (v.chapters as unknown as Array<{ count: number }>)[0]?.count ?? 0,
+  }));
+}
+
+/** Number of subjects per class, for the class tabs. */
+export async function countSubjectsByGrade(supabase: ServerSupabase) {
+  const { data, error } = await supabase.from("curriculum_versions").select("grade");
+  if (error) throw error;
+  const counts = new Map<string, number>();
+  for (const row of data) counts.set(row.grade, (counts.get(row.grade) ?? 0) + 1);
+  return counts;
+}
+
+export async function getSubject(supabase: ServerSupabase, id: string) {
+  const { data, error } = await supabase
+    .from("curriculum_versions")
+    .select(
+      "id, board, grade, subject, textbook, edition, version, status, chapters(id, chapter_number, title, slug, sequence, sections(count))",
+    )
+    .eq("id", id)
+    .order("chapter_number", { referencedTable: "chapters" })
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return {
+    ...data,
+    chapters: data.chapters.map((c) => ({
+      ...c,
+      sectionCount: (c.sections as unknown as Array<{ count: number }>)[0]?.count ?? 0,
+    })),
+  };
+}
+
+export async function getChapterForAdmin(supabase: ServerSupabase, id: string) {
+  const { data, error } = await supabase
+    .from("chapters")
+    .select(
+      `id, chapter_number, title, slug, curriculum_version_id,
+       curriculum_versions(id, grade, subject, board, status),
+       sections(id, section_code, title, sequence, source_page_start, source_page_end,
+         lesson_pages(id, sequence, title, content_status))`,
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return {
+    ...data,
+    sections: [...data.sections]
+      .sort((a, b) => a.sequence - b.sequence)
+      .map((s) => ({ ...s, lesson_pages: [...s.lesson_pages].sort((a, b) => a.sequence - b.sequence) })),
+  };
+}
+
+export async function getLessonPageForAdmin(supabase: ServerSupabase, id: string) {
+  const { data, error } = await supabase
+    .from("lesson_pages")
+    .select(
+      `id, section_id, sequence, title, teaching_text, practical_example, activity, key_point, formula,
+       printed_page_ref, content_status,
+       sections(id, section_code, title, chapter_id, chapters(id, title, chapter_number,
+         curriculum_versions(id, grade, subject)))`,
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}

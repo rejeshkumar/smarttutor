@@ -1,0 +1,381 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import type { PostgrestError } from "@supabase/supabase-js";
+import type { z } from "zod";
+import { adminSupabase } from "@/lib/admin/auth";
+import {
+  ChapterInput,
+  ChapterUpdate,
+  LessonPageInput,
+  LessonPageUpdate,
+  MoveInput,
+  SectionInput,
+  SectionUpdate,
+  SubjectInput,
+  SubjectUpdate,
+  chapterSlug,
+  formObject,
+  neighbourIndex,
+  uniqueSlug,
+} from "@/lib/admin/validation";
+import type { ServerSupabase } from "@/lib/supabase/server";
+
+export type ActionState = { error?: string; ok?: boolean; at?: number };
+
+const NOT_ALLOWED: ActionState = { error: "You need admin access to change the curriculum." };
+
+function friendly(error: PostgrestError, what: string): ActionState {
+  switch (error.code) {
+    case "23505":
+      return { error: `That ${what} already exists. Use a different number or name.` };
+    case "23503":
+      return {
+        error: `This ${what} can't be deleted because learners already have progress on it. Set it to draft or retired instead.`,
+      };
+    case "42501":
+      return NOT_ALLOWED;
+    default:
+      console.error(`admin ${what} write failed`, error);
+      return { error: `Could not save the ${what}. Please try again.` };
+  }
+}
+
+function invalid(error: z.ZodError): ActionState {
+  return { error: error.issues[0]?.message ?? "Check the details." };
+}
+
+function saved(): ActionState {
+  revalidatePath("/", "layout");
+  return { ok: true, at: Date.now() };
+}
+
+/** RLS turns a forbidden update or delete into zero rows rather than an error. */
+function touched(rows: unknown[] | null): boolean {
+  return Array.isArray(rows) && rows.length > 0;
+}
+
+function idFrom(form: FormData, key = "id"): string {
+  return String(form.get(key) ?? "");
+}
+
+// ---------------------------------------------------------------------------
+// Subjects: one curriculum version = one subject and textbook for a class.
+// ---------------------------------------------------------------------------
+export async function createSubject(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const parsed = SubjectInput.safeParse(formObject(form));
+  if (!parsed.success) return invalid(parsed.error);
+  const s = parsed.data;
+  const { data, error } = await supabase
+    .from("curriculum_versions")
+    .insert({
+      board: s.board,
+      grade: s.grade,
+      subject: s.subject,
+      textbook: s.textbook,
+      edition: s.edition,
+      version: s.version,
+      status: "draft",
+    })
+    .select("id")
+    .single();
+  if (error) return friendly(error, "subject");
+  revalidatePath("/", "layout");
+  redirect(`/admin/subjects/${data.id}`);
+}
+
+export async function updateSubject(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const parsed = SubjectUpdate.safeParse(formObject(form));
+  if (!parsed.success) return invalid(parsed.error);
+  const s = parsed.data;
+  const { data: claims } = await supabase.auth.getClaims();
+  const { data, error } = await supabase
+    .from("curriculum_versions")
+    .update({
+      subject: s.subject,
+      textbook: s.textbook,
+      edition: s.edition,
+      version: s.version,
+      status: s.status,
+      ...(s.status === "published"
+        ? { published_at: new Date().toISOString(), approved_by: claims?.claims?.sub ?? null }
+        : {}),
+    })
+    .eq("id", s.id)
+    .select("id");
+  if (error) return friendly(error, "subject");
+  if (!touched(data)) return NOT_ALLOWED;
+  return saved();
+}
+
+export async function deleteSubject(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const grade = idFrom(form, "grade");
+  const { data, error } = await supabase.from("curriculum_versions").delete().eq("id", idFrom(form)).select("id");
+  if (error) return friendly(error, "subject");
+  if (!touched(data)) return NOT_ALLOWED;
+  revalidatePath("/", "layout");
+  redirect(`/admin?grade=${encodeURIComponent(grade)}`);
+}
+
+// ---------------------------------------------------------------------------
+// Chapters
+// ---------------------------------------------------------------------------
+export async function createChapter(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const parsed = ChapterInput.safeParse(formObject(form));
+  if (!parsed.success) return invalid(parsed.error);
+  const c = parsed.data;
+
+  const { data: version, error: vErr } = await supabase
+    .from("curriculum_versions")
+    .select("grade, subject")
+    .eq("id", c.curriculumVersionId)
+    .maybeSingle();
+  if (vErr) return friendly(vErr, "chapter");
+  if (!version) return { error: "That subject no longer exists." };
+
+  // Learners open chapters at /learn/<slug>, so keep slugs unique across every class.
+  const base = chapterSlug(version.grade, version.subject, c.title);
+  const { data: clashes } = await supabase.from("chapters").select("slug").like("slug", `${base}%`);
+  const slug = uniqueSlug(base, (clashes ?? []).map((r) => r.slug));
+
+  const { data, error } = await supabase
+    .from("chapters")
+    .insert({
+      curriculum_version_id: c.curriculumVersionId,
+      chapter_number: c.chapterNumber,
+      sequence: c.chapterNumber,
+      title: c.title,
+      slug,
+    })
+    .select("id")
+    .single();
+  if (error) return friendly(error, "chapter");
+  revalidatePath("/", "layout");
+  redirect(`/admin/chapters/${data.id}`);
+}
+
+export async function updateChapter(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const parsed = ChapterUpdate.safeParse(formObject(form));
+  if (!parsed.success) return invalid(parsed.error);
+  const c = parsed.data;
+  // The slug stays as created, so saved links and resume points keep working after a rename.
+  const { data, error } = await supabase
+    .from("chapters")
+    .update({ chapter_number: c.chapterNumber, sequence: c.chapterNumber, title: c.title })
+    .eq("id", c.id)
+    .select("id");
+  if (error) return friendly(error, "chapter");
+  if (!touched(data)) return NOT_ALLOWED;
+  return saved();
+}
+
+export async function deleteChapter(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const subjectId = idFrom(form, "subjectId");
+  const { data, error } = await supabase.from("chapters").delete().eq("id", idFrom(form)).select("id");
+  if (error) return friendly(error, "chapter");
+  if (!touched(data)) return NOT_ALLOWED;
+  revalidatePath("/", "layout");
+  redirect(`/admin/subjects/${subjectId}`);
+}
+
+// ---------------------------------------------------------------------------
+// Sections
+// ---------------------------------------------------------------------------
+export async function createSection(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const parsed = SectionInput.safeParse(formObject(form));
+  if (!parsed.success) return invalid(parsed.error);
+  const s = parsed.data;
+  const { data: last } = await supabase
+    .from("sections")
+    .select("sequence")
+    .eq("chapter_id", s.chapterId)
+    .order("sequence", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const { error } = await supabase.from("sections").insert({
+    chapter_id: s.chapterId,
+    section_code: s.code,
+    title: s.title,
+    sequence: (last?.sequence ?? 0) + 1,
+    source_page_start: s.pageStart,
+    source_page_end: s.pageEnd,
+  });
+  if (error) return friendly(error, "section");
+  return saved();
+}
+
+export async function updateSection(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const parsed = SectionUpdate.safeParse(formObject(form));
+  if (!parsed.success) return invalid(parsed.error);
+  const s = parsed.data;
+  const { data, error } = await supabase
+    .from("sections")
+    .update({
+      section_code: s.code,
+      title: s.title,
+      source_page_start: s.pageStart,
+      source_page_end: s.pageEnd,
+    })
+    .eq("id", s.id)
+    .select("id");
+  if (error) return friendly(error, "section");
+  if (!touched(data)) return NOT_ALLOWED;
+  return saved();
+}
+
+export async function deleteSection(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const { data, error } = await supabase.from("sections").delete().eq("id", idFrom(form)).select("id");
+  if (error) return friendly(error, "section");
+  if (!touched(data)) return NOT_ALLOWED;
+  return saved();
+}
+
+export async function moveSection(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const parsed = MoveInput.safeParse(formObject(form));
+  if (!parsed.success) return invalid(parsed.error);
+  const { data: row } = await supabase.from("sections").select("chapter_id").eq("id", parsed.data.id).maybeSingle();
+  if (!row) return NOT_ALLOWED;
+  const { data: siblings, error } = await supabase
+    .from("sections")
+    .select("id, sequence")
+    .eq("chapter_id", row.chapter_id)
+    .order("sequence");
+  if (error) return friendly(error, "section");
+  return swapSequence(supabase, "sections", siblings, parsed.data.id, parsed.data.direction);
+}
+
+// ---------------------------------------------------------------------------
+// Lesson pages
+// ---------------------------------------------------------------------------
+function pageColumns(p: Omit<z.infer<typeof LessonPageUpdate>, "id">) {
+  return {
+    title: p.title,
+    teaching_text: p.teachingText,
+    practical_example: p.practicalExample,
+    activity: p.activity,
+    key_point: p.keyPoint,
+    formula: p.formula,
+    printed_page_ref: p.printedPageRef,
+    content_status: p.status,
+  };
+}
+
+export async function createLessonPage(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const parsed = LessonPageInput.safeParse(formObject(form));
+  if (!parsed.success) return invalid(parsed.error);
+  const { sectionId, ...fields } = parsed.data;
+  const { data: section } = await supabase.from("sections").select("chapter_id").eq("id", sectionId).maybeSingle();
+  if (!section) return { error: "That section no longer exists." };
+  const { data: last } = await supabase
+    .from("lesson_pages")
+    .select("sequence")
+    .eq("section_id", sectionId)
+    .order("sequence", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const { error } = await supabase.from("lesson_pages").insert({
+    section_id: sectionId,
+    sequence: (last?.sequence ?? 0) + 1,
+    ...pageColumns(fields),
+  });
+  if (error) return friendly(error, "lesson page");
+  revalidatePath("/", "layout");
+  redirect(`/admin/chapters/${section.chapter_id}#section-${sectionId}`);
+}
+
+export async function updateLessonPage(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const parsed = LessonPageUpdate.safeParse(formObject(form));
+  if (!parsed.success) return invalid(parsed.error);
+  const { data, error } = await supabase
+    .from("lesson_pages")
+    .update(pageColumns(parsed.data))
+    .eq("id", parsed.data.id)
+    .select("id");
+  if (error) return friendly(error, "lesson page");
+  if (!touched(data)) return NOT_ALLOWED;
+  return saved();
+}
+
+export async function deleteLessonPage(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const chapterId = idFrom(form, "chapterId");
+  const { data, error } = await supabase.from("lesson_pages").delete().eq("id", idFrom(form)).select("id");
+  if (error) return friendly(error, "lesson page");
+  if (!touched(data)) return NOT_ALLOWED;
+  revalidatePath("/", "layout");
+  redirect(`/admin/chapters/${chapterId}`);
+}
+
+export async function moveLessonPage(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const parsed = MoveInput.safeParse(formObject(form));
+  if (!parsed.success) return invalid(parsed.error);
+  const { data: row } = await supabase
+    .from("lesson_pages")
+    .select("section_id")
+    .eq("id", parsed.data.id)
+    .maybeSingle();
+  if (!row) return NOT_ALLOWED;
+  const { data: siblings, error } = await supabase
+    .from("lesson_pages")
+    .select("id, sequence")
+    .eq("section_id", row.section_id)
+    .order("sequence");
+  if (error) return friendly(error, "lesson page");
+  return swapSequence(supabase, "lesson_pages", siblings, parsed.data.id, parsed.data.direction);
+}
+
+/**
+ * Swaps an item's sequence with its neighbour. lesson_pages is unique on (section, sequence),
+ * so the item parks on a free negative sequence first.
+ */
+async function swapSequence(
+  supabase: ServerSupabase,
+  table: "sections" | "lesson_pages",
+  siblings: Array<{ id: string; sequence: number }>,
+  id: string,
+  direction: "up" | "down",
+): Promise<ActionState> {
+  const index = siblings.findIndex((s) => s.id === id);
+  const target = neighbourIndex(siblings.length, index, direction);
+  if (target < 0) return { ok: true };
+  const a = siblings[index];
+  const b = siblings[target];
+  const what = table === "sections" ? "section" : "lesson page";
+  const steps: Array<[string, number]> = [
+    [a.id, -1 - Math.abs(b.sequence)],
+    [b.id, a.sequence],
+    [a.id, b.sequence],
+  ];
+  for (const [rowId, sequence] of steps) {
+    const { error } = await supabase.from(table).update({ sequence }).eq("id", rowId);
+    if (error) return friendly(error, what);
+  }
+  return saved();
+}

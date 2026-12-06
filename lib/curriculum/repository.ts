@@ -43,8 +43,10 @@ export async function listCurriculum(supabase: ServerSupabase, filters: { grade?
   return data;
 }
 
+// Learner view: only published subjects and published pages. Admins can read drafts through RLS,
+// so these filters keep drafts out of the lesson player for them too.
 const CHAPTER_SELECT =
-  "id, title, slug, chapter_number, sections(id, section_code, title, sequence, lesson_pages(id, section_id, sequence, title, teaching_text, practical_example, activity, key_point, formula))";
+  "id, title, slug, chapter_number, curriculum_versions!inner(status), sections(id, section_code, title, sequence, lesson_pages(id, section_id, sequence, title, teaching_text, practical_example, activity, key_point, formula))";
 
 type ChapterRow = {
   id: string;
@@ -100,17 +102,18 @@ function mapChapter(row: ChapterRow): ChapterWithLessons {
   };
 }
 
+function publishedOnly<Q extends { eq(column: string, value: string): Q }>(query: Q): Q {
+  return query.eq("curriculum_versions.status", "published").eq("sections.lesson_pages.content_status", "published");
+}
+
 export async function getChapterById(supabase: ServerSupabase, id: string) {
-  const { data, error } = await supabase.from("chapters").select(CHAPTER_SELECT).eq("id", id).maybeSingle();
+  const { data, error } = await publishedOnly(supabase.from("chapters").select(CHAPTER_SELECT).eq("id", id)).maybeSingle();
   if (error) throw error;
   return data ? mapChapter(data as unknown as ChapterRow) : null;
 }
 
 export async function getChapterBySlug(supabase: ServerSupabase, slug: string) {
-  const { data, error } = await supabase
-    .from("chapters")
-    .select(CHAPTER_SELECT)
-    .eq("slug", slug)
+  const { data, error } = await publishedOnly(supabase.from("chapters").select(CHAPTER_SELECT).eq("slug", slug))
     .limit(1)
     .maybeSingle();
   if (error) throw error;

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/layout/AppHeader";
+import { isAdmin } from "@/lib/admin/auth";
 import { flattenPages, getChapterBySlug, listCurriculum } from "@/lib/curriculum/repository";
 import { completionRatio } from "@/lib/progress/resume";
 import { getActiveStudent, listAccessibleStudents } from "@/lib/students/active";
@@ -26,11 +27,13 @@ async function Dashboard() {
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims?.sub) redirect("/login");
 
-  const [students, active, curriculum] = await Promise.all([
+  const [students, active, admin] = await Promise.all([
     listAccessibleStudents(supabase),
     getActiveStudent(supabase),
-    listCurriculum(supabase),
+    isAdmin(supabase),
   ]);
+  // Each learner sees only the subjects configured for their own class.
+  const curriculum = active ? await listCurriculum(supabase, { grade: active.gradeLevel }) : [];
 
   // Progress per chapter for the active learner
   const chapterProgress = new Map<string, number>();
@@ -63,7 +66,7 @@ async function Dashboard() {
 
   return (
     <>
-      <AppHeader studentName={active?.displayName} />
+      <AppHeader studentName={active?.displayName} showAdmin={admin} />
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-6 py-10">
         <section aria-labelledby="learners" className="flex flex-col gap-4">
           <h1 id="learners" className="text-2xl font-bold">
@@ -101,6 +104,11 @@ async function Dashboard() {
             <h2 id="chapters" className="text-xl font-bold">
               Chapters
             </h2>
+            {curriculum.length === 0 && (
+              <p className="text-slate-600">
+                No subjects are published for Grade {active.gradeLevel} yet. Check back soon.
+              </p>
+            )}
             {curriculum.map((version) => (
               <div key={version.id} className="flex flex-col gap-3">
                 <p className="text-sm text-slate-500">

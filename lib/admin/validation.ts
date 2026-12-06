@@ -1,0 +1,129 @@
+import { z } from "zod";
+
+/** Classes offered in SmartTutor. Matches the grades a guardian can pick for a child. */
+export const GRADES = ["6", "7", "8", "9", "10", "11", "12"] as const;
+export const Grade = z.enum(GRADES);
+
+export const BOARDS = ["CBSE"] as const;
+export const ContentStatus = z.enum(["draft", "review", "published", "retired"]);
+export type ContentStatus = z.infer<typeof ContentStatus>;
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((v) => (v === "" ? null : v))
+    .nullable()
+    .default(null);
+
+const optionalPage = z
+  .union([z.literal(""), z.coerce.number().int().min(1).max(2000)])
+  .transform((v) => (v === "" ? null : v))
+  .nullable()
+  .default(null);
+
+export const SubjectInput = z.object({
+  grade: Grade,
+  board: z.enum(BOARDS).default("CBSE"),
+  subject: z.string().trim().min(1, "Enter a subject name").max(40),
+  textbook: z.string().trim().min(1, "Enter the textbook name").max(80),
+  edition: optionalText(40),
+  version: z.string().trim().min(1).max(40).default("1"),
+});
+
+export const SubjectUpdate = SubjectInput.omit({ grade: true, board: true }).extend({
+  id: z.uuid(),
+  status: ContentStatus,
+});
+
+export const ChapterInput = z.object({
+  curriculumVersionId: z.uuid(),
+  chapterNumber: z.coerce.number().int("Chapter number must be a whole number").min(1).max(99),
+  title: z.string().trim().min(1, "Enter a chapter title").max(120),
+});
+
+export const ChapterUpdate = ChapterInput.omit({ curriculumVersionId: true }).extend({ id: z.uuid() });
+
+export const SectionInput = z
+  .object({
+    chapterId: z.uuid(),
+    code: z.string().trim().min(1, "Enter a section number, like 7.1").max(12),
+    title: z.string().trim().min(1, "Enter a section title").max(120),
+    pageStart: optionalPage,
+    pageEnd: optionalPage,
+  })
+  .refine((s) => s.pageStart === null || s.pageEnd === null || s.pageEnd >= s.pageStart, {
+    message: "The last page must come after the first page",
+    path: ["pageEnd"],
+  });
+
+export const SectionUpdate = z
+  .object({
+    id: z.uuid(),
+    code: z.string().trim().min(1).max(12),
+    title: z.string().trim().min(1, "Enter a section title").max(120),
+    pageStart: optionalPage,
+    pageEnd: optionalPage,
+  })
+  .refine((s) => s.pageStart === null || s.pageEnd === null || s.pageEnd >= s.pageStart, {
+    message: "The last page must come after the first page",
+    path: ["pageEnd"],
+  });
+
+const pageFields = {
+  title: z.string().trim().min(1, "Enter a page title").max(160),
+  teachingText: z.string().trim().min(1, "Enter the teaching text").max(8000),
+  practicalExample: optionalText(4000),
+  activity: optionalText(4000),
+  keyPoint: optionalText(1000),
+  formula: optionalText(400),
+  printedPageRef: optionalText(40),
+  status: ContentStatus.default("draft"),
+};
+
+export const LessonPageInput = z.object({ sectionId: z.uuid(), ...pageFields });
+export const LessonPageUpdate = z.object({ id: z.uuid(), ...pageFields });
+
+export const MoveInput = z.object({ id: z.uuid(), direction: z.enum(["up", "down"]) });
+
+/** URL-safe slug. Learners open chapters at /learn/<slug>, so slugs must be unique. */
+export function slugify(text: string): string {
+  return text
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80)
+    .replace(/-+$/g, "");
+}
+
+/** Slug for a chapter, prefixed by class and subject so different classes never collide. */
+export function chapterSlug(grade: string, subject: string, title: string): string {
+  return slugify(`g${grade} ${subject} ${title}`) || "chapter";
+}
+
+/** First slug in base, base-2, base-3… that is not already taken. */
+export function uniqueSlug(base: string, taken: Iterable<string>): string {
+  const used = new Set(taken);
+  if (!used.has(base)) return base;
+  for (let n = 2; ; n++) {
+    const candidate = `${base}-${n}`;
+    if (!used.has(candidate)) return candidate;
+  }
+}
+
+/** Index of the neighbour to swap with when moving an item, or -1 when it cannot move. */
+export function neighbourIndex(length: number, index: number, direction: "up" | "down"): number {
+  const target = direction === "up" ? index - 1 : index + 1;
+  return index < 0 || target < 0 || target >= length ? -1 : target;
+}
+
+/** Turns FormData into a plain object for zod (empty optional fields arrive as ""). */
+export function formObject(form: FormData): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of form.entries()) if (typeof v === "string") out[k] = v;
+  return out;
+}
