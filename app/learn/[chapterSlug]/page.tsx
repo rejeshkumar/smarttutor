@@ -1,0 +1,51 @@
+import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
+import { AppHeader } from "@/components/layout/AppHeader";
+import { LessonPlayer } from "@/components/lesson/LessonPlayer";
+import { flattenPages, getChapterBySlug } from "@/lib/curriculum/repository";
+import { pickResumePage } from "@/lib/progress/resume";
+import { getActiveStudent } from "@/lib/students/active";
+import { createServerSupabase } from "@/lib/supabase/server";
+
+export default function LearnPage({ params }: PageProps<"/learn/[chapterSlug]">) {
+  return (
+    <Suspense fallback={<p className="mx-auto max-w-5xl px-6 py-10 text-slate-500">Loading lesson…</p>}>
+      <Learn params={params} />
+    </Suspense>
+  );
+}
+
+async function Learn({ params }: { params: Promise<{ chapterSlug: string }> }) {
+  const { chapterSlug } = await params;
+  const supabase = await createServerSupabase();
+  const active = await getActiveStudent(supabase);
+  if (!active) redirect("/dashboard");
+
+  const chapter = await getChapterBySlug(supabase, chapterSlug);
+  if (!chapter) notFound();
+
+  const { data: progress } = await supabase
+    .from("lesson_progress")
+    .select("lesson_page_id, completion_status, last_seen_at")
+    .eq("student_id", active.id)
+    .eq("chapter_id", chapter.id);
+
+  const progressRefs = (progress ?? []).map((p) => ({
+    lessonPageId: p.lesson_page_id,
+    completionStatus: p.completion_status,
+    lastSeenAt: p.last_seen_at,
+  }));
+  const resumePageId = pickResumePage(flattenPages(chapter), progressRefs);
+
+  return (
+    <>
+      <AppHeader studentName={active.displayName} />
+      <LessonPlayer
+        chapter={chapter}
+        studentId={active.id}
+        initialPageId={resumePageId}
+        completedPageIds={progressRefs.filter((p) => p.completionStatus === "completed").map((p) => p.lessonPageId)}
+      />
+    </>
+  );
+}

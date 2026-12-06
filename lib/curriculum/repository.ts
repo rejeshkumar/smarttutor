@@ -1,0 +1,124 @@
+import "server-only";
+import type { ServerSupabase } from "@/lib/supabase/server";
+
+export type LessonPage = {
+  id: string;
+  sectionId: string;
+  sequence: number;
+  title: string;
+  teachingText: string;
+  practicalExample: string | null;
+  activity: string | null;
+  keyPoint: string | null;
+  formula: string | null;
+};
+
+export type Section = {
+  id: string;
+  code: string;
+  title: string;
+  sequence: number;
+  pages: LessonPage[];
+};
+
+export type ChapterWithLessons = {
+  id: string;
+  title: string;
+  slug: string;
+  chapterNumber: number;
+  sections: Section[];
+};
+
+/** Published curriculum tree (RLS hides anything unpublished). */
+export async function listCurriculum(supabase: ServerSupabase, filters: { grade?: string; subject?: string } = {}) {
+  let query = supabase
+    .from("curriculum_versions")
+    .select("id, board, grade, subject, textbook, version, chapters(id, chapter_number, title, slug, sequence)")
+    .eq("status", "published")
+    .order("sequence", { referencedTable: "chapters" });
+  if (filters.grade) query = query.eq("grade", filters.grade);
+  if (filters.subject) query = query.ilike("subject", filters.subject);
+  const { data, error } = await query;
+  if (error) throw error;
+  return data;
+}
+
+const CHAPTER_SELECT =
+  "id, title, slug, chapter_number, sections(id, section_code, title, sequence, lesson_pages(id, section_id, sequence, title, teaching_text, practical_example, activity, key_point, formula))";
+
+type ChapterRow = {
+  id: string;
+  title: string;
+  slug: string;
+  chapter_number: number;
+  sections: Array<{
+    id: string;
+    section_code: string;
+    title: string;
+    sequence: number;
+    lesson_pages: Array<{
+      id: string;
+      section_id: string;
+      sequence: number;
+      title: string;
+      teaching_text: string;
+      practical_example: string | null;
+      activity: string | null;
+      key_point: string | null;
+      formula: string | null;
+    }>;
+  }>;
+};
+
+function mapChapter(row: ChapterRow): ChapterWithLessons {
+  return {
+    id: row.id,
+    title: row.title,
+    slug: row.slug,
+    chapterNumber: row.chapter_number,
+    sections: [...row.sections]
+      .sort((a, b) => a.sequence - b.sequence)
+      .map((s) => ({
+        id: s.id,
+        code: s.section_code,
+        title: s.title,
+        sequence: s.sequence,
+        pages: [...s.lesson_pages]
+          .sort((a, b) => a.sequence - b.sequence)
+          .map((p) => ({
+            id: p.id,
+            sectionId: p.section_id,
+            sequence: p.sequence,
+            title: p.title,
+            teachingText: p.teaching_text,
+            practicalExample: p.practical_example,
+            activity: p.activity,
+            keyPoint: p.key_point,
+            formula: p.formula,
+          })),
+      })),
+  };
+}
+
+export async function getChapterById(supabase: ServerSupabase, id: string) {
+  const { data, error } = await supabase.from("chapters").select(CHAPTER_SELECT).eq("id", id).maybeSingle();
+  if (error) throw error;
+  return data ? mapChapter(data as unknown as ChapterRow) : null;
+}
+
+export async function getChapterBySlug(supabase: ServerSupabase, slug: string) {
+  const { data, error } = await supabase
+    .from("chapters")
+    .select(CHAPTER_SELECT)
+    .eq("slug", slug)
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? mapChapter(data as unknown as ChapterRow) : null;
+}
+
+/** Pages in reading order across sections, with a global order index. */
+export function flattenPages(chapter: ChapterWithLessons) {
+  let order = 0;
+  return chapter.sections.flatMap((s) => s.pages.map((p) => ({ ...p, sectionCode: s.code, order: order++ })));
+}
