@@ -33,6 +33,15 @@ export function StatusBadge({ status }: { status: string }) {
   );
 }
 
+/** Marks content the AI drafted, so reviewers know to check it. */
+export function AiBadge() {
+  return (
+    <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800" title="Drafted by AI from the textbook PDF">
+      AI draft
+    </span>
+  );
+}
+
 export function StatusSelect({ name = "status", defaultValue }: { name?: string; defaultValue: string }) {
   return (
     <select name={name} defaultValue={defaultValue} className={inputClass}>

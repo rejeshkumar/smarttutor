@@ -131,14 +131,14 @@ isOneToOne: true
                   ]
                 },"lesson_pages": {
                   Row: {
-                    "activity": string | null,"content_status": Database["public"]['Enums']["content_status"],"created_at": string,"formula": string | null,"id": string,"key_point": string | null,"practical_example": string | null,"printed_page_ref": string | null,"reviewed_by": string | null,"section_id": string,"sequence": number,"teaching_text": string,"title": string,"updated_at": string
+                    "activity": string | null,"content_status": Database["public"]['Enums']["content_status"],"created_at": string,"formula": string | null,"id": string,"key_point": string | null,"practical_example": string | null,"printed_page_ref": string | null,"reviewed_by": string | null,"section_id": string,"sequence": number,"source": string,"teaching_text": string,"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "activity"?: string | null,"content_status"?: Database["public"]['Enums']["content_status"],"created_at"?: string,"formula"?: string | null,"id"?: string,"key_point"?: string | null,"practical_example"?: string | null,"printed_page_ref"?: string | null,"reviewed_by"?: string | null,"section_id": string,"sequence": number,"teaching_text": string,"title": string,"updated_at"?: string
+                    "activity"?: string | null,"content_status"?: Database["public"]['Enums']["content_status"],"created_at"?: string,"formula"?: string | null,"id"?: string,"key_point"?: string | null,"practical_example"?: string | null,"printed_page_ref"?: string | null,"reviewed_by"?: string | null,"section_id": string,"sequence": number,"source"?: string,"teaching_text": string,"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "activity"?: string | null,"content_status"?: Database["public"]['Enums']["content_status"],"created_at"?: string,"formula"?: string | null,"id"?: string,"key_point"?: string | null,"practical_example"?: string | null,"printed_page_ref"?: string | null,"reviewed_by"?: string | null,"section_id"?: string,"sequence"?: number,"teaching_text"?: string,"title"?: string,"updated_at"?: string
+                    "activity"?: string | null,"content_status"?: Database["public"]['Enums']["content_status"],"created_at"?: string,"formula"?: string | null,"id"?: string,"key_point"?: string | null,"practical_example"?: string | null,"printed_page_ref"?: string | null,"reviewed_by"?: string | null,"section_id"?: string,"sequence"?: number,"source"?: string,"teaching_text"?: string,"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -206,6 +206,32 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"quiz_questions": {
+                  Row: {
+                    "chapter_id": string,"content_status": Database["public"]['Enums']["content_status"],"correct_option": number,"created_at": string,"difficulty": string | null,"explanation": string | null,"id": string,"options": NonNullable<Json>,"prompt": string,"question_type": string,"section_id": string | null,"sequence": number,"source": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "chapter_id": string,"content_status"?: Database["public"]['Enums']["content_status"],"correct_option": number,"created_at"?: string,"difficulty"?: string | null,"explanation"?: string | null,"id"?: string,"options": NonNullable<Json>,"prompt": string,"question_type"?: string,"section_id"?: string | null,"sequence": number,"source"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "chapter_id"?: string,"content_status"?: Database["public"]['Enums']["content_status"],"correct_option"?: number,"created_at"?: string,"difficulty"?: string | null,"explanation"?: string | null,"id"?: string,"options"?: NonNullable<Json>,"prompt"?: string,"question_type"?: string,"section_id"?: string | null,"sequence"?: number,"source"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quiz_questions_chapter_id_fkey"
+      columns: ["chapter_id"]
+isOneToOne: false
+      referencedRelation: "chapters"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quiz_questions_section_id_fkey"
+      columns: ["section_id"]
+isOneToOne: false
+      referencedRelation: "sections"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"sections": {
                   Row: {
@@ -331,6 +357,9 @@ isOneToOne: false
                            },
 "has_role":
 { Args: { "roles": (Database["public"]['Enums']["app_role"])[] }; Returns: boolean
+                           },
+"import_chapter_draft":
+{ Args: { "p_chapter_id": string,"p_draft": Json }; Returns: Json
                            },
 "is_assigned_teacher":
 { Args: { "p_student_id": string }; Returns: boolean

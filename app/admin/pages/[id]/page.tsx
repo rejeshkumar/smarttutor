@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { LessonPageFields } from "@/components/admin/LessonPageFields";
-import { Breadcrumbs, dangerButton, primaryButton } from "@/components/admin/fields";
+import { AiBadge, Breadcrumbs, dangerButton, primaryButton } from "@/components/admin/fields";
 import { getLessonPageForAdmin } from "@/lib/admin/repository";
 import { adminPageSupabase, NoAdminAccess } from "@/lib/admin/page";
 import { deleteLessonPage, updateLessonPage } from "../../actions";
@@ -41,6 +41,11 @@ async function EditPage({ params }: { params: Promise<{ id: string }> }) {
       <h1 className="text-2xl font-bold">
         {section.section_code} {section.title}: page {page.sequence}
       </h1>
+      {page.source === "ai_draft" && (
+        <p className="flex items-center gap-2 text-sm text-slate-600">
+          <AiBadge /> Drafted by AI from the textbook PDF. Check it against the book, edit it, then set it to Published.
+        </p>
+      )}
       <ActionForm
         key={page.id}
         action={updateLessonPage}

@@ -85,6 +85,37 @@ const pageFields = {
 export const LessonPageInput = z.object({ sectionId: z.uuid(), ...pageFields });
 export const LessonPageUpdate = z.object({ id: z.uuid(), ...pageFields });
 
+/** Quiz question edit form: options arrive as option0..option5, blanks dropped. */
+export const QuizQuestionUpdate = z
+  .preprocess(
+    (raw) => {
+      const r = (raw ?? {}) as Record<string, string>;
+      const kept = [0, 1, 2, 3, 4, 5].filter((i) => (r[`option${i}`] ?? "").trim() !== "");
+      const options = kept.map((i) => r[`option${i}`].trim());
+      // The correct answer is picked by its box; renumber it once blank boxes are dropped.
+      const correctOption = kept.indexOf(Number(r.correctOption ?? -1));
+      return { ...r, options, correctOption };
+    },
+    z.object({
+      id: z.uuid(),
+      prompt: z.string().trim().min(1, "Enter the question").max(1000),
+      options: z.array(z.string().max(300)).min(2, "Give at least two options"),
+      correctOption: z.number().int().min(0, "Pick which option is correct (it can't be a blank one)"),
+      explanation: optionalText(2000),
+      difficulty: z
+        .union([z.literal(""), z.enum(["easy", "medium", "hard"])])
+        .transform((v) => (v === "" ? null : v))
+        .nullable()
+        .default(null),
+      sectionId: z
+        .union([z.literal(""), z.uuid()])
+        .transform((v) => (v === "" ? null : v))
+        .nullable()
+        .default(null),
+      status: ContentStatus.default("draft"),
+    }),
+  );
+
 export const MoveInput = z.object({ id: z.uuid(), direction: z.enum(["up", "down"]) });
 
 /** URL-safe slug. Learners open chapters at /learn/<slug>, so slugs must be unique. */

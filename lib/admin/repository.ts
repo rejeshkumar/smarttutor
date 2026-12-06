@@ -54,7 +54,8 @@ export async function getChapterForAdmin(supabase: ServerSupabase, id: string) {
        curriculum_versions(id, grade, subject, board, status),
        chapter_source_documents(storage_path, file_name, size_bytes, uploaded_at),
        sections(id, section_code, title, sequence, source_page_start, source_page_end,
-         lesson_pages(id, sequence, title, content_status))`,
+         lesson_pages(id, sequence, title, content_status, source)),
+       quiz_questions(id, sequence, prompt, content_status, source, section_id)`,
     )
     .eq("id", id)
     .maybeSingle();
@@ -65,6 +66,7 @@ export async function getChapterForAdmin(supabase: ServerSupabase, id: string) {
     sections: [...data.sections]
       .sort((a, b) => a.sequence - b.sequence)
       .map((s) => ({ ...s, lesson_pages: [...s.lesson_pages].sort((a, b) => a.sequence - b.sequence) })),
+    quiz_questions: [...data.quiz_questions].sort((a, b) => a.sequence - b.sequence),
   };
 }
 
@@ -73,9 +75,24 @@ export async function getLessonPageForAdmin(supabase: ServerSupabase, id: string
     .from("lesson_pages")
     .select(
       `id, section_id, sequence, title, teaching_text, practical_example, activity, key_point, formula,
-       printed_page_ref, content_status,
+       printed_page_ref, content_status, source,
        sections(id, section_code, title, chapter_id, chapters(id, title, chapter_number,
          curriculum_versions(id, grade, subject)))`,
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function getQuizQuestionForAdmin(supabase: ServerSupabase, id: string) {
+  const { data, error } = await supabase
+    .from("quiz_questions")
+    .select(
+      `id, chapter_id, section_id, sequence, prompt, options, correct_option, explanation, difficulty,
+       content_status, source,
+       chapters(id, title, chapter_number, sections(id, section_code, title, sequence),
+         curriculum_versions(id, grade, subject))`,
     )
     .eq("id", id)
     .maybeSingle();

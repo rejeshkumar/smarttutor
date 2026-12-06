@@ -6,6 +6,7 @@ import { ActionForm } from "@/components/admin/ActionForm";
 import { ChapterPdfUpload } from "@/components/admin/ChapterPdfUpload";
 import { MoveButtons } from "@/components/admin/MoveButtons";
 import {
+  AiBadge,
   Breadcrumbs,
   Field,
   StatusBadge,
@@ -15,16 +16,21 @@ import {
   secondaryButton,
 } from "@/components/admin/fields";
 import { getChapterForAdmin, textbookPdfUrl } from "@/lib/admin/repository";
+import { aiProvider } from "@/lib/ai/provider";
 import { adminPageSupabase, NoAdminAccess } from "@/lib/admin/page";
 import {
   createSection,
   deleteChapter,
   deleteSection,
+  draftChapterFromPdf,
   moveLessonPage,
   moveSection,
   updateChapter,
   updateSection,
 } from "../../actions";
+
+// Drafting a chapter with AI can take a few minutes; this also covers the page's server actions.
+export const maxDuration = 300;
 
 export default function ChapterPage({ params }: PageProps<"/admin/chapters/[id]">) {
   return (
@@ -45,6 +51,9 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
   const nextCode = `${chapter.chapter_number}.${chapter.sections.length + 1}`;
   const pdf = chapter.chapter_source_documents;
   const pdfUrl = pdf ? await textbookPdfUrl(supabase, pdf.storage_path) : null;
+  const ai = aiProvider();
+  const pageCount = chapter.sections.reduce((n, s) => n + s.lesson_pages.length, 0);
+  const sectionCodes = new Map(chapter.sections.map((s) => [s.id, s.section_code]));
 
   return (
     <>
@@ -106,6 +115,41 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
               : null
           }
         />
+      </section>
+
+      <section aria-labelledby="ai-draft" className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5">
+        <h2 id="ai-draft" className="text-lg font-semibold">
+          Draft lessons with AI
+        </h2>
+        <p className="text-sm text-slate-600">
+          The AI reads the textbook PDF and drafts sections, lesson pages and quiz questions. Everything is saved as a{" "}
+          <strong>draft</strong>, so learners see nothing until you review each page and publish it.
+        </p>
+        {!pdf ? (
+          <p className="text-sm text-slate-500">Upload the chapter&apos;s textbook PDF above first.</p>
+        ) : !ai ? (
+          <p className="text-sm text-amber-800">
+            AI drafting isn&apos;t switched on yet. Add an <code>OPENAI_API_KEY</code> environment variable in Vercel
+            (Project settings, Environment Variables), then redeploy.
+          </p>
+        ) : (
+          <ActionForm
+            action={draftChapterFromPdf}
+            pendingMessage={`Reading ${pdf.file_name} and drafting the chapter. This usually takes one to three minutes; keep this page open.`}
+            confirmMessage={
+              pageCount > 0
+                ? `This chapter already has ${pageCount} lesson pages. The AI drafts will be added alongside them (matching section numbers get extra pages). Continue?`
+                : undefined
+            }
+            className="flex flex-wrap items-center gap-3"
+          >
+            <input type="hidden" name="chapterId" value={chapter.id} />
+            <button type="submit" className={primaryButton}>
+              Draft from PDF
+            </button>
+            <span className="text-xs text-slate-500">Uses {ai.label}.</span>
+          </ActionForm>
+        )}
       </section>
 
       <section aria-labelledby="sections" className="flex flex-col gap-4">
@@ -184,6 +228,7 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
                         <span className="mr-2 text-sm text-slate-500">{pi + 1}.</span>
                         {p.title}
                       </Link>
+                      {p.source === "ai_draft" && <AiBadge />}
                       <StatusBadge status={p.content_status} />
                       <MoveButtons
                         id={p.id}
@@ -228,6 +273,34 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
             Add section
           </button>
         </ActionForm>
+      </section>
+
+      <section aria-labelledby="quiz-heading" id="quiz" className="flex flex-col gap-3">
+        <h2 className="text-xl font-bold" id="quiz-heading">
+          Quiz questions
+        </h2>
+        {chapter.quiz_questions.length === 0 ? (
+          <p className="text-slate-600">No quiz questions yet. Draft them from the PDF above.</p>
+        ) : (
+          <ol className="flex flex-col divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+            {chapter.quiz_questions.map((q, qi) => (
+              <li key={q.id} className="flex items-center justify-between gap-3 px-4 py-2">
+                <Link href={`/admin/questions/${q.id}`} className="flex-1 hover:underline">
+                  <span className="mr-2 text-sm text-slate-500">{qi + 1}.</span>
+                  {q.prompt}
+                  {q.section_id && sectionCodes.has(q.section_id) && (
+                    <span className="ml-2 text-xs text-slate-500">({sectionCodes.get(q.section_id)})</span>
+                  )}
+                </Link>
+                {q.source === "ai_draft" && <AiBadge />}
+                <StatusBadge status={q.content_status} />
+              </li>
+            ))}
+          </ol>
+        )}
+        <p className="text-sm text-slate-500">
+          Learners don&apos;t see quizzes yet; the learner quiz comes in the next sprint and will use published questions only.
+        </p>
       </section>
 
       <section aria-labelledby="danger" className="flex flex-col gap-3 rounded-xl border border-red-200 bg-white p-5">
