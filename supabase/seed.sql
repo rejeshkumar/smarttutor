@@ -4,15 +4,18 @@
 -- It is not NCERT textbook copy and has not been reviewed by an academic owner.
 -- Before production, every page must be authored/reviewed against the source chapter
 -- (printed pages 116-139) and published through the curriculum approval workflow.
--- The version is marked published here only so the local app has something to show.
+-- The version is marked published here only so the app has something to show.
+-- Safe to run more than once: every insert ignores rows that already exist.
 
 insert into public.curriculum_versions (id, board, grade, subject, textbook, edition, version, status, published_at)
 values ('00000000-0000-4000-8000-000000000001', 'CBSE', '9', 'Science', 'Exploration', 'dev',
-        '0.1-dev-placeholder', 'published', now());
+        '0.1-dev-placeholder', 'published', now())
+on conflict do nothing;
 
 insert into public.chapters (id, curriculum_version_id, chapter_number, title, slug, sequence)
 values ('00000000-0000-4000-8000-000000000007', '00000000-0000-4000-8000-000000000001',
-        7, 'Work, Energy, and Simple Machines', 'work-energy-simple-machines', 7);
+        7, 'Work, Energy, and Simple Machines', 'work-energy-simple-machines', 7)
+on conflict do nothing;
 
 insert into public.sections (id, chapter_id, section_code, title, sequence) values
   ('00000000-0000-4000-8000-000000000071', '00000000-0000-4000-8000-000000000007', '7.1', 'Work Done by a Constant Force', 1),
@@ -20,7 +23,8 @@ insert into public.sections (id, chapter_id, section_code, title, sequence) valu
   ('00000000-0000-4000-8000-000000000073', '00000000-0000-4000-8000-000000000007', '7.3', 'Forms of Energy', 3),
   ('00000000-0000-4000-8000-000000000074', '00000000-0000-4000-8000-000000000007', '7.4', 'Mechanical Energy', 4),
   ('00000000-0000-4000-8000-000000000075', '00000000-0000-4000-8000-000000000007', '7.5', 'Power', 5),
-  ('00000000-0000-4000-8000-000000000076', '00000000-0000-4000-8000-000000000007', '7.6', 'Simple Machines', 6);
+  ('00000000-0000-4000-8000-000000000076', '00000000-0000-4000-8000-000000000007', '7.6', 'Simple Machines', 6)
+on conflict do nothing;
 
 insert into public.lesson_pages (section_id, sequence, title, teaching_text, practical_example, activity, key_point, formula, content_status) values
 ('00000000-0000-4000-8000-000000000071', 1, 'What "work" means in science',
@@ -98,4 +102,5 @@ insert into public.lesson_pages (section_id, sequence, title, teaching_text, pra
  'A see-saw, a wheelbarrow and a pair of tongs are all levers, one of each class.',
  'Find a lever at home. Point out the fulcrum, the load and the effort.',
  'A longer effort arm gives a bigger mechanical advantage.',
- 'MA (ideal lever) = effort arm / load arm', 'published');
+ 'MA (ideal lever) = effort arm / load arm', 'published')
+on conflict do nothing;
