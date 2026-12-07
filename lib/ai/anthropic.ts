@@ -39,16 +39,20 @@ export const anthropicProvider: AiProvider = {
             {
               role: "user",
               content: [
-                {
-                  type: "document",
-                  title: pdf.fileName,
-                  source: {
-                    type: "base64",
-                    media_type: "application/pdf",
-                    data: Buffer.from(pdf.bytes.buffer, pdf.bytes.byteOffset, pdf.bytes.byteLength).toString("base64"),
-                  },
-                },
-                { type: "text", text: prompt },
+                ...(pdf
+                  ? [
+                      {
+                        type: "document" as const,
+                        title: pdf.fileName,
+                        source: {
+                          type: "base64" as const,
+                          media_type: "application/pdf" as const,
+                          data: Buffer.from(pdf.bytes.buffer, pdf.bytes.byteOffset, pdf.bytes.byteLength).toString("base64"),
+                        },
+                      },
+                    ]
+                  : []),
+                { type: "text" as const, text: prompt },
               ],
             },
           ],

@@ -20,7 +20,6 @@ export function PaperChromatography() {
           @keyframes st-soak { 0% { transform: scaleY(.04); } 85%, 100% { transform: scaleY(1); } }
           @keyframes st-climb { 0% { transform: translateY(0); } 85%, 100% { transform: translateY(calc(var(--rise) * -1px)); } }
           @keyframes st-fade { 0%, 10% { opacity: 1; } 30%, 100% { opacity: 0; } }
-          .st-paused * { animation-play-state: paused !important; }
           @media (prefers-reduced-motion: reduce) {
             .st-anim .front { animation: none; }
             .st-anim .dye { animation: none; transform: translateY(calc(var(--rise) * -1px)); }

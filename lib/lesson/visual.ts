@@ -40,6 +40,15 @@ const emoji = z
 export const ANIMATIONS = {
   distillation: "Distillation: separating a liquid by boiling and condensing it",
   "paper-chromatography": "Paper chromatography: ink colours climbing paper at different speeds",
+  filtration: "Filtration: filter paper keeps sand back while clear water drips through",
+  evaporation: "Evaporation: water leaves a heated salt solution as vapour, salt is left behind",
+  crystallization: "Crystallization: a hot saturated solution cools and pure crystals grow",
+  "tyndall-effect": "Tyndall effect: a light beam is seen in a colloid but not in a true solution",
+  dissolving: "Dissolving: sugar breaks into tiny particles that spread evenly through water",
+  centrifugation: "Centrifugation: fast spinning sends heavier particles down and cream up",
+  sublimation: "Sublimation: camphor turns straight to vapour and forms solid again on a cool funnel",
+  "magnetic-separation": "Magnetic separation: a magnet pulls iron filings out of sand",
+  "separating-funnel": "Separating funnel: oil floats on water and the water drains out first",
 } as const;
 export type AnimationKey = keyof typeof ANIMATIONS;
 export const ANIMATION_KEYS = Object.keys(ANIMATIONS) as AnimationKey[];
@@ -157,4 +166,4 @@ export const VISUAL_GUIDANCE = `Visual (for each lesson page)
   - labels: the parts of one thing, label = the part, detail = what it does.
 - Keep labels under 6 words and details under 20 words, in simple English. Each item may have one emoji.
 - Use only facts from the chapter. Most pages should have a diagram; skip it only when it would just repeat the text.
-- animation: the app has these built-in animations: ${ANIMATION_KEYS.map((k) => `"${k}" (${ANIMATIONS[k]})`).join(", ")}. Set it only on the page that teaches exactly that process, else null.`;
+- animation: the app has these built-in animations: ${ANIMATION_KEYS.map((k) => `"${k}" (${ANIMATIONS[k]})`).join(", ")}. Set it on each page whose idea one of these shows (a page about solutions vs colloids can use "tyndall-effect"), else null.`;

@@ -1,6 +1,14 @@
 import "server-only";
 import { z } from "zod";
-import { LESSON_VISUAL_JSON_SCHEMA, VISUAL_GUIDANCE, parseVisual, type LessonVisual } from "@/lib/lesson/visual";
+import {
+  ANIMATIONS,
+  ANIMATION_KEYS,
+  LESSON_VISUAL_JSON_SCHEMA,
+  VISUAL_GUIDANCE,
+  parseVisual,
+  type AnimationKey,
+  type LessonVisual,
+} from "@/lib/lesson/visual";
 import { CHAPTER_DRAFT_JSON_SCHEMA, ChapterDraft, chapterDraftInstructions, type ChapterContext } from "./chapter-draft";
 import { AiProviderError, type AiProvider } from "./types";
 
@@ -88,6 +96,66 @@ export async function draftVisuals(
     const page = pages[page_number - 1];
     const v = page ? parseVisual(visual) : null;
     if (page && v) out.set(page.id, v);
+  }
+  return out;
+}
+
+const ANIMATION_PICKS_JSON_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["pages"],
+  properties: {
+    pages: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["page_number", "animation"],
+        properties: {
+          page_number: { type: "integer" },
+          animation: { anyOf: [{ type: "string", enum: [...ANIMATION_KEYS] }, { type: "null" }] },
+        },
+      },
+    },
+  },
+} as const;
+
+const AnimationPicks = z.object({
+  pages: z.array(z.object({ page_number: z.number().int(), animation: z.string().nullable() })),
+});
+
+export function animationPickInstructions(chapter: ChapterContext, pages: PageForVisual[]): string {
+  const list = pages.map((p, i) => `Page ${i + 1}: ${p.title}\n${p.teachingText.slice(0, 500)}`).join("\n\n");
+  return `You are choosing animations for Class ${chapter.grade} ${chapter.subject} lesson pages on SmartTutor (Chapter ${chapter.chapterNumber}, "${chapter.chapterTitle}").
+
+The app has these built-in animations:
+${ANIMATION_KEYS.map((k) => `- "${k}": ${ANIMATIONS[k]}`).join("\n")}
+
+For each page below, return its page_number and the one animation that shows the page's main idea, or null if none of them does. Don't stretch: an animation must match what the page teaches.
+
+Lesson pages:
+
+${list}`;
+}
+
+/** Pick a built-in animation (or none) for each page, from its title and text only (no PDF, so it's quick). */
+export async function pickAnimations(
+  provider: AiProvider,
+  chapter: ChapterContext,
+  pages: PageForVisual[],
+): Promise<Map<string, AnimationKey>> {
+  const json = await provider.generateJson({
+    system: animationPickInstructions(chapter, pages),
+    prompt: "Choose an animation for each lesson page.",
+    schema: ANIMATION_PICKS_JSON_SCHEMA,
+    schemaName: "animation_picks",
+  });
+  const parsed = AnimationPicks.safeParse(json);
+  if (!parsed.success) throw new AiProviderError(`${provider.label}'s answer was incomplete. Please try again.`);
+  const out = new Map<string, AnimationKey>();
+  for (const { page_number, animation } of parsed.data.pages) {
+    const page = pages[page_number - 1];
+    if (page && animation && animation in ANIMATIONS) out.set(page.id, animation as AnimationKey);
   }
   return out;
 }

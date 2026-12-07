@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { z } from "zod";
 import { adminSupabase } from "@/lib/admin/auth";
-import { draftChapter, draftVisuals } from "@/lib/ai/draft";
+import { parseVisual } from "@/lib/lesson/visual";
+import { draftChapter, draftVisuals, pickAnimations } from "@/lib/ai/draft";
 import { AiProviderError, aiProvider } from "@/lib/ai/provider";
 import {
   ChapterInput,
@@ -712,4 +713,73 @@ async function swapSequence(
     if (error) return friendly(error, what);
   }
   return saved();
+}
+
+/**
+ * Give lesson pages one of the built-in animations where one fits. Uses page titles and text only
+ * (no PDF), so a whole chapter is one quick request. Keeps each page's icon and diagram.
+ */
+export async function addChapterAnimations(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const chapterId = z.uuid().safeParse(idFrom(form, "chapterId"));
+  if (!chapterId.success) return { error: "That chapter no longer exists." };
+  const provider = aiProvider();
+  if (!provider) return { error: "AI drafting isn't switched on yet. Add GEMINI_API_KEY to the server's environment variables." };
+
+  const { data: chapter, error } = await supabase
+    .from("chapters")
+    .select(
+      "chapter_number, title, curriculum_versions(board, grade, subject, textbook), sections(sequence, lesson_pages(id, sequence, title, teaching_text, visual))",
+    )
+    .eq("id", chapterId.data)
+    .maybeSingle();
+  if (error) return friendly(error, "animation");
+  if (!chapter) return { error: "That chapter no longer exists." };
+  const all = [...chapter.sections]
+    .sort((a, b) => a.sequence - b.sequence)
+    .flatMap((s) => [...s.lesson_pages].sort((a, b) => a.sequence - b.sequence));
+  const candidates = all.filter((p) => !parseVisual(p.visual)?.animation);
+  if (candidates.length === 0) return { ok: true, at: Date.now(), message: "Every lesson page already has an animation." };
+
+  const subject = chapter.curriculum_versions;
+  let picks;
+  try {
+    picks = await pickAnimations(
+      provider,
+      {
+        board: subject.board,
+        grade: subject.grade,
+        subject: subject.subject,
+        textbook: subject.textbook,
+        chapterNumber: chapter.chapter_number,
+        chapterTitle: chapter.title,
+      },
+      candidates.map((p) => ({ id: p.id, title: p.title, teachingText: p.teaching_text })),
+    );
+  } catch (e) {
+    if (e instanceof AiProviderError) return { error: e.message };
+    console.error("AI animation picks failed", e);
+    return { error: "Choosing animations failed. Please try again." };
+  }
+
+  let saved = 0;
+  for (const page of candidates) {
+    const animation = picks.get(page.id);
+    if (!animation) continue;
+    const current = parseVisual(page.visual);
+    const visual = { icon: current?.icon ?? null, diagram: current?.diagram ?? null, animation };
+    const { error: updateError } = await supabase.from("lesson_pages").update({ visual }).eq("id", page.id);
+    if (updateError) return friendly(updateError, "animation");
+    saved += 1;
+  }
+  revalidatePath("/", "layout");
+  return {
+    ok: true,
+    at: Date.now(),
+    message:
+      saved > 0
+        ? `Added animations to ${saved} lesson pages. The other ${candidates.length - saved} had no built-in animation that fits.`
+        : "None of the built-in animations fits these pages.",
+  };
 }

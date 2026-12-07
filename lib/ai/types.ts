@@ -1,8 +1,9 @@
-/** One structured-output request: instructions, a PDF, and the JSON Schema the reply must match. */
+/** One structured-output request: instructions, an optional PDF, and the JSON Schema the reply must match. */
 export type JsonRequest = {
   system: string;
   prompt: string;
-  pdf: { fileName: string; bytes: Uint8Array };
+  /** Left out for text-only requests (e.g. picking animations from page titles). */
+  pdf?: { fileName: string; bytes: Uint8Array };
   schema: Record<string, unknown>;
   /** A short snake_case name for the schema (some providers require one). */
   schemaName: string;
