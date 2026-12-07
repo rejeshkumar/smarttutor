@@ -19,12 +19,13 @@ export function LoginForm({ next }: { next?: string }) {
         </label>
       )}
       <label className="flex flex-col gap-1 text-sm font-medium">
-        Email
+        {mode === "signin" ? "Email (children: your username)" : "Email"}
         <input
           name="email"
-          type="email"
+          type={mode === "signin" ? "text" : "email"}
           required
-          autoComplete="email"
+          autoCapitalize="none"
+          autoComplete={mode === "signin" ? "username" : "email"}
           className="rounded-md border border-slate-300 px-3 py-2"
         />
       </label>

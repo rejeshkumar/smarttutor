@@ -4,7 +4,7 @@ import { AppHeader } from "@/components/layout/AppHeader";
 import { LessonPlayer } from "@/components/lesson/LessonPlayer";
 import { flattenPages, getChapterBySlug } from "@/lib/curriculum/repository";
 import { pickResumePage } from "@/lib/progress/resume";
-import { getActiveStudent } from "@/lib/students/active";
+import { getActiveStudent, isLearnerAccount } from "@/lib/students/active";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 export default function LearnPage({ params }: PageProps<"/learn/[chapterSlug]">) {
@@ -18,7 +18,7 @@ export default function LearnPage({ params }: PageProps<"/learn/[chapterSlug]">)
 async function Learn({ params }: { params: Promise<{ chapterSlug: string }> }) {
   const { chapterSlug } = await params;
   const supabase = await createServerSupabase();
-  const active = await getActiveStudent(supabase);
+  const [active, learner] = await Promise.all([getActiveStudent(supabase), isLearnerAccount(supabase)]);
   if (!active) redirect("/dashboard");
 
   const chapter = await getChapterBySlug(supabase, chapterSlug);
@@ -39,7 +39,7 @@ async function Learn({ params }: { params: Promise<{ chapterSlug: string }> }) {
 
   return (
     <>
-      <AppHeader studentName={active.displayName} />
+      <AppHeader studentName={active.displayName} showParent={!learner} />
       <LessonPlayer
         chapter={chapter}
         studentId={active.id}

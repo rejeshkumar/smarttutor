@@ -5,7 +5,7 @@ import { AppHeader } from "@/components/layout/AppHeader";
 import { isAdmin } from "@/lib/admin/auth";
 import { flattenPages, getChapterBySlug, listCurriculum } from "@/lib/curriculum/repository";
 import { completionRatio } from "@/lib/progress/resume";
-import { getActiveStudent, listAccessibleStudents } from "@/lib/students/active";
+import { getActiveStudent, isLearnerAccount, listAccessibleStudents } from "@/lib/students/active";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { AddStudentForm } from "./AddStudentForm";
 import { selectStudent } from "./actions";
@@ -27,10 +27,12 @@ async function Dashboard() {
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims?.sub) redirect("/login");
 
-  const [students, active, admin] = await Promise.all([
+  const userId = claims.claims.sub;
+  const [students, active, admin, learner] = await Promise.all([
     listAccessibleStudents(supabase),
     getActiveStudent(supabase),
     isAdmin(supabase),
+    isLearnerAccount(supabase),
   ]);
   // Each learner sees only the subjects configured for their own class.
   const curriculum = active ? await listCurriculum(supabase, { grade: active.gradeLevel }) : [];
@@ -66,17 +68,28 @@ async function Dashboard() {
 
   return (
     <>
-      <AppHeader studentName={active?.displayName} showAdmin={admin} />
+      <AppHeader studentName={active?.displayName} showAdmin={admin} showParent={!learner} />
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-6 py-10">
         <section aria-labelledby="learners" className="flex flex-col gap-4">
           <h1 id="learners" className="text-2xl font-bold">
             Learners
           </h1>
           {students.length === 0 ? (
-            <p className="text-slate-600">Add your child to get started.</p>
+            <p className="text-slate-600">{learner ? "Your account isn't linked to a learner yet." : "Add your child to get started."}</p>
           ) : (
             <ul className="flex flex-wrap gap-3">
-              {students.map((s) => (
+              {students.map((s) =>
+                s.authUserId && s.authUserId !== userId ? (
+                  <li key={s.id}>
+                    <Link
+                      href="/parent"
+                      title="This child signs in with their own login. Follow their progress in the Parent view."
+                      className="inline-block rounded-full border border-dashed border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-100"
+                    >
+                      {s.displayName} · Grade {s.gradeLevel} · own login
+                    </Link>
+                  </li>
+                ) : (
                 <li key={s.id}>
                   <form action={selectStudent}>
                     <input type="hidden" name="studentId" value={s.id} />
@@ -93,10 +106,11 @@ async function Dashboard() {
                     </button>
                   </form>
                 </li>
-              ))}
+                ),
+              )}
             </ul>
           )}
-          <AddStudentForm />
+          {!learner && <AddStudentForm />}
         </section>
 
         {active && (

@@ -2,6 +2,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { LEARNER_EMAIL_DOMAIN, signInEmail } from "@/lib/learners/login";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 const Credentials = z.object({
@@ -26,21 +27,28 @@ async function requestOrigin() {
   return `${proto}://${host}`;
 }
 
+const SignInInput = z.object({
+  email: z.string().max(254),
+  password: z.string().min(1, "Enter your password").max(72),
+  next: z.string().optional(),
+});
+
+/** Parents sign in with their email; children with the username their parent made. */
 export async function signIn(_prev: AuthState, form: FormData): Promise<AuthState> {
-  const parsed = Credentials.safeParse(Object.fromEntries(form));
+  const parsed = SignInInput.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check your details." };
+  const email = signInEmail(parsed.data.email);
+  if (!email) return { error: "Enter your email, or the username your parent made for you." };
   const supabase = await createServerSupabase();
-  const { error } = await supabase.auth.signInWithPassword({
-    email: parsed.data.email,
-    password: parsed.data.password,
-  });
-  if (error) return { error: "Email or password is incorrect." };
+  const { error } = await supabase.auth.signInWithPassword({ email, password: parsed.data.password });
+  if (error) return { error: "Those sign-in details are incorrect." };
   redirect(safeNext(parsed.data.next));
 }
 
 export async function signUp(_prev: AuthState, form: FormData): Promise<AuthState> {
   const parsed = Credentials.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check your details." };
+  if (parsed.data.email.toLowerCase().endsWith(`@${LEARNER_EMAIL_DOMAIN}`)) return { error: "Enter a valid email" };
   const supabase = await createServerSupabase();
   const origin = await requestOrigin();
   const { data, error } = await supabase.auth.signUp({

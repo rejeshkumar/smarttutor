@@ -1,6 +1,15 @@
 import Link from "next/link";
 
-export function AppHeader({ studentName, showAdmin }: { studentName?: string; showAdmin?: boolean }) {
+export function AppHeader({
+  studentName,
+  showAdmin,
+  showParent = true,
+}: {
+  studentName?: string;
+  showAdmin?: boolean;
+  /** False for a child's own login, which has no Parent view. */
+  showParent?: boolean;
+}) {
   return (
     <header className="border-b border-slate-200 bg-white">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-3">
@@ -9,9 +18,11 @@ export function AppHeader({ studentName, showAdmin }: { studentName?: string; sh
         </Link>
         <div className="flex items-center gap-4 text-sm">
           {studentName && <span className="text-slate-600">Learning as {studentName}</span>}
-          <Link href="/parent" className="font-medium text-brand-700 underline">
-            Parent view
-          </Link>
+          {showParent && (
+            <Link href="/parent" className="font-medium text-brand-700 underline">
+              Parent view
+            </Link>
+          )}
           {showAdmin && (
             <Link href="/admin" className="font-medium text-brand-700 underline">
               Admin
