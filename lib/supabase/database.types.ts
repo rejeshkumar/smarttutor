@@ -129,6 +129,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"learning_time_daily": {
+                  Row: {
+                    "day": string,"seconds": number,"student_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day": string,"seconds"?: number,"student_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "day"?: string,"seconds"?: number,"student_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "learning_time_daily_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"lesson_pages": {
                   Row: {
                     "activity": string | null,"content_status": Database["public"]['Enums']["content_status"],"created_at": string,"formula": string | null,"id": string,"key_point": string | null,"practical_example": string | null,"printed_page_ref": string | null,"reviewed_by": string | null,"section_id": string,"sequence": number,"source": string,"teaching_text": string,"title": string,"updated_at": string
@@ -157,7 +177,7 @@ isOneToOne: false
                   ]
                 },"lesson_progress": {
                   Row: {
-                    "chapter_id": string,"completion_status": Database["public"]['Enums']["completion_status"],"created_at": string,"id": string,"last_position": NonNullable<Json>,"last_seen_at": string,"lesson_page_id": string,"section_id": string,"student_id": string,"updated_at": string
+                    "active_seconds": number,"chapter_id": string,"completed_at": string | null,"completion_status": Database["public"]['Enums']["completion_status"],"created_at": string,"id": string,"last_position": NonNullable<Json>,"last_seen_at": string,"lesson_page_id": string,"section_id": string,"student_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
@@ -345,6 +365,9 @@ isOneToOne: false
           Functions: {
             "can_read_student":
 { Args: { "p_student_id": string }; Returns: boolean
+                           },
+"add_learning_time":
+{ Args: { "p_lesson_page_id": string,"p_seconds": number,"p_student_id": string }; Returns: boolean
                            },
 "can_write_progress":
 { Args: { "p_student_id": string }; Returns: boolean

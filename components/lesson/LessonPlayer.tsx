@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChapterWithLessons } from "@/lib/curriculum/repository";
+import { useActiveTime } from "./useActiveTime";
 import { useProgressSync } from "./useProgressSync";
 
 type Props = {
@@ -21,6 +22,7 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
   const { state: saveState, save } = useProgressSync();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const page = pages[index];
+  useActiveTime(studentId, page?.id);
 
   // Record that this page was opened (resume point).
   useEffect(() => {

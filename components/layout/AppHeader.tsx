@@ -9,6 +9,9 @@ export function AppHeader({ studentName, showAdmin }: { studentName?: string; sh
         </Link>
         <div className="flex items-center gap-4 text-sm">
           {studentName && <span className="text-slate-600">Learning as {studentName}</span>}
+          <Link href="/parent" className="font-medium text-brand-700 underline">
+            Parent view
+          </Link>
           {showAdmin && (
             <Link href="/admin" className="font-medium text-brand-700 underline">
               Admin
