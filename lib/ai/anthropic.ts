@@ -1,8 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { claudeOutputText } from "./anthropic-response";
-import { CHAPTER_DRAFT_JSON_SCHEMA, ChapterDraft, chapterDraftInstructions } from "./chapter-draft";
-import { AiProviderError, type AiProvider, type DraftRequest } from "./types";
+import { AiProviderError, type AiProvider, type JsonRequest } from "./types";
 
 /** Default model; override with ANTHROPIC_MODEL (e.g. claude-sonnet-5-5 to spend less). */
 export const DEFAULT_CLAUDE_MODEL = "claude-opus-5-5";
@@ -15,7 +14,7 @@ export const anthropicProvider: AiProvider = {
   label: "Claude",
   configured: () => Boolean(process.env.ANTHROPIC_API_KEY),
 
-  async draftChapter({ chapter, pdf }: DraftRequest): Promise<ChapterDraft> {
+  async generateJson({ system, prompt, pdf, schema }: JsonRequest): Promise<unknown> {
     if (!process.env.ANTHROPIC_API_KEY) {
       throw new AiProviderError("AI drafting isn't set up yet: ANTHROPIC_API_KEY is missing.");
     }
@@ -34,8 +33,8 @@ export const anthropicProvider: AiProvider = {
           // If Claude's safety checks decline, retry the same request on a suitable model.
           betas: ["server-side-fallback-2026-07-01"],
           fallbacks: "default",
-          system: chapterDraftInstructions(chapter),
-          output_config: { effort, format: { type: "json_schema", schema: CHAPTER_DRAFT_JSON_SCHEMA } },
+          system: system,
+          output_config: { effort, format: { type: "json_schema", schema: schema } },
           messages: [
             {
               role: "user",
@@ -49,7 +48,7 @@ export const anthropicProvider: AiProvider = {
                     data: Buffer.from(pdf.bytes.buffer, pdf.bytes.byteOffset, pdf.bytes.byteLength).toString("base64"),
                   },
                 },
-                { type: "text", text: "Draft this chapter." },
+                { type: "text", text: prompt },
               ],
             },
           ],
@@ -91,11 +90,6 @@ export const anthropicProvider: AiProvider = {
       if (e instanceof AiProviderError) throw e;
       throw new AiProviderError("Claude returned a draft that couldn't be read. Please try again.");
     }
-    const parsed = ChapterDraft.safeParse(json);
-    if (!parsed.success) {
-      console.error("Claude draft failed validation", parsed.error.issues.slice(0, 5));
-      throw new AiProviderError("Claude's draft was incomplete. Please try again.");
-    }
-    return parsed.data;
+    return json;
   },
 };

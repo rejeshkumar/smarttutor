@@ -4,6 +4,8 @@ import { z } from "zod";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { LessonPageFields } from "@/components/admin/LessonPageFields";
 import { AiBadge, Breadcrumbs, dangerButton, primaryButton } from "@/components/admin/fields";
+import { LessonVisualBlock } from "@/components/lesson/LessonVisual";
+import { parseVisual } from "@/lib/lesson/visual";
 import { getLessonPageForAdmin } from "@/lib/admin/repository";
 import { adminPageSupabase, NoAdminAccess } from "@/lib/admin/page";
 import { deleteLessonPage, updateLessonPage } from "../../actions";
@@ -45,6 +47,15 @@ async function EditPage({ params }: { params: Promise<{ id: string }> }) {
         <p className="flex items-center gap-2 text-sm text-slate-600">
           <AiBadge /> Drafted by AI from the textbook PDF. Check it against the book, edit it, then set it to Published.
         </p>
+      )}
+      {parseVisual(page.visual) && (
+        <section aria-labelledby="picture" className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5">
+          <h2 id="picture" className="text-lg font-semibold">
+            Picture preview {parseVisual(page.visual)?.icon}
+          </h2>
+          <p className="text-sm text-slate-600">This is how learners see it below the teaching text. Edit it in the form underneath.</p>
+          <LessonVisualBlock visual={parseVisual(page.visual)} />
+        </section>
       )}
       <ActionForm
         key={page.id}

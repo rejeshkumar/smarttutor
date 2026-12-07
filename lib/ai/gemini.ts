@@ -1,8 +1,7 @@
 import "server-only";
 import { ApiError, GoogleGenAI } from "@google/genai";
-import { CHAPTER_DRAFT_JSON_SCHEMA, ChapterDraft, chapterDraftInstructions } from "./chapter-draft";
 import { geminiOutputText } from "./gemini-response";
-import { AiProviderError, type AiProvider, type DraftRequest } from "./types";
+import { AiProviderError, type AiProvider, type JsonRequest } from "./types";
 
 /** Default model (on Google's free tier); override with GEMINI_MODEL. */
 export const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
@@ -20,7 +19,7 @@ export const geminiProvider: AiProvider = {
   label: "Google Gemini",
   configured: () => Boolean(process.env.GEMINI_API_KEY),
 
-  async draftChapter({ chapter, pdf }: DraftRequest): Promise<ChapterDraft> {
+  async generateJson({ system, prompt, pdf, schema }: JsonRequest): Promise<unknown> {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) throw new AiProviderError("AI drafting isn't set up yet: GEMINI_API_KEY is missing.");
     const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
@@ -45,14 +44,14 @@ export const geminiProvider: AiProvider = {
                   data: Buffer.from(pdf.bytes.buffer, pdf.bytes.byteOffset, pdf.bytes.byteLength).toString("base64"),
                 },
               },
-              { text: "Draft this chapter." },
+              { text: prompt },
             ],
           },
         ],
         config: {
-          systemInstruction: chapterDraftInstructions(chapter),
+          systemInstruction: system,
           responseMimeType: "application/json",
-          responseJsonSchema: CHAPTER_DRAFT_JSON_SCHEMA,
+          responseJsonSchema: schema,
           maxOutputTokens: 65536,
         },
       });
@@ -113,11 +112,6 @@ export const geminiProvider: AiProvider = {
       if (e instanceof AiProviderError) throw e;
       throw new AiProviderError("Gemini returned a draft that couldn't be read. Please try again.");
     }
-    const parsed = ChapterDraft.safeParse(json);
-    if (!parsed.success) {
-      console.error("Gemini draft failed validation", parsed.error.issues.slice(0, 5));
-      throw new AiProviderError("Gemini's draft was incomplete. Please try again.");
-    }
-    return parsed.data;
+    return json;
   },
 };

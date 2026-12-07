@@ -62,6 +62,24 @@ pages added after its current ones).
 Quiz questions are listed at the bottom of the chapter page. Learners can't see them yet: the
 learner quiz is a later sprint and will use published questions only.
 
+### Pictures: icons, diagrams and animations
+
+Each lesson page can have a picture, shown below its teaching text:
+
+- **Icon**: one emoji next to the page title.
+- **Diagram**: a simple picture the app draws in its own style: steps (a process in order), cycle (a
+  process that repeats), compare (two columns), facts (separate ideas) or labels (parts of one thing).
+  It is stored as data, not as an image, so it always matches the app and can be edited as JSON on the
+  page's edit screen.
+- **Animation**: one of the app's own animations (today: distillation and paper chromatography). Add more
+  by writing a component in `components/lesson/animations/` and listing it in `ANIMATIONS` in
+  `lib/lesson/visual.ts`.
+
+New AI drafts include pictures. For chapters drafted earlier, use **Add diagrams with AI** on the
+chapter page, or **Add diagrams to all chapters** on the subject page. Only pages without a picture get
+one; text and publish status are left alone, so check the new pictures on pages that are already
+published. Pages with a picture show 📊 in the chapter's list.
+
 ### Turning it on
 
 AI drafting is off until the server has an AI key. Google Gemini is the default because it has

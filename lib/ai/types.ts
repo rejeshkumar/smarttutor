@@ -1,20 +1,25 @@
-import type { ChapterContext, ChapterDraft } from "./chapter-draft";
-
-export type DraftRequest = {
-  chapter: ChapterContext;
+/** One structured-output request: instructions, a PDF, and the JSON Schema the reply must match. */
+export type JsonRequest = {
+  system: string;
+  prompt: string;
   pdf: { fileName: string; bytes: Uint8Array };
+  schema: Record<string, unknown>;
+  /** A short snake_case name for the schema (some providers require one). */
+  schemaName: string;
 };
 
 /**
- * One AI provider. Add another (for example Gemini) by implementing this and listing it in
- * PROVIDERS (lib/ai/provider.ts); pick it with the AI_PROVIDER environment variable.
+ * One AI provider. Add another by implementing this and listing it in PROVIDERS
+ * (lib/ai/provider.ts); pick it with the AI_PROVIDER environment variable. Providers only
+ * transport: what to ask and how to validate the answer live in lib/ai/draft.ts.
  */
 export interface AiProvider {
   /** Name shown to admins, e.g. "Claude". */
   label: string;
   /** True when the server has what it needs (API key) to call this provider. */
   configured(): boolean;
-  draftChapter(request: DraftRequest): Promise<ChapterDraft>;
+  /** Returns the parsed JSON reply, or throws AiProviderError with an admin-safe message. */
+  generateJson(request: JsonRequest): Promise<unknown>;
 }
 
 /** Thrown with a message that is safe to show to an admin. */

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LESSON_VISUAL_JSON_SCHEMA, VISUAL_GUIDANCE, parseVisual } from "@/lib/lesson/visual";
 
 /**
  * What an AI provider returns when it drafts a chapter from its textbook PDF. Providers must
@@ -23,6 +24,8 @@ export const DraftPage = z.object({
   key_point: optional(1000),
   formula: optional(400),
   printed_page_ref: optional(40),
+  // A bad diagram is dropped rather than failing the whole chapter.
+  visual: z.unknown().optional().transform(parseVisual),
 });
 
 export const DraftSection = z.object({
@@ -88,6 +91,7 @@ export const CHAPTER_DRAFT_JSON_SCHEMA = {
                 "key_point",
                 "formula",
                 "printed_page_ref",
+                "visual",
               ],
               properties: {
                 title: { type: "string" },
@@ -97,6 +101,7 @@ export const CHAPTER_DRAFT_JSON_SCHEMA = {
                 key_point: nullableString,
                 formula: nullableString,
                 printed_page_ref: { ...nullableString, description: "Printed page(s), e.g. 117 or 117-118" },
+                visual: LESSON_VISUAL_JSON_SCHEMA,
               },
             },
           },
@@ -154,6 +159,8 @@ Lesson pages
 - formula: the formula with symbols explained (for example "W = F × s, where W is work, F is force, s is displacement"), else null.
 - printed_page_ref: the printed page the idea comes from, else null.
 - Stay faithful to the textbook's facts, units and definitions. Never invent facts that are not in the chapter.
+
+${VISUAL_GUIDANCE}
 
 Quiz questions
 - 10 to 15 multiple-choice questions covering the whole chapter, each with exactly 4 options and one correct answer.

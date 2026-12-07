@@ -116,6 +116,7 @@ async function Subject({ params }: { params: Promise<{ id: string }> }) {
           title: c.title,
           hasPdf: c.hasPdf,
           aiDrafted: c.aiDrafted,
+          pagesWithoutVisual: c.pagesWithoutVisual,
         }))}
       />
 

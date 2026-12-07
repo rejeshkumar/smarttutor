@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ANIMATION_KEYS, Diagram, type LessonVisual } from "@/lib/lesson/visual";
 
 /** Classes offered in SmartTutor. Matches the grades a guardian can pick for a child. */
 export const GRADES = ["6", "7", "8", "9", "10", "11", "12"] as const;
@@ -82,8 +83,63 @@ const pageFields = {
   status: ContentStatus.default("draft"),
 };
 
-export const LessonPageInput = z.object({ sectionId: z.uuid(), ...pageFields });
-export const LessonPageUpdate = z.object({ id: z.uuid(), ...pageFields });
+/**
+ * The page's visual arrives as three inputs: an emoji, a built-in animation and the diagram as
+ * JSON (blank for none). They are combined into one stored value, or null when all are empty.
+ */
+const visualFields = {
+  visualIcon: z
+    .string()
+    .trim()
+    .max(16)
+    .refine((v) => !/[A-Za-z0-9<>]/.test(v), "The icon should be an emoji")
+    .optional()
+    .default(""),
+  visualAnimation: z
+    .union([z.literal(""), z.enum(ANIMATION_KEYS as [string, ...string[]])])
+    .optional()
+    .default(""),
+  visualDiagram: z
+    .string()
+    .trim()
+    .max(6000)
+    .optional()
+    .default("")
+    .transform((raw, ctx) => {
+      if (!raw) return null;
+      let json: unknown;
+      try {
+        json = JSON.parse(raw);
+      } catch {
+        ctx.addIssue({ code: "custom", message: "The diagram isn't valid JSON. Clear the box to remove it." });
+        return z.NEVER;
+      }
+      const parsed = Diagram.safeParse(json);
+      if (!parsed.success) {
+        ctx.addIssue({ code: "custom", message: `Diagram: ${parsed.error.issues[0]?.message ?? "check its shape"}` });
+        return z.NEVER;
+      }
+      return parsed.data;
+    }),
+};
+
+function withVisual<T extends { visualIcon: string; visualAnimation: string; visualDiagram: LessonVisual["diagram"] }>(
+  p: T,
+) {
+  const { visualIcon, visualAnimation, visualDiagram, ...rest } = p;
+  const visual: LessonVisual | null =
+    visualIcon || visualAnimation || visualDiagram
+      ? {
+          icon: visualIcon || null,
+          animation: (visualAnimation || null) as LessonVisual["animation"],
+          diagram: visualDiagram,
+        }
+      : null;
+  return { ...rest, visual };
+}
+
+export const LessonPageInput = z.object({ sectionId: z.uuid(), ...pageFields, ...visualFields }).transform(withVisual);
+export const LessonPageUpdate = z.object({ id: z.uuid(), ...pageFields, ...visualFields }).transform(withVisual);
 
 /** Quiz question edit form: options arrive as option0..option5, blanks dropped. */
 export const QuizQuestionUpdate = z

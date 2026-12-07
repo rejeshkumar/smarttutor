@@ -1,3 +1,4 @@
+import { ANIMATIONS, ANIMATION_KEYS, parseVisual } from "@/lib/lesson/visual";
 import { Field, StatusSelect, inputClass } from "./fields";
 
 export type LessonPageValues = {
@@ -9,12 +10,14 @@ export type LessonPageValues = {
   formula: string | null;
   printed_page_ref: string | null;
   content_status: string;
+  visual?: unknown;
 };
 
 const area = `${inputClass} min-h-24`;
 
 /** The inputs of a lesson page, shared by the add and edit forms. */
 export function LessonPageFields({ page }: { page?: LessonPageValues }) {
+  const visual = parseVisual(page?.visual ?? null);
   return (
     <>
       <Field label="Page title" className="basis-full">
@@ -38,6 +41,36 @@ export function LessonPageFields({ page }: { page?: LessonPageValues }) {
       <Field label="Textbook page (optional)">
         <input name="printedPageRef" maxLength={40} defaultValue={page?.printed_page_ref ?? ""} className={`${inputClass} w-32`} />
       </Field>
+      <fieldset className="flex basis-full flex-wrap items-end gap-4 rounded-lg border border-slate-200 p-4">
+        <legend className="px-1 text-sm font-semibold">Picture (optional)</legend>
+        <Field label="Icon (one emoji)">
+          <input name="visualIcon" maxLength={16} defaultValue={visual?.icon ?? ""} className={`${inputClass} w-24 text-xl`} />
+        </Field>
+        <Field label="Animation" className="min-w-64 flex-1">
+          <select name="visualAnimation" defaultValue={visual?.animation ?? ""} className={inputClass}>
+            <option value="">None</option>
+            {ANIMATION_KEYS.map((k) => (
+              <option key={k} value={k}>
+                {ANIMATIONS[k]}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Diagram (JSON, clear the box to remove it)" className="basis-full">
+          <textarea
+            name="visualDiagram"
+            maxLength={6000}
+            rows={8}
+            defaultValue={visual?.diagram ? JSON.stringify(visual.diagram, null, 2) : ""}
+            className={`${area} font-mono text-xs`}
+            placeholder={'{"kind": "steps", "title": "...", "columns": null, "items": [{"emoji": "🔥", "label": "...", "detail": "..."}]}'}
+          />
+        </Field>
+        <p className="basis-full text-xs text-slate-500">
+          Kinds: steps (a process in order), cycle (a process that repeats), compare (two columns; each item&apos;s label
+          is the left cell and detail the right), facts (separate ideas) and labels (parts of one thing).
+        </p>
+      </fieldset>
       <Field label="Visibility">
         <StatusSelect defaultValue={page?.content_status ?? "draft"} />
       </Field>

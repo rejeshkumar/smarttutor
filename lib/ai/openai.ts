@@ -1,7 +1,6 @@
 import "server-only";
-import { CHAPTER_DRAFT_JSON_SCHEMA, ChapterDraft, chapterDraftInstructions } from "./chapter-draft";
 import { outputText, type ResponsesBody } from "./openai-response";
-import { AiProviderError, type AiProvider, type DraftRequest } from "./types";
+import { AiProviderError, type AiProvider, type JsonRequest } from "./types";
 
 /** Default model; override with OPENAI_MODEL in the server environment. */
 export const DEFAULT_OPENAI_MODEL = "gpt-6.2-sol";
@@ -18,7 +17,7 @@ export const openAiProvider: AiProvider = {
   label: "OpenAI",
   configured: () => Boolean(process.env.OPENAI_API_KEY),
 
-  async draftChapter({ chapter, pdf }: DraftRequest): Promise<ChapterDraft> {
+  async generateJson({ system, prompt, pdf, schema, schemaName }: JsonRequest): Promise<unknown> {
     const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) throw new AiProviderError("AI drafting isn't set up yet: OPENAI_API_KEY is missing.");
     const model = process.env.OPENAI_MODEL?.trim() || DEFAULT_OPENAI_MODEL;
@@ -34,7 +33,7 @@ export const openAiProvider: AiProvider = {
           model,
           store: false,
           ...(effort === "none" ? {} : { reasoning: { effort } }),
-          instructions: chapterDraftInstructions(chapter),
+          instructions: system,
           input: [
             {
               role: "user",
@@ -44,12 +43,12 @@ export const openAiProvider: AiProvider = {
                   filename: pdf.fileName,
                   file_data: `data:application/pdf;base64,${toBase64(pdf.bytes)}`,
                 },
-                { type: "input_text", text: "Draft this chapter." },
+                { type: "input_text", text: prompt },
               ],
             },
           ],
           text: {
-            format: { type: "json_schema", name: "chapter_draft", strict: true, schema: CHAPTER_DRAFT_JSON_SCHEMA },
+            format: { type: "json_schema", name: schemaName, strict: true, schema: schema },
           },
         }),
       });
@@ -80,11 +79,6 @@ export const openAiProvider: AiProvider = {
       if (e instanceof AiProviderError) throw e;
       throw new AiProviderError("The AI returned a draft that couldn't be read. Please try again.");
     }
-    const parsed = ChapterDraft.safeParse(json);
-    if (!parsed.success) {
-      console.error("OpenAI draft failed validation", parsed.error.issues.slice(0, 5));
-      throw new AiProviderError("The AI's draft was incomplete. Please try again.");
-    }
-    return parsed.data;
+    return json;
   },
 };
