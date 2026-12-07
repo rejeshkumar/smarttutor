@@ -174,6 +174,20 @@ export function pdfFileProblem(file: { name: string; type: string; size: number 
   return null;
 }
 
+/**
+ * Chapter number from a PDF's file name, for bulk uploads: "iesc107.pdf" (NCERT: book code
+ * then two-digit chapter) gives 7, "Chapter 12.pdf" gives 12. Null when there is no number,
+ * such as NCERT's front-matter file "iesc1ps.pdf".
+ */
+export function chapterNumberFromFileName(fileName: string): number | null {
+  const base = fileName.replace(/\.pdf$/i, "");
+  const digits = base.match(/(\d+)$/)?.[1];
+  if (!digits) return null;
+  // NCERT codes run book number and chapter together (iesc1 + 07), so keep the last two digits.
+  const n = Number(digits.length > 2 ? digits.slice(-2) : digits);
+  return n >= 1 && n <= 99 ? n : null;
+}
+
 /** Storage path for a chapter's PDF: chapters/<chapterId>/<timestamp>-<safe-name>.pdf */
 export function chapterPdfPath(chapterId: string, fileName: string, now = Date.now()): string {
   const base = slugify(fileName.replace(/\.pdf$/i, "")) || "chapter";
