@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChapterWithLessons } from "@/lib/curriculum/repository";
+import { LessonVisualBlock } from "./LessonVisual";
 import { useActiveTime } from "./useActiveTime";
 import { useProgressSync } from "./useProgressSync";
 
@@ -105,34 +106,54 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
         </div>
 
         <article className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold outline-none">
-            {page.title}
+          <h1 ref={headingRef} tabIndex={-1} className="flex items-center gap-3 text-2xl font-bold outline-none">
+            {page.visual?.icon && (
+              <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-3xl">
+                {page.visual.icon}
+              </span>
+            )}
+            <span>{page.title}</span>
           </h1>
-          <p className="text-lg leading-relaxed">{page.teachingText}</p>
+          <div className="flex flex-col gap-3">
+            {page.teachingText
+              .split(/\n\s*\n/)
+              .map((para) => para.trim())
+              .filter(Boolean)
+              .map((para, i) => (
+                <p key={i} className="text-lg leading-relaxed">
+                  {para}
+                </p>
+              ))}
+          </div>
+
+          <LessonVisualBlock visual={page.visual} />
 
           {page.formula && (
             <div className="rounded-lg bg-brand-50 px-4 py-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Formula</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">🧮 Formula</p>
               <p className="font-mono text-lg">{page.formula}</p>
             </div>
           )}
           {page.practicalExample && (
             <div className="rounded-lg border-l-4 border-amber-400 bg-amber-50 px-4 py-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">In real life</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">🏠 In real life</p>
               <p>{page.practicalExample}</p>
             </div>
           )}
           {page.activity && (
             <div className="rounded-lg border-l-4 border-emerald-500 bg-emerald-50 px-4 py-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">Try this</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">🧪 Try this</p>
               <p>{page.activity}</p>
             </div>
           )}
           {page.keyPoint && (
-            <p className="rounded-lg bg-slate-100 px-4 py-3 font-medium">
-              <span className="font-semibold">Key point: </span>
-              {page.keyPoint}
-            </p>
+            <div className="flex items-start gap-3 rounded-lg border border-violet-200 bg-violet-50 px-4 py-3">
+              <span aria-hidden className="text-2xl">💡</span>
+              <p className="font-medium">
+                <span className="block text-xs font-semibold uppercase tracking-wide text-violet-800">Remember</span>
+                {page.keyPoint}
+              </p>
+            </div>
           )}
         </article>
 

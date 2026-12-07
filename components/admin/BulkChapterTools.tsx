@@ -1,12 +1,19 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { draftChapterFromPdf, ensureChapter, recordChapterPdf } from "@/app/admin/actions";
+import { addChapterVisuals, draftChapterFromPdf, ensureChapter, recordChapterPdf } from "@/app/admin/actions";
 import { TEXTBOOK_BUCKET, chapterNumberFromFileName, chapterPdfPath, pdfFileProblem } from "@/lib/admin/validation";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { primaryButton, secondaryButton } from "./fields";
 
-type Chapter = { id: string; number: number; title: string; hasPdf: boolean; aiDrafted: boolean };
+type Chapter = {
+  id: string;
+  number: number;
+  title: string;
+  hasPdf: boolean;
+  aiDrafted: boolean;
+  pagesWithoutVisual: number;
+};
 type Line = { label: string; state: "waiting" | "working" | "done" | "error"; note?: string };
 
 const ICON: Record<Line["state"], string> = { waiting: "○", working: "…", done: "✓", error: "✗" };
@@ -28,6 +35,7 @@ export function BulkChapterTools({
   const [lines, setLines] = useState<Line[]>([]);
   const [busy, startWork] = useTransition();
   const toDraft = chapters.filter((c) => c.hasPdf && !c.aiDrafted);
+  const toIllustrate = chapters.filter((c) => c.hasPdf && c.pagesWithoutVisual > 0);
 
   function update(i: number, patch: Partial<Line>) {
     setLines((prev) => prev.map((l, j) => (j === i ? { ...l, ...patch } : l)));
@@ -91,6 +99,20 @@ export function BulkChapterTools({
     });
   }
 
+  function illustrateAll() {
+    setLines(toIllustrate.map((c) => ({ label: `Chapter ${c.number} · ${c.title}`, state: "waiting" as const })));
+    startWork(async () => {
+      for (const [i, c] of toIllustrate.entries()) {
+        update(i, { state: "working", note: "Drawing diagrams, usually one to two minutes" });
+        const form = new FormData();
+        form.set("chapterId", c.id);
+        const result = await addChapterVisuals({}, form);
+        update(i, result.error ? { state: "error", note: result.error } : { state: "done", note: result.message });
+      }
+      router.refresh();
+    });
+  }
+
   return (
     <section aria-labelledby="bulk" className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5">
       <h2 id="bulk" className="text-lg font-semibold">
@@ -136,7 +158,28 @@ export function BulkChapterTools({
               : `${toDraft.length} chapters have a PDF and no AI drafts yet. Everything is saved as a draft.`}
           </span>
         </div>
-      ) : (
+      ) : null}
+      {aiLabel && toIllustrate.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            disabled={busy}
+            className={secondaryButton}
+            onClick={() => {
+              if (window.confirm(`Add AI diagrams to ${toIllustrate.length} chapters with ${aiLabel}? Keep this page open until it finishes.`)) {
+                illustrateAll();
+              }
+            }}
+          >
+            Add diagrams to all chapters
+          </button>
+          <span className="text-xs text-slate-500">
+            {toIllustrate.length} chapters have lesson pages without a picture. Only pictures are added; text and publish
+            status stay as they are.
+          </span>
+        </div>
+      ) : null}
+      {!aiLabel && (
         <p className="text-sm text-amber-800">
           AI drafting isn&apos;t switched on yet. Add a <code>GEMINI_API_KEY</code> environment variable in Vercel, then
           redeploy.

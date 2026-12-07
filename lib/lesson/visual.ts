@@ -1,0 +1,160 @@
+import { z } from "zod";
+
+/**
+ * A lesson page's picture: an icon plus an optional simple diagram, stored as data (not SVG
+ * or HTML) so it always renders in the app's own style and can't carry scripts. The AI drafts
+ * it; admins can edit or remove it.
+ *
+ * Diagram kinds:
+ * - steps:   a process in order (A → B → C)
+ * - cycle:   a process that loops back to the start (water cycle)
+ * - compare: two things side by side; columns name them, each item is one row (label = left, detail = right)
+ * - facts:   a few separate ideas, each a card with an emoji
+ * - labels:  the parts of one thing (parts of a cell), each with what it does
+ */
+export const DIAGRAM_KINDS = ["steps", "cycle", "compare", "facts", "labels"] as const;
+export type DiagramKind = (typeof DIAGRAM_KINDS)[number];
+
+const short = (max: number) => z.string().trim().min(1).max(max);
+const maybe = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullable()
+    .optional()
+    .transform((v) => (v ? v : null));
+
+/** One emoji (or a short emoji sequence); anything longer is dropped rather than shown. */
+const emoji = z
+  .string()
+  .trim()
+  .nullable()
+  .optional()
+  .transform((v) => (v && v.length <= 16 && !/[A-Za-z0-9<>]/.test(v) ? v : null));
+
+/**
+ * Animations built into the app (components/lesson/animations). Add one by writing its
+ * component and listing it here; admins and the AI can then attach it to a lesson page.
+ */
+export const ANIMATIONS = {
+  distillation: "Distillation: separating a liquid by boiling and condensing it",
+  "paper-chromatography": "Paper chromatography: ink colours climbing paper at different speeds",
+} as const;
+export type AnimationKey = keyof typeof ANIMATIONS;
+export const ANIMATION_KEYS = Object.keys(ANIMATIONS) as AnimationKey[];
+
+const animation = z
+  .unknown()
+  .optional()
+  .transform((v): AnimationKey | null => (typeof v === "string" && v in ANIMATIONS ? (v as AnimationKey) : null));
+
+export const DiagramItem = z.object({
+  emoji,
+  label: short(80),
+  detail: maybe(240),
+});
+
+export const Diagram = z
+  .object({
+    kind: z.enum(DIAGRAM_KINDS),
+    title: short(120),
+    columns: z
+      .array(short(40))
+      .nullable()
+      .optional()
+      .transform((v): [string, string] | null => (v && v.length >= 2 ? [v[0], v[1]] : null)),
+    items: z
+      .array(DiagramItem)
+      .min(2)
+      .transform((v) => v.slice(0, 8)),
+  })
+  .refine((d) => d.kind !== "compare" || d.columns !== null, {
+    message: "A comparison needs two column names",
+    path: ["columns"],
+  });
+export type Diagram = z.infer<typeof Diagram>;
+
+export const LessonVisual = z.object({
+  icon: emoji,
+  animation,
+  diagram: Diagram.nullable().optional().transform((v) => v ?? null),
+});
+export type LessonVisual = z.infer<typeof LessonVisual>;
+
+/**
+ * Read a stored or AI-drafted visual. Each part is checked on its own, so a bad diagram doesn't
+ * cost the icon; anything malformed becomes null so a bad row never breaks a lesson.
+ */
+export function parseVisual(raw: unknown): LessonVisual | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  const icon = emoji.safeParse(r.icon).data ?? null;
+  const anim = animation.safeParse(r.animation).data ?? null;
+  const diagram = r.diagram ? (Diagram.safeParse(r.diagram).data ?? null) : null;
+  return icon || anim || diagram ? { icon, animation: anim, diagram } : null;
+}
+
+/** JSON Schema for structured output (nullable via anyOf, which every provider accepts). */
+const nullableString = { anyOf: [{ type: "string" }, { type: "null" }] } as const;
+export const LESSON_VISUAL_JSON_SCHEMA = {
+  anyOf: [
+    {
+      type: "object",
+      additionalProperties: false,
+      required: ["icon", "animation", "diagram"],
+      properties: {
+        icon: { ...nullableString, description: "One emoji that fits the page" },
+        animation: {
+          anyOf: [{ type: "string", enum: [...ANIMATION_KEYS] }, { type: "null" }],
+          description: "A built-in animation, only when the page is about exactly that",
+        },
+        diagram: {
+          anyOf: [
+            {
+              type: "object",
+              additionalProperties: false,
+              required: ["kind", "title", "columns", "items"],
+              properties: {
+                kind: { type: "string", enum: [...DIAGRAM_KINDS] },
+                title: { type: "string" },
+                columns: {
+                  anyOf: [{ type: "array", items: { type: "string" } }, { type: "null" }],
+                  description: "Only for compare: the two things being compared",
+                },
+                items: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    additionalProperties: false,
+                    required: ["emoji", "label", "detail"],
+                    properties: {
+                      emoji: nullableString,
+                      label: { type: "string" },
+                      detail: nullableString,
+                    },
+                  },
+                },
+              },
+            },
+            { type: "null" },
+          ],
+        },
+      },
+    },
+    { type: "null" },
+  ],
+} as const;
+
+/** Shared guidance on drawing a page's visual, used by chapter drafting and by "add diagrams". */
+export const VISUAL_GUIDANCE = `Visual (for each lesson page)
+- icon: one emoji that fits the page's idea (for example 🔬 for a microscope, ⚡ for energy).
+- diagram: a simple picture of the page's idea, or null if a diagram would not help. Pick the kind that fits:
+  - steps: a process in order (2 to 6 items).
+  - cycle: a process that loops back to its start.
+  - compare: two things side by side. columns names the two things; each item is one row, label = the first thing, detail = the second.
+  - facts: 2 to 6 separate ideas, each with an emoji.
+  - labels: the parts of one thing, label = the part, detail = what it does.
+- Keep labels under 6 words and details under 20 words, in simple English. Each item may have one emoji.
+- Use only facts from the chapter. Most pages should have a diagram; skip it only when it would just repeat the text.
+- animation: the app has these built-in animations: ${ANIMATION_KEYS.map((k) => `"${k}" (${ANIMATIONS[k]})`).join(", ")}. Set it only on the page that teaches exactly that process, else null.`;

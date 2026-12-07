@@ -5,7 +5,7 @@ import { openAiProvider } from "./openai";
 import type { AiProvider } from "./types";
 
 export { AiProviderError } from "./types";
-export type { AiProvider, DraftRequest } from "./types";
+export type { AiProvider, JsonRequest } from "./types";
 
 /** Providers in order of preference when AI_PROVIDER isn't set. */
 const PROVIDERS: Record<string, AiProvider> = {

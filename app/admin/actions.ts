@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { z } from "zod";
 import { adminSupabase } from "@/lib/admin/auth";
+import { draftChapter, draftVisuals } from "@/lib/ai/draft";
 import { AiProviderError, aiProvider } from "@/lib/ai/provider";
 import {
   ChapterInput,
@@ -332,8 +333,9 @@ export async function draftChapterFromPdf(_prev: ActionState, form: FormData): P
   const subject = chapter.curriculum_versions;
   let draft;
   try {
-    draft = await provider.draftChapter({
-      chapter: {
+    draft = await draftChapter(
+      provider,
+      {
         board: subject.board,
         grade: subject.grade,
         subject: subject.subject,
@@ -341,8 +343,8 @@ export async function draftChapterFromPdf(_prev: ActionState, form: FormData): P
         chapterNumber: chapter.chapter_number,
         chapterTitle: chapter.title,
       },
-      pdf: { fileName: pdf.file_name, bytes: new Uint8Array(await file.arrayBuffer()) },
-    });
+      { fileName: pdf.file_name, bytes: new Uint8Array(await file.arrayBuffer()) },
+    );
   } catch (e) {
     if (e instanceof AiProviderError) return { error: e.message };
     console.error("AI chapter draft failed", e);
@@ -360,6 +362,75 @@ export async function draftChapterFromPdf(_prev: ActionState, form: FormData): P
     ok: true,
     at: Date.now(),
     message: `Drafted ${c.pages} lesson pages (${c.sections} new sections) and ${c.questions} quiz questions. They're saved as drafts: review each one and publish it when it's ready.`,
+  };
+}
+
+/**
+ * Add AI-drafted icons, diagrams and animations to a chapter's existing lesson pages that don't
+ * have one yet. Only the visual changes; text and publish status are left as they are, so an
+ * admin should look over the new diagrams on published pages.
+ */
+export async function addChapterVisuals(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const chapterId = z.uuid().safeParse(idFrom(form, "chapterId"));
+  if (!chapterId.success) return { error: "That chapter no longer exists." };
+  const provider = aiProvider();
+  if (!provider) return { error: "AI drafting isn't switched on yet. Add GEMINI_API_KEY to the server's environment variables." };
+
+  const { data: chapter, error: chapterError } = await supabase
+    .from("chapters")
+    .select(
+      "chapter_number, title, curriculum_versions(board, grade, subject, textbook), chapter_source_documents(storage_path, file_name), sections(sequence, lesson_pages(id, sequence, title, teaching_text, visual))",
+    )
+    .eq("id", chapterId.data)
+    .maybeSingle();
+  if (chapterError) return friendly(chapterError, "diagram");
+  if (!chapter) return { error: "That chapter no longer exists." };
+  const pdf = chapter.chapter_source_documents;
+  if (!pdf) return { error: "Upload the chapter's textbook PDF first." };
+  const pages = [...chapter.sections]
+    .sort((a, b) => a.sequence - b.sequence)
+    .flatMap((s) => [...s.lesson_pages].sort((a, b) => a.sequence - b.sequence))
+    .filter((p) => p.visual === null)
+    .map((p) => ({ id: p.id, title: p.title, teachingText: p.teaching_text }));
+  if (pages.length === 0) return { ok: true, at: Date.now(), message: "Every lesson page already has a diagram." };
+
+  const { data: file, error: downloadError } = await supabase.storage.from(TEXTBOOK_BUCKET).download(pdf.storage_path);
+  if (downloadError || !file) return { error: "Couldn't open the uploaded PDF. Try uploading it again." };
+  const subject = chapter.curriculum_versions;
+  let visuals;
+  try {
+    visuals = await draftVisuals(
+      provider,
+      {
+        board: subject.board,
+        grade: subject.grade,
+        subject: subject.subject,
+        textbook: subject.textbook,
+        chapterNumber: chapter.chapter_number,
+        chapterTitle: chapter.title,
+      },
+      { fileName: pdf.file_name, bytes: new Uint8Array(await file.arrayBuffer()) },
+      pages,
+    );
+  } catch (e) {
+    if (e instanceof AiProviderError) return { error: e.message };
+    console.error("AI chapter visuals failed", e);
+    return { error: "Drawing the diagrams failed. Please try again." };
+  }
+
+  let saved = 0;
+  for (const [id, visual] of visuals) {
+    const { data, error } = await supabase.from("lesson_pages").update({ visual }).eq("id", id).is("visual", null).select("id");
+    if (error) return friendly(error, "diagram");
+    saved += data?.length ?? 0;
+  }
+  revalidatePath("/", "layout");
+  return {
+    ok: true,
+    at: Date.now(),
+    message: `Added diagrams to ${saved} of ${pages.length} lesson pages. Check them on each page before learners see them.`,
   };
 }
 
@@ -488,6 +559,7 @@ function pageColumns(p: Omit<z.infer<typeof LessonPageUpdate>, "id">) {
     formula: p.formula,
     printed_page_ref: p.printedPageRef,
     content_status: p.status,
+    visual: p.visual,
   };
 }
 

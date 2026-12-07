@@ -22,6 +22,7 @@ import {
   createSection,
   deleteChapter,
   deleteSection,
+  addChapterVisuals,
   draftChapterFromPdf,
   moveLessonPage,
   moveSection,
@@ -54,6 +55,7 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
   const pdfUrl = pdf ? await textbookPdfUrl(supabase, pdf.storage_path) : null;
   const ai = aiProvider();
   const pageCount = chapter.sections.reduce((n, s) => n + s.lesson_pages.length, 0);
+  const missingVisuals = chapter.sections.reduce((n, s) => n + s.lesson_pages.filter((p) => p.visual === null).length, 0);
   const unpublishedCount = chapter.sections.reduce(
     (n, s) => n + s.lesson_pages.filter((p) => p.content_status === "draft" || p.content_status === "review").length,
     0,
@@ -153,6 +155,22 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
               Draft from PDF
             </button>
             <span className="text-xs text-slate-500">Uses {ai.label}.</span>
+          </ActionForm>
+        )}
+        {pdf && ai && missingVisuals > 0 && pageCount > 0 && (
+          <ActionForm
+            action={addChapterVisuals}
+            pendingMessage="Drawing icons, diagrams and animations for the lesson pages. This usually takes one to two minutes; keep this page open."
+            className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3"
+          >
+            <input type="hidden" name="chapterId" value={chapter.id} />
+            <button type="submit" className={secondaryButton}>
+              Add diagrams with AI
+            </button>
+            <span className="text-xs text-slate-500">
+              {missingVisuals} of {pageCount} lesson pages have no picture yet. Only the picture is added; the text and
+              publish status stay as they are.
+            </span>
           </ActionForm>
         )}
       </section>
@@ -257,6 +275,11 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
                         {p.title}
                       </Link>
                       {p.source === "ai_draft" && <AiBadge />}
+                      {p.visual !== null && (
+                        <span title="Has a picture" className="text-sm">
+                          📊
+                        </span>
+                      )}
                       <StatusBadge status={p.content_status} />
                       <MoveButtons
                         id={p.id}

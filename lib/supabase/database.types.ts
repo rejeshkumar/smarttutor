@@ -177,14 +177,14 @@ isOneToOne: false
                   ]
                 },"lesson_pages": {
                   Row: {
-                    "activity": string | null,"content_status": Database["public"]['Enums']["content_status"],"created_at": string,"formula": string | null,"id": string,"key_point": string | null,"practical_example": string | null,"printed_page_ref": string | null,"reviewed_by": string | null,"section_id": string,"sequence": number,"source": string,"teaching_text": string,"title": string,"updated_at": string
+                    "activity": string | null,"content_status": Database["public"]['Enums']["content_status"],"created_at": string,"formula": string | null,"id": string,"key_point": string | null,"practical_example": string | null,"printed_page_ref": string | null,"reviewed_by": string | null,"section_id": string,"sequence": number,"source": string,"teaching_text": string,"title": string,"updated_at": string,"visual": Json | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "activity"?: string | null,"content_status"?: Database["public"]['Enums']["content_status"],"created_at"?: string,"formula"?: string | null,"id"?: string,"key_point"?: string | null,"practical_example"?: string | null,"printed_page_ref"?: string | null,"reviewed_by"?: string | null,"section_id": string,"sequence": number,"source"?: string,"teaching_text": string,"title": string,"updated_at"?: string
+                    "activity"?: string | null,"content_status"?: Database["public"]['Enums']["content_status"],"created_at"?: string,"formula"?: string | null,"id"?: string,"key_point"?: string | null,"practical_example"?: string | null,"printed_page_ref"?: string | null,"reviewed_by"?: string | null,"section_id": string,"sequence": number,"source"?: string,"teaching_text": string,"title": string,"updated_at"?: string,"visual"?: Json | null
                   }
                   Update: {
-                    "activity"?: string | null,"content_status"?: Database["public"]['Enums']["content_status"],"created_at"?: string,"formula"?: string | null,"id"?: string,"key_point"?: string | null,"practical_example"?: string | null,"printed_page_ref"?: string | null,"reviewed_by"?: string | null,"section_id"?: string,"sequence"?: number,"source"?: string,"teaching_text"?: string,"title"?: string,"updated_at"?: string
+                    "activity"?: string | null,"content_status"?: Database["public"]['Enums']["content_status"],"created_at"?: string,"formula"?: string | null,"id"?: string,"key_point"?: string | null,"practical_example"?: string | null,"printed_page_ref"?: string | null,"reviewed_by"?: string | null,"section_id"?: string,"sequence"?: number,"source"?: string,"teaching_text"?: string,"title"?: string,"updated_at"?: string,"visual"?: Json | null
                   }
                   Relationships: [
                     {

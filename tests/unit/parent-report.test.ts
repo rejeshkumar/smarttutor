@@ -12,6 +12,7 @@ const page = (id: string, sectionId: string, sequence: number) => ({
   activity: null,
   keyPoint: null,
   formula: null,
+  visual: null,
 });
 
 const chapter: ChapterWithLessons = {
