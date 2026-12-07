@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 import { ActionForm } from "@/components/admin/ActionForm";
+import { AddVisualsButton } from "@/components/admin/AddVisualsButton";
 import { ChapterPdfUpload } from "@/components/admin/ChapterPdfUpload";
 import { MoveButtons } from "@/components/admin/MoveButtons";
 import {
@@ -22,7 +23,6 @@ import {
   createSection,
   deleteChapter,
   deleteSection,
-  addChapterVisuals,
   draftChapterFromPdf,
   moveLessonPage,
   moveSection,
@@ -158,20 +158,7 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
           </ActionForm>
         )}
         {pdf && ai && missingVisuals > 0 && pageCount > 0 && (
-          <ActionForm
-            action={addChapterVisuals}
-            pendingMessage="Drawing icons, diagrams and animations for the lesson pages. This usually takes one to two minutes; keep this page open."
-            className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3"
-          >
-            <input type="hidden" name="chapterId" value={chapter.id} />
-            <button type="submit" className={secondaryButton}>
-              Add diagrams with AI
-            </button>
-            <span className="text-xs text-slate-500">
-              {missingVisuals} of {pageCount} lesson pages have no picture yet. Only the picture is added; the text and
-              publish status stay as they are.
-            </span>
-          </ActionForm>
+          <AddVisualsButton chapterId={chapter.id} missing={missingVisuals} total={pageCount} />
         )}
       </section>
 

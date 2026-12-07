@@ -1,10 +1,11 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { addChapterVisuals, draftChapterFromPdf, ensureChapter, recordChapterPdf } from "@/app/admin/actions";
+import { draftChapterFromPdf, ensureChapter, recordChapterPdf } from "@/app/admin/actions";
 import { TEXTBOOK_BUCKET, chapterNumberFromFileName, chapterPdfPath, pdfFileProblem } from "@/lib/admin/validation";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { primaryButton, secondaryButton } from "./fields";
+import { illustrateChapter, illustrateSummary } from "./illustrate";
 
 type Chapter = {
   id: string;
@@ -104,10 +105,10 @@ export function BulkChapterTools({
     startWork(async () => {
       for (const [i, c] of toIllustrate.entries()) {
         update(i, { state: "working", note: "Drawing diagrams, usually one to two minutes" });
-        const form = new FormData();
-        form.set("chapterId", c.id);
-        const result = await addChapterVisuals({}, form);
-        update(i, result.error ? { state: "error", note: result.error } : { state: "done", note: result.message });
+        const result = await illustrateChapter(c.id, (saved, remaining) =>
+          update(i, { note: `Drawing diagrams, ${saved} of ${saved + remaining} pages done` }),
+        );
+        update(i, { state: result.error ? "error" : "done", note: illustrateSummary(result) });
       }
       router.refresh();
     });
