@@ -63,6 +63,13 @@ Chapter 7.
 - **Emails**: Supabase's built-in email sender is rate limited (a few confirmation emails per hour)
   and meant for testing. Before inviting families, connect an email provider under
   **Authentication → Emails → SMTP Settings**.
+- **Email links and other browsers**: with Supabase's default email templates, a confirmation or
+  password-reset link only signs someone in if they open it in the same browser they used on the
+  site (for example, not from a phone's mail app after signing up on a laptop). The account is still
+  confirmed, and the sign-in page says so. To make links work in any browser, change the link in the
+  **Confirm signup** and **Reset password** templates to
+  `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=signup` (use `type=recovery` for
+  the reset template). `/auth/callback` accepts both kinds of link.
 - **Pausing**: free Supabase projects pause after about a week with no activity. Restore from the
   dashboard with one click. Upgrade to Pro when real users start.
 - **Commercial use**: Vercel's free Hobby plan is for non-commercial use. Move to Pro if you
