@@ -129,7 +129,7 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
           <p className="text-sm text-slate-500">Upload the chapter&apos;s textbook PDF above first.</p>
         ) : !ai ? (
           <p className="text-sm text-amber-800">
-            AI drafting isn&apos;t switched on yet. Add an <code>OPENAI_API_KEY</code> environment variable in Vercel
+            AI drafting isn&apos;t switched on yet. Add a <code>GEMINI_API_KEY</code> environment variable in Vercel
             (Project settings, Environment Variables), then redeploy.
           </p>
         ) : (

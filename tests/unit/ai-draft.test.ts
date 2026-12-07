@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ChapterDraft, chapterDraftInstructions } from "@/lib/ai/chapter-draft";
+import { claudeOutputText } from "@/lib/ai/anthropic-response";
+import { geminiOutputText } from "@/lib/ai/gemini-response";
 import { outputText } from "@/lib/ai/openai-response";
 import { AiProviderError } from "@/lib/ai/types";
 import { QuizQuestionUpdate } from "@/lib/admin/validation";
@@ -115,5 +117,43 @@ describe("quiz question form", () => {
       QuizQuestionUpdate.safeParse({ id, prompt: "Q", option0: "a", option1: "", option2: "c", correctOption: "1" }).success,
     ).toBe(false);
     expect(QuizQuestionUpdate.safeParse({ id, prompt: "Q", option0: "a", correctOption: "0" }).success).toBe(false);
+  });
+});
+
+describe("Claude response reading", () => {
+  it("joins the text blocks", () => {
+    expect(
+      claudeOutputText({
+        stop_reason: "end_turn",
+        content: [{ type: "thinking", text: "" }, { type: "text", text: '{"a":' }, { type: "text", text: "1}" }],
+      }),
+    ).toBe('{"a":1}');
+  });
+
+  it("explains a refusal, a cut-off answer or an empty one", () => {
+    expect(() => claudeOutputText({ stop_reason: "refusal", content: [] })).toThrow(/declined/);
+    expect(() => claudeOutputText({ stop_reason: "max_tokens", content: [{ type: "text", text: "{" }] })).toThrow(
+      /too long/,
+    );
+    expect(() => claudeOutputText({ stop_reason: "end_turn", content: [] })).toThrow(AiProviderError);
+  });
+});
+
+describe("Gemini response reading", () => {
+  it("joins the answer parts and skips thoughts", () => {
+    expect(
+      geminiOutputText({
+        candidates: [
+          { finishReason: "STOP", content: { parts: [{ text: "thinking", thought: true }, { text: '{"a":1}' }] } },
+        ],
+      }),
+    ).toBe('{"a":1}');
+  });
+
+  it("explains blocked, cut-off, copied and empty answers", () => {
+    expect(() => geminiOutputText({ promptFeedback: { blockReason: "OTHER" } })).toThrow(/declined/);
+    expect(() => geminiOutputText({ candidates: [{ finishReason: "MAX_TOKENS" }] })).toThrow(/too long/);
+    expect(() => geminiOutputText({ candidates: [{ finishReason: "RECITATION" }] })).toThrow(/wording/);
+    expect(() => geminiOutputText({ candidates: [] })).toThrow(AiProviderError);
   });
 });

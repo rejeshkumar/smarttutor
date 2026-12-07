@@ -270,7 +270,7 @@ export async function draftChapterFromPdf(_prev: ActionState, form: FormData): P
   if (!chapterId.success) return { error: "That chapter no longer exists." };
   const provider = aiProvider();
   if (!provider) {
-    return { error: "AI drafting isn't switched on yet. Add OPENAI_API_KEY to the server's environment variables." };
+    return { error: "AI drafting isn't switched on yet. Add GEMINI_API_KEY (or ANTHROPIC_API_KEY) to the server's environment variables." };
   }
 
   const { data: chapter, error: chapterError } = await supabase

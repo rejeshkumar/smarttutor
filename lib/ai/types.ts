@@ -6,11 +6,11 @@ export type DraftRequest = {
 };
 
 /**
- * One AI provider. Add another (for example Anthropic or Gemini) by implementing this and
- * listing it in PROVIDERS; pick it with the AI_PROVIDER environment variable.
+ * One AI provider. Add another (for example Gemini) by implementing this and listing it in
+ * PROVIDERS (lib/ai/provider.ts); pick it with the AI_PROVIDER environment variable.
  */
 export interface AiProvider {
-  /** Name shown to admins, e.g. "OpenAI". */
+  /** Name shown to admins, e.g. "Claude". */
   label: string;
   /** True when the server has what it needs (API key) to call this provider. */
   configured(): boolean;

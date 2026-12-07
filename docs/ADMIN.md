@@ -64,23 +64,44 @@ learner quiz is a later sprint and will use published questions only.
 
 ### Turning it on
 
-AI drafting is off until the server has an AI key. In Vercel, open the project, then
-**Settings → Environment Variables**, and add (for Production, and Preview if you like):
+AI drafting is off until the server has an AI key. Google Gemini is the default because it has
+a free tier.
+
+1. Get a free Gemini API key: sign in at [aistudio.google.com](https://aistudio.google.com) with a
+   Google account, open **Get API key**, and create a key (it can create a Google Cloud project
+   for you). No billing is needed for the free tier.
+2. In Vercel, open the project, then **Settings → Environment Variables**, and add (for
+   Production, and Preview if you like):
 
 | Name | Value |
 | --- | --- |
-| `OPENAI_API_KEY` | Your OpenAI API key (from platform.openai.com → API keys) |
-| `OPENAI_MODEL` | Optional. Defaults to `gpt-6.2-sol`. |
-| `OPENAI_REASONING_EFFORT` | Optional. `low` (default), `medium`, `high`, or `none` for models without reasoning. |
+| `GEMINI_API_KEY` | Your Gemini API key |
+| `GEMINI_MODEL` | Optional. Defaults to `gemini-3.8-flash`. |
 
-Then redeploy (Deployments → ⋯ → Redeploy). Never put the key in a `NEXT_PUBLIC_` variable,
-in the code, or in chat.
+3. Redeploy (Deployments → ⋯ → Redeploy). Never put the key in a `NEXT_PUBLIC_` variable, in
+   the code, or in chat.
 
-The AI provider sits behind one small interface (`lib/ai/types.ts`). To switch provider,
-add an implementation next to `lib/ai/openai.ts`, list it in `lib/ai/provider.ts`, and set
+Free-tier notes: Google limits requests per minute and per day for each project (see your
+limits in AI Studio), and on the free tier Google may use what you send, here the textbook
+PDF, to improve its products, including review by people. Only the chapter PDF and chapter
+details are sent, never learner data. Turning on billing in AI Studio lifts the limits and
+stops that use.
+
+**Claude instead:** create a key at [console.anthropic.com](https://console.anthropic.com)
+(add credit under Billing, then API keys) and set `ANTHROPIC_API_KEY`. Optional:
+`ANTHROPIC_MODEL` (default `claude-opus-5-5`; `claude-sonnet-5-5` costs about half as much) and
+`ANTHROPIC_EFFORT` (`low`, `medium` default, `high`, `xhigh`, `max`).
+
+**OpenAI instead:** set `OPENAI_API_KEY` (optionally `OPENAI_MODEL`, `OPENAI_REASONING_EFFORT`).
+
+With more than one key set, Gemini is used first, then Claude, then OpenAI, unless
+`AI_PROVIDER` is `gemini`, `anthropic` or `openai`.
+
+The AI provider sits behind one small interface (`lib/ai/types.ts`). To add another, put an
+implementation next to `lib/ai/gemini.ts`, list it in `lib/ai/provider.ts`, and set
 `AI_PROVIDER` to its name. The teaching instructions and the draft format are shared
 (`lib/ai/chapter-draft.ts`), so every provider drafts in the same style.
 
-Each draft sends the whole chapter PDF to the provider once, so cost is roughly one long
-request per press. The free Vercel plan allows a request up to 300 seconds; very long PDFs
+Each draft sends the whole chapter PDF to the AI once, so cost is roughly one long request per
+press. Gemini accepts PDFs up to 50 MB and 1,000 pages; Claude up to 32 MB and 600 pages. The free Vercel plan allows a request up to 300 seconds; very long PDFs
 (a whole book rather than one chapter) may time out.

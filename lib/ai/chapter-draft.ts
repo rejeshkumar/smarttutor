@@ -53,9 +53,12 @@ export const ChapterDraft = z.object({
 });
 export type ChapterDraft = z.infer<typeof ChapterDraft>;
 
-/** The same shape as a JSON Schema, for providers that support structured output. */
-const nullableString = { type: ["string", "null"] } as const;
-const nullableInt = { type: ["integer", "null"] } as const;
+/**
+ * The same shape as a JSON Schema, for providers that support structured output. Kept to the
+ * subset both OpenAI strict mode and Claude structured outputs accept (anyOf for nullable).
+ */
+const nullableString = { anyOf: [{ type: "string" }, { type: "null" }] } as const;
+const nullableInt = { anyOf: [{ type: "integer" }, { type: "null" }] } as const;
 export const CHAPTER_DRAFT_JSON_SCHEMA = {
   type: "object",
   additionalProperties: false,
@@ -112,7 +115,7 @@ export const CHAPTER_DRAFT_JSON_SCHEMA = {
           options: { type: "array", items: { type: "string" } },
           correct_option: { type: "integer", description: "0-based index into options" },
           explanation: nullableString,
-          difficulty: { type: ["string", "null"], enum: ["easy", "medium", "hard", null] },
+          difficulty: { anyOf: [{ type: "string", enum: ["easy", "medium", "hard"] }, { type: "null" }] },
         },
       },
     },
