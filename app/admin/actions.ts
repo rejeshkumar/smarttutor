@@ -26,7 +26,18 @@ import {
 } from "@/lib/admin/validation";
 import type { ServerSupabase } from "@/lib/supabase/server";
 
-export type ActionState = { error?: string; ok?: boolean; at?: number; message?: string };
+export type ActionState = {
+  error?: string;
+  ok?: boolean;
+  at?: number;
+  message?: string;
+  /** addChapterVisuals: pages saved in this call, and pages still without a picture afterwards. */
+  saved?: number;
+  remaining?: number;
+};
+
+/** Pages per AI call when adding pictures, so one call stays well inside the 300 s function limit. */
+const VISUAL_BATCH = 5;
 
 const NOT_ALLOWED: ActionState = { error: "You need admin access to change the curriculum." };
 
@@ -394,7 +405,8 @@ export async function addChapterVisuals(_prev: ActionState, form: FormData): Pro
     .flatMap((s) => [...s.lesson_pages].sort((a, b) => a.sequence - b.sequence))
     .filter((p) => p.visual === null)
     .map((p) => ({ id: p.id, title: p.title, teachingText: p.teaching_text }));
-  if (pages.length === 0) return { ok: true, at: Date.now(), message: "Every lesson page already has a diagram." };
+  if (pages.length === 0) return { ok: true, at: Date.now(), message: "Every lesson page already has a diagram.", saved: 0, remaining: 0 };
+  const batch = pages.slice(0, VISUAL_BATCH);
 
   const { data: file, error: downloadError } = await supabase.storage.from(TEXTBOOK_BUCKET).download(pdf.storage_path);
   if (downloadError || !file) return { error: "Couldn't open the uploaded PDF. Try uploading it again." };
@@ -412,7 +424,7 @@ export async function addChapterVisuals(_prev: ActionState, form: FormData): Pro
         chapterTitle: chapter.title,
       },
       { fileName: pdf.file_name, bytes: new Uint8Array(await file.arrayBuffer()) },
-      pages,
+      batch,
     );
   } catch (e) {
     if (e instanceof AiProviderError) return { error: e.message };
@@ -427,10 +439,16 @@ export async function addChapterVisuals(_prev: ActionState, form: FormData): Pro
     saved += data?.length ?? 0;
   }
   revalidatePath("/", "layout");
+  const remaining = pages.length - saved;
   return {
     ok: true,
     at: Date.now(),
-    message: `Added diagrams to ${saved} of ${pages.length} lesson pages. Check them on each page before learners see them.`,
+    saved,
+    remaining,
+    message:
+      remaining > 0
+        ? `Added diagrams to ${saved} lesson pages; ${remaining} still to go.`
+        : `Added diagrams to ${saved} lesson pages. Check them on each page before learners see them.`,
   };
 }
 
