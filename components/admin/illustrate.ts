@@ -26,6 +26,6 @@ export async function illustrateChapter(
 
 export function illustrateSummary({ error, saved, remaining }: IllustrateResult): string {
   if (error) return saved > 0 ? `Added diagrams to ${saved} pages, then: ${error}` : error;
-  if (remaining > 0) return `Added diagrams to ${saved} pages; ${remaining} were skipped. Press the button again to retry them.`;
+  if (remaining > 0) return `Added diagrams to ${saved} pages; ${remaining === 1 ? "1 page was" : `${remaining} pages were`} skipped. Press the button again to retry.`;
   return `Added diagrams to ${saved} lesson pages. Check them on each page before learners see them.`;
 }
