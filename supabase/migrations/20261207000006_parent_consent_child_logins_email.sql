@@ -194,3 +194,11 @@ grant execute on function
   public.can_create_learner_login(uuid),
   public.is_guardian_of_login(uuid)
   to authenticated;
+
+-- The server's secret key (service_role) reads progress for the weekly email and stores the
+-- unsubscribe choice. The live project has automatic API grants off, so grant exactly that.
+grant select on public.families, public.students, public.profiles, public.lesson_progress,
+  public.learning_time_daily, public.curriculum_versions, public.chapters, public.sections,
+  public.lesson_pages
+  to service_role;
+grant update (weekly_email) on public.families to service_role;
