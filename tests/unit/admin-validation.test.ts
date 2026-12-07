@@ -86,3 +86,15 @@ describe("chapter PDFs", () => {
     expect(ChapterPdfRecord.safeParse({ ...ok, path: `chapters/${chapterId}/../x.pdf` }).success).toBe(false);
   });
 });
+
+describe("chapter number from a PDF file name", () => {
+  it("reads NCERT chapter files and plain names", async () => {
+    const { chapterNumberFromFileName } = await import("@/lib/admin/validation");
+    expect(chapterNumberFromFileName("iesc107.pdf")).toBe(7);
+    expect(chapterNumberFromFileName("iesc113.PDF")).toBe(13);
+    expect(chapterNumberFromFileName("Chapter 12.pdf")).toBe(12);
+    expect(chapterNumberFromFileName("ch-3.pdf")).toBe(3);
+    expect(chapterNumberFromFileName("iesc1ps.pdf")).toBeNull();
+    expect(chapterNumberFromFileName("iesc100.pdf")).toBeNull();
+  });
+});

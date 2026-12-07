@@ -29,9 +29,10 @@ export async function getSubject(supabase: ServerSupabase, id: string) {
   const { data, error } = await supabase
     .from("curriculum_versions")
     .select(
-      "id, board, grade, subject, textbook, edition, version, status, chapters(id, chapter_number, title, slug, sequence, sections(count), chapter_source_documents(chapter_id))",
+      "id, board, grade, subject, textbook, edition, version, status, chapters(id, chapter_number, title, slug, sequence, sections(count), chapter_source_documents(chapter_id), ai_questions:quiz_questions(count))",
     )
     .eq("id", id)
+    .eq("chapters.ai_questions.source", "ai_draft")
     .order("chapter_number", { referencedTable: "chapters" })
     .maybeSingle();
   if (error) throw error;
@@ -42,6 +43,8 @@ export async function getSubject(supabase: ServerSupabase, id: string) {
       ...c,
       sectionCount: (c.sections as unknown as Array<{ count: number }>)[0]?.count ?? 0,
       hasPdf: c.chapter_source_documents !== null,
+      // A chapter counts as AI-drafted once it has AI quiz questions (every draft adds some).
+      aiDrafted: ((c.ai_questions as unknown as Array<{ count: number }>)[0]?.count ?? 0) > 0,
     })),
   };
 }

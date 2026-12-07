@@ -166,6 +166,47 @@ export async function createChapter(_prev: ActionState, form: FormData): Promise
   redirect(`/admin/chapters/${data.id}`);
 }
 
+/**
+ * For bulk PDF uploads: the id of the subject's chapter with this number, creating it as
+ * "Chapter N" when it doesn't exist yet (the admin can rename it afterwards).
+ */
+export async function ensureChapter(subjectId: string, chapterNumber: number): Promise<{ error?: string; chapterId?: string }> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const parsed = ChapterInput.safeParse({ curriculumVersionId: subjectId, chapterNumber, title: `Chapter ${chapterNumber}` });
+  if (!parsed.success) return invalid(parsed.error);
+  const c = parsed.data;
+  const { data: existing } = await supabase
+    .from("chapters")
+    .select("id")
+    .eq("curriculum_version_id", c.curriculumVersionId)
+    .eq("chapter_number", c.chapterNumber)
+    .maybeSingle();
+  if (existing) return { chapterId: existing.id };
+
+  const { data: version } = await supabase
+    .from("curriculum_versions")
+    .select("grade, subject")
+    .eq("id", c.curriculumVersionId)
+    .maybeSingle();
+  if (!version) return { error: "That subject no longer exists." };
+  const base = chapterSlug(version.grade, version.subject, c.title);
+  const { data: clashes } = await supabase.from("chapters").select("slug").like("slug", `${base}%`);
+  const { data, error } = await supabase
+    .from("chapters")
+    .insert({
+      curriculum_version_id: c.curriculumVersionId,
+      chapter_number: c.chapterNumber,
+      sequence: c.chapterNumber,
+      title: c.title,
+      slug: uniqueSlug(base, (clashes ?? []).map((r) => r.slug)),
+    })
+    .select("id")
+    .single();
+  if (error) return friendly(error, "chapter");
+  return { chapterId: data.id };
+}
+
 export async function updateChapter(_prev: ActionState, form: FormData): Promise<ActionState> {
   const supabase = await adminSupabase();
   if (!supabase) return NOT_ALLOWED;

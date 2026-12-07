@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 import { ActionForm } from "@/components/admin/ActionForm";
+import { BulkChapterTools } from "@/components/admin/BulkChapterTools";
 import {
   Breadcrumbs,
   Field,
@@ -14,7 +15,11 @@ import {
 } from "@/components/admin/fields";
 import { getSubject } from "@/lib/admin/repository";
 import { adminPageSupabase, NoAdminAccess } from "@/lib/admin/page";
+import { aiProvider } from "@/lib/ai/provider";
 import { createChapter, deleteSubject, updateSubject } from "../../actions";
+
+// "Draft all chapters" runs one server action per chapter; each can take a few minutes.
+export const maxDuration = 300;
 
 export default function SubjectPage({ params }: PageProps<"/admin/subjects/[id]">) {
   return (
@@ -32,6 +37,7 @@ async function Subject({ params }: { params: Promise<{ id: string }> }) {
   const subject = await getSubject(supabase, id.data);
   if (!subject) notFound();
   const nextNumber = Math.max(0, ...subject.chapters.map((c) => c.chapter_number)) + 1;
+  const ai = aiProvider();
 
   return (
     <>
@@ -69,6 +75,7 @@ async function Subject({ params }: { params: Promise<{ id: string }> }) {
                   </span>
                   <span className="flex items-center gap-3 text-sm text-slate-500">
                     <span className={c.hasPdf ? "text-green-700" : ""}>{c.hasPdf ? "PDF uploaded" : "No PDF"}</span>
+                    {c.aiDrafted && <span className="text-violet-700">AI drafted</span>}
                     <span>
                       {c.sectionCount} {c.sectionCount === 1 ? "section" : "sections"}
                     </span>
@@ -99,6 +106,18 @@ async function Subject({ params }: { params: Promise<{ id: string }> }) {
           </button>
         </ActionForm>
       </section>
+
+      <BulkChapterTools
+        subjectId={subject.id}
+        aiLabel={ai?.label ?? null}
+        chapters={subject.chapters.map((c) => ({
+          id: c.id,
+          number: c.chapter_number,
+          title: c.title,
+          hasPdf: c.hasPdf,
+          aiDrafted: c.aiDrafted,
+        }))}
+      />
 
       <section aria-labelledby="settings" className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5">
         <h2 id="settings" className="text-lg font-semibold">
