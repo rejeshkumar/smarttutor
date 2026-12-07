@@ -125,3 +125,16 @@ export function flattenPages(chapter: ChapterWithLessons) {
   let order = 0;
   return chapter.sections.flatMap((s) => s.pages.map((p) => ({ ...p, sectionCode: s.code, order: order++ })));
 }
+
+/** Published chapters with their published pages, for several subjects at once, in reading order. */
+export async function listChapterTrees(supabase: ServerSupabase, versionIds: string[]) {
+  if (versionIds.length === 0) return [];
+  const { data, error } = await publishedOnly(
+    supabase.from("chapters").select(`curriculum_version_id, sequence, ${CHAPTER_SELECT}`).in("curriculum_version_id", versionIds),
+  ).order("sequence");
+  if (error) throw error;
+  return (data as unknown as Array<ChapterRow & { curriculum_version_id: string }>).map((row) => ({
+    versionId: row.curriculum_version_id,
+    chapter: mapChapter(row),
+  }));
+}

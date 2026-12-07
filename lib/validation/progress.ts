@@ -19,3 +19,10 @@ export const StudentInput = z.object({
   displayName: z.string().trim().min(1, "Enter a name").max(60),
   gradeLevel: z.enum(["6", "7", "8", "9", "10", "11", "12"]),
 });
+
+/** Active time on one lesson page, sent in small batches by the lesson player. */
+export const LearningTimeInput = z.object({
+  studentId: z.uuid(),
+  lessonPageId: z.uuid(),
+  seconds: z.number().int().min(1).max(120),
+});
