@@ -1,0 +1,95 @@
+import "server-only";
+import { ApiError, GoogleGenAI } from "@google/genai";
+import { CHAPTER_DRAFT_JSON_SCHEMA, ChapterDraft, chapterDraftInstructions } from "./chapter-draft";
+import { geminiOutputText } from "./gemini-response";
+import { AiProviderError, type AiProvider, type DraftRequest } from "./types";
+
+/** Default model (on Google's free tier); override with GEMINI_MODEL. */
+export const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
+/** Stay under the 300 s Vercel function limit with room to save the result. A retry wouldn't fit. */
+const TIMEOUT_MS = 270_000;
+
+export const geminiProvider: AiProvider = {
+  label: "Google Gemini",
+  configured: () => Boolean(process.env.GEMINI_API_KEY),
+
+  async draftChapter({ chapter, pdf }: DraftRequest): Promise<ChapterDraft> {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) throw new AiProviderError("AI drafting isn't set up yet: GEMINI_API_KEY is missing.");
+    const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        timeout: TIMEOUT_MS,
+        ...(process.env.GEMINI_BASE_URL ? { baseUrl: process.env.GEMINI_BASE_URL } : {}),
+      },
+    });
+
+    let reply;
+    try {
+      reply = await ai.models.generateContent({
+        model,
+        contents: [
+          {
+            role: "user",
+            parts: [
+              {
+                inlineData: {
+                  mimeType: "application/pdf",
+                  data: Buffer.from(pdf.bytes.buffer, pdf.bytes.byteOffset, pdf.bytes.byteLength).toString("base64"),
+                },
+              },
+              { text: "Draft this chapter." },
+            ],
+          },
+        ],
+        config: {
+          systemInstruction: chapterDraftInstructions(chapter),
+          responseMimeType: "application/json",
+          responseJsonSchema: CHAPTER_DRAFT_JSON_SCHEMA,
+          maxOutputTokens: 65536,
+        },
+      });
+    } catch (e) {
+      if (e instanceof ApiError) {
+        console.error("Gemini draft failed", e.status, e.message);
+        if (e.status === 400 && /api key/i.test(e.message)) {
+          throw new AiProviderError("The Gemini API key was rejected. Check GEMINI_API_KEY.");
+        }
+        if (e.status === 401 || e.status === 403) {
+          throw new AiProviderError("The Gemini API key was rejected. Check GEMINI_API_KEY.");
+        }
+        if (e.status === 429) {
+          throw new AiProviderError(
+            "Gemini's free-tier limit was reached. Wait a minute (or until tomorrow for the daily limit) and try again.",
+          );
+        }
+        if (e.status === 404) {
+          throw new AiProviderError(`Gemini doesn't know the model "${model}". Check GEMINI_MODEL.`);
+        }
+        if (e.status === 400) {
+          throw new AiProviderError(`Gemini rejected the request (model "${model}"). The PDF may be too large (50 MB max).`);
+        }
+        throw new AiProviderError("Gemini had a problem. Please try again.");
+      }
+      if (e instanceof Error && /abort|timeout/i.test(`${e.name} ${e.message}`)) {
+        throw new AiProviderError("Gemini took too long. Please try again, or upload a shorter PDF.");
+      }
+      throw e;
+    }
+
+    let json: unknown;
+    try {
+      json = JSON.parse(geminiOutputText(reply));
+    } catch (e) {
+      if (e instanceof AiProviderError) throw e;
+      throw new AiProviderError("Gemini returned a draft that couldn't be read. Please try again.");
+    }
+    const parsed = ChapterDraft.safeParse(json);
+    if (!parsed.success) {
+      console.error("Gemini draft failed validation", parsed.error.issues.slice(0, 5));
+      throw new AiProviderError("Gemini's draft was incomplete. Please try again.");
+    }
+    return parsed.data;
+  },
+};
