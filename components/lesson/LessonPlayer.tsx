@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ChapterWithLessons } from "@/lib/curriculum/repository";
 import { LessonVisualBlock } from "./LessonVisual";
 import { useActiveTime } from "./useActiveTime";
@@ -22,6 +22,9 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
   const [completed, setCompleted] = useState(() => new Set(completedPageIds));
   const { state: saveState, save } = useProgressSync();
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const topRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDetailsElement>(null);
+  const firstRender = useRef(true);
   const page = pages[index];
   useActiveTime(studentId, page?.id);
 
@@ -33,9 +36,22 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
       lessonPageId: page.id,
       completionStatus: completed.has(page.id) ? "completed" : "in_progress",
     });
-    headingRef.current?.focus();
+    // On a new page, bring its start into view (the menu or the buttons may be far down) and
+    // move keyboard focus to its heading. The first page opens where the browser put it.
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    topRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    headingRef.current?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the page changes
   }, [page?.id]);
+
+  function goTo(i: number) {
+    if (menuRef.current) menuRef.current.open = false;
+    setIndex(i);
+  }
 
   if (!page) {
     return <main className="mx-auto max-w-3xl px-6 py-10">This chapter has no published lessons yet.</main>;
@@ -44,32 +60,31 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
   async function markDoneAndContinue() {
     setCompleted((prev) => new Set(prev).add(page.id));
     await save({ studentId, lessonPageId: page.id, completionStatus: "completed" });
-    if (index < pages.length - 1) setIndex(index + 1);
+    if (index < pages.length - 1) goTo(index + 1);
   }
 
   const done = completed.size;
   const isLast = index === pages.length - 1;
+  const percent = Math.round((done / pages.length) * 100);
 
-  return (
-    <div className="mx-auto grid w-full max-w-5xl flex-1 gap-8 px-6 py-8 md:grid-cols-[240px_1fr]">
-      <nav aria-label="Chapter sections" className="flex flex-col gap-4 text-sm">
-        <Link href="/dashboard" className="text-brand-700 underline">
-          ← Dashboard
-        </Link>
-        <div>
-          <p className="font-semibold text-slate-500">Chapter {chapter.chapterNumber}</p>
-          <p className="font-bold">{chapter.title}</p>
-          <p className="mt-1 text-slate-500">
-            {done} of {pages.length} pages done
-          </p>
-        </div>
-        <ol className="flex flex-col gap-3">
-          {chapter.sections.map((s) => (
-            <li key={s.id}>
-              <p className="font-semibold">
-                {s.code} {s.title}
-              </p>
-              <ol className="mt-1 flex flex-col gap-1 border-l border-slate-200 pl-3">
+  const contents = (
+    <ol className="flex flex-col gap-1">
+      {chapter.sections.map((s) => {
+        const here = s.pages.some((p) => p.id === page.id);
+        const sectionDone = s.pages.filter((p) => completed.has(p.id)).length;
+        return (
+          <li key={s.id}>
+            <details open={here} className="group rounded-lg">
+              <summary className="flex cursor-pointer list-none items-start gap-2 rounded-lg px-2 py-2 font-semibold hover:bg-slate-100">
+                <span aria-hidden className="mt-0.5 text-xs text-slate-400 transition group-open:rotate-90">▶</span>
+                <span className="flex-1">
+                  {s.code} {s.title}
+                </span>
+                <span className="shrink-0 text-xs font-normal text-slate-500">
+                  {sectionDone}/{s.pages.length}
+                </span>
+              </summary>
+              <ol className="mb-2 ml-4 flex flex-col border-l border-slate-200">
                 {s.pages.map((p) => {
                   const i = pages.findIndex((x) => x.id === p.id);
                   const current = i === index;
@@ -77,24 +92,105 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
                     <li key={p.id}>
                       <button
                         type="button"
-                        onClick={() => setIndex(i)}
+                        onClick={() => goTo(i)}
                         aria-current={current ? "page" : undefined}
-                        className={`text-left ${current ? "font-semibold text-brand-700" : "text-slate-600 hover:text-slate-900"}`}
+                        className={`-ml-px flex w-full items-start gap-2 border-l-2 py-1.5 pr-2 pl-3 text-left ${
+                          current
+                            ? "border-brand-600 bg-brand-50 font-semibold text-brand-700"
+                            : "border-transparent text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                        }`}
                       >
-                        {completed.has(p.id) ? "✓ " : ""}
-                        {p.title}
+                        <span aria-hidden className="w-4 shrink-0 text-emerald-600">
+                          {completed.has(p.id) ? "✓" : ""}
+                        </span>
+                        <span>
+                          {p.title}
+                          {completed.has(p.id) && <span className="sr-only"> (done)</span>}
+                        </span>
                       </button>
                     </li>
                   );
                 })}
               </ol>
-            </li>
-          ))}
-        </ol>
+            </details>
+          </li>
+        );
+      })}
+    </ol>
+  );
+
+  const chapterSummary = (
+    <div className="flex flex-col gap-2">
+      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Chapter {chapter.chapterNumber}</p>
+      <p className="font-bold leading-snug">{chapter.title}</p>
+      <div className="flex items-center gap-2 text-xs text-slate-500">
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200" aria-hidden>
+          <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${percent}%` }} />
+        </div>
+        <span>
+          {done} of {pages.length} done
+        </span>
+      </div>
+    </div>
+  );
+
+  const callouts: ReactNode[] = [];
+  if (page.keyPoint)
+    callouts.push(
+      <Callout key="key" tone="violet" label="Remember" emoji="💡">
+        <span className="font-medium">{page.keyPoint}</span>
+      </Callout>,
+    );
+  if (page.formula)
+    callouts.push(
+      <Callout key="formula" tone="brand" label="Formula" emoji="🧮">
+        <span className="font-mono text-lg">{page.formula}</span>
+      </Callout>,
+    );
+  if (page.practicalExample)
+    callouts.push(
+      <Callout key="real" tone="amber" label="In real life" emoji="🏠">
+        {page.practicalExample}
+      </Callout>,
+    );
+  if (page.activity)
+    callouts.push(
+      <Callout key="try" tone="emerald" label="Try this" emoji="🧪">
+        {page.activity}
+      </Callout>,
+    );
+
+  return (
+    <div className="mx-auto w-full max-w-7xl flex-1 px-4 pt-4 pb-24 sm:px-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8 lg:pt-6">
+      {/* Desktop: the chapter's contents stay beside the lesson. */}
+      <nav aria-label="Chapter contents" className="hidden lg:block">
+        <div className="sticky top-4 flex max-h-[calc(100vh-2rem)] flex-col gap-4 overflow-y-auto pr-1 text-sm">
+          <Link href="/dashboard" className="text-brand-700 underline">
+            ← Dashboard
+          </Link>
+          {chapterSummary}
+          {contents}
+        </div>
       </nav>
 
-      <main className="flex flex-col gap-6">
-        <div className="flex items-center justify-between text-sm text-slate-500">
+      <div className="flex min-w-0 flex-col gap-4">
+        {/* Phones and tablets: contents fold away above the lesson. */}
+        <div className="flex flex-col gap-3 lg:hidden">
+          <Link href="/dashboard" className="text-sm text-brand-700 underline">
+            ← Dashboard
+          </Link>
+          <details ref={menuRef} className="rounded-xl border border-slate-200 bg-white text-sm shadow-sm">
+            <summary className="flex cursor-pointer list-none items-center gap-3 p-3">
+              <span className="flex-1">{chapterSummary}</span>
+              <span className="shrink-0 rounded-md border border-slate-300 px-2 py-1 text-xs font-medium">Contents</span>
+            </summary>
+            <nav aria-label="Chapter contents" className="max-h-[60vh] overflow-y-auto border-t border-slate-100 p-2">
+              {contents}
+            </nav>
+          </details>
+        </div>
+
+        <div ref={topRef} className="flex scroll-mt-4 flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
           <span>
             {page.sectionCode} {page.sectionTitle} · Page {index + 1} of {pages.length}
           </span>
@@ -105,67 +201,58 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
           </span>
         </div>
 
-        <article className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h1 ref={headingRef} tabIndex={-1} className="flex items-center gap-3 text-2xl font-bold outline-none">
+        <article className="flex flex-col gap-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className="flex items-center gap-3 text-2xl font-bold leading-tight outline-none sm:text-3xl"
+          >
             {page.visual?.icon && (
-              <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-3xl">
+              <span
+                aria-hidden
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-3xl sm:h-14 sm:w-14"
+              >
                 {page.visual.icon}
               </span>
             )}
             <span>{page.title}</span>
           </h1>
-          <div className="flex flex-col gap-3">
-            {page.teachingText
-              .split(/\n\s*\n/)
-              .map((para) => para.trim())
-              .filter(Boolean)
-              .map((para, i) => (
-                <p key={i} className="text-lg leading-relaxed">
-                  {para}
-                </p>
-              ))}
+
+          <div className={callouts.length > 0 ? "grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]" : ""}>
+            <div className="flex max-w-[70ch] flex-col gap-4">
+              {page.teachingText
+                .split(/\n\s*\n/)
+                .map((para) => para.trim())
+                .filter(Boolean)
+                .map((para, i) => (
+                  <p key={i} className="text-base leading-7 text-slate-800 sm:text-lg sm:leading-8">
+                    {para}
+                  </p>
+                ))}
+            </div>
+            {callouts.length > 0 && <aside className="flex flex-col gap-3 self-start">{callouts}</aside>}
           </div>
 
-          <LessonVisualBlock visual={page.visual} />
-
-          {page.formula && (
-            <div className="rounded-lg bg-brand-50 px-4 py-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">🧮 Formula</p>
-              <p className="font-mono text-lg">{page.formula}</p>
-            </div>
-          )}
-          {page.practicalExample && (
-            <div className="rounded-lg border-l-4 border-amber-400 bg-amber-50 px-4 py-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">🏠 In real life</p>
-              <p>{page.practicalExample}</p>
-            </div>
-          )}
-          {page.activity && (
-            <div className="rounded-lg border-l-4 border-emerald-500 bg-emerald-50 px-4 py-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">🧪 Try this</p>
-              <p>{page.activity}</p>
-            </div>
-          )}
-          {page.keyPoint && (
-            <div className="flex items-start gap-3 rounded-lg border border-violet-200 bg-violet-50 px-4 py-3">
-              <span aria-hidden className="text-2xl">💡</span>
-              <p className="font-medium">
-                <span className="block text-xs font-semibold uppercase tracking-wide text-violet-800">Remember</span>
-                {page.keyPoint}
-              </p>
-            </div>
-          )}
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+            <LessonVisualBlock visual={page.visual} />
+          </div>
         </article>
+      </div>
 
-        <div className="flex justify-between gap-3">
+      {/* Previous / next stay within reach at the bottom of the screen. */}
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:pl-[calc(17rem+3.5rem)]">
           <button
             type="button"
-            onClick={() => setIndex(index - 1)}
+            onClick={() => goTo(index - 1)}
             disabled={index === 0}
             className="rounded-lg border border-slate-300 bg-white px-4 py-2 font-medium disabled:opacity-40"
           >
             Previous
           </button>
+          <span className="hidden text-sm text-slate-500 sm:inline">
+            Page {index + 1} of {pages.length}
+          </span>
           <button
             type="button"
             onClick={markDoneAndContinue}
@@ -174,7 +261,28 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
             {isLast ? (completed.has(page.id) ? "Chapter complete ✓" : "Finish chapter") : "Got it, next page"}
           </button>
         </div>
-      </main>
+      </div>
+    </div>
+  );
+}
+
+const TONES = {
+  violet: "border-violet-200 bg-violet-50 text-violet-800",
+  brand: "border-brand-100 bg-brand-50 text-brand-700",
+  amber: "border-amber-200 bg-amber-50 text-amber-800",
+  emerald: "border-emerald-200 bg-emerald-50 text-emerald-800",
+} as const;
+
+function Callout({ tone, label, emoji, children }: { tone: keyof typeof TONES; label: string; emoji: string; children: ReactNode }) {
+  return (
+    <div className={`rounded-xl border px-4 py-3 ${TONES[tone]}`}>
+      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide">
+        <span aria-hidden className="text-base">
+          {emoji}
+        </span>
+        {label}
+      </p>
+      <div className="mt-1 text-slate-800">{children}</div>
     </div>
   );
 }

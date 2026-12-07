@@ -38,12 +38,16 @@ export const geminiProvider: AiProvider = {
           {
             role: "user",
             parts: [
-              {
-                inlineData: {
-                  mimeType: "application/pdf",
-                  data: Buffer.from(pdf.bytes.buffer, pdf.bytes.byteOffset, pdf.bytes.byteLength).toString("base64"),
-                },
-              },
+              ...(pdf
+                ? [
+                    {
+                      inlineData: {
+                        mimeType: "application/pdf",
+                        data: Buffer.from(pdf.bytes.buffer, pdf.bytes.byteOffset, pdf.bytes.byteLength).toString("base64"),
+                      },
+                    },
+                  ]
+                : []),
               { text: prompt },
             ],
           },

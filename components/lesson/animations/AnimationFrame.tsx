@@ -32,7 +32,7 @@ export function AnimationFrame({ title, caption, children }: { title: string; ca
           </button>
         </div>
       </div>
-      <div key={run} className={`st-anim ${paused ? "st-paused" : ""}`}>
+      <div key={run} className={`st-anim mx-auto w-full max-w-xl ${paused ? "st-paused" : ""}`}>
         {children}
       </div>
       <figcaption className="text-sm text-slate-700">{caption}</figcaption>

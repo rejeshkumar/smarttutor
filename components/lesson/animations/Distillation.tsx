@@ -9,19 +9,12 @@ export function Distillation() {
     >
       <svg viewBox="0 0 420 250" role="img" aria-label="Animated diagram of distillation" className="h-auto w-full">
         <style>{`
-          .st-anim .flame { transform-origin: 80px 220px; animation: st-flicker .5s ease-in-out infinite alternate; }
           .st-anim .bubble { animation: st-rise 1.6s linear infinite; opacity: 0; }
           .st-anim .vapour { stroke-dasharray: 6 10; animation: st-flow 1.2s linear infinite; }
           .st-anim .water { stroke-dasharray: 4 8; animation: st-flow 1.5s linear infinite reverse; }
-          .st-anim .drop { animation: st-drop 1.4s ease-in infinite; opacity: 0; }
+          .st-anim .drop { --fall: 46px; animation: st-drop 1.4s ease-in infinite; opacity: 0; }
           .st-anim .collected { transform-origin: 360px 235px; animation: st-fill 9s ease-out infinite; }
-          @keyframes st-flicker { from { transform: scaleY(.85); } to { transform: scaleY(1.1); } }
-          @keyframes st-rise { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: .9; } 100% { transform: translateY(-34px); opacity: 0; } }
-          @keyframes st-flow { to { stroke-dashoffset: -32; } }
-          @keyframes st-drop { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(46px); opacity: 0; } }
           @keyframes st-fill { 0% { transform: scaleY(.15); } 90%, 100% { transform: scaleY(1); } }
-          .st-paused * { animation-play-state: paused !important; }
-          @media (prefers-reduced-motion: reduce) { .st-anim * { animation: none !important; opacity: 1 !important; } }
         `}</style>
         {/* burner and flame */}
         <rect x="62" y="222" width="36" height="14" rx="3" fill="#64748b" />

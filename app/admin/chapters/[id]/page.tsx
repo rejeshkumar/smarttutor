@@ -18,8 +18,10 @@ import {
 } from "@/components/admin/fields";
 import { getChapterForAdmin, textbookPdfUrl } from "@/lib/admin/repository";
 import { aiProvider } from "@/lib/ai/provider";
+import { ANIMATION_KEYS, parseVisual } from "@/lib/lesson/visual";
 import { adminPageSupabase, NoAdminAccess } from "@/lib/admin/page";
 import {
+  addChapterAnimations,
   createSection,
   deleteChapter,
   deleteSection,
@@ -56,6 +58,10 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
   const ai = aiProvider();
   const pageCount = chapter.sections.reduce((n, s) => n + s.lesson_pages.length, 0);
   const missingVisuals = chapter.sections.reduce((n, s) => n + s.lesson_pages.filter((p) => p.visual === null).length, 0);
+  const withAnimation = chapter.sections.reduce(
+    (n, s) => n + s.lesson_pages.filter((p) => parseVisual(p.visual)?.animation).length,
+    0,
+  );
   const unpublishedCount = chapter.sections.reduce(
     (n, s) => n + s.lesson_pages.filter((p) => p.content_status === "draft" || p.content_status === "review").length,
     0,
@@ -159,6 +165,22 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
         )}
         {pdf && ai && missingVisuals > 0 && pageCount > 0 && (
           <AddVisualsButton chapterId={chapter.id} missing={missingVisuals} total={pageCount} />
+        )}
+        {ai && pageCount > 0 && (
+          <ActionForm
+            action={addChapterAnimations}
+            pendingMessage="Matching animations to the lesson pages. This usually takes under a minute."
+            className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3"
+          >
+            <input type="hidden" name="chapterId" value={chapter.id} />
+            <button type="submit" className={secondaryButton}>
+              Find animations with AI
+            </button>
+            <span className="text-xs text-slate-500">
+              {withAnimation} of {pageCount} lesson pages have an animation. The AI adds one of the app&apos;s{" "}
+              {ANIMATION_KEYS.length} built-in animations where it fits; icons, diagrams and text stay as they are.
+            </span>
+          </ActionForm>
         )}
       </section>
 

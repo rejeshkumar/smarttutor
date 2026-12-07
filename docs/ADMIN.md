@@ -71,9 +71,14 @@ Each lesson page can have a picture, shown below its teaching text:
   process that repeats), compare (two columns), facts (separate ideas) or labels (parts of one thing).
   It is stored as data, not as an image, so it always matches the app and can be edited as JSON on the
   page's edit screen.
-- **Animation**: one of the app's own animations (today: distillation and paper chromatography). Add more
+- **Animation**: one of the app's own animations (distillation, paper chromatography, filtration,
+  evaporation, crystallization, Tyndall effect, dissolving, centrifugation, sublimation, magnetic
+  separation and separating funnel). Steps and cycle diagrams also play through their steps. Add more
   by writing a component in `components/lesson/animations/` and listing it in `ANIMATIONS` in
   `lib/lesson/visual.ts`.
+
+**Find animations with AI** on a chapter page gives pages that have no animation one of the built-in
+animations where it fits (from the page text only, so it's quick); icons, diagrams and text are kept.
 
 New AI drafts include pictures. For chapters drafted earlier, use **Add diagrams with AI** on the
 chapter page, or **Add diagrams to all chapters** on the subject page. Only pages without a picture get

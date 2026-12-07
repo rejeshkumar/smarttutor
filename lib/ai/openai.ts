@@ -38,11 +38,15 @@ export const openAiProvider: AiProvider = {
             {
               role: "user",
               content: [
-                {
-                  type: "input_file",
-                  filename: pdf.fileName,
-                  file_data: `data:application/pdf;base64,${toBase64(pdf.bytes)}`,
-                },
+                ...(pdf
+                  ? [
+                      {
+                        type: "input_file",
+                        filename: pdf.fileName,
+                        file_data: `data:application/pdf;base64,${toBase64(pdf.bytes)}`,
+                      },
+                    ]
+                  : []),
                 { type: "input_text", text: prompt },
               ],
             },
