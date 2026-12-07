@@ -21,7 +21,14 @@ async function LoginFormWithNext({ searchParams }: { searchParams: Promise<Recor
     <>
       {error === "confirm" && (
         <p role="alert" className="text-sm text-red-700">
-          That confirmation link didn&apos;t work or has expired. Try signing in, or sign up again.
+          We couldn&apos;t finish signing you in from that link. If you were confirming your email, it is
+          most likely confirmed already, so sign in below with your email and password.
+        </p>
+      )}
+      {error === "reset" && (
+        <p role="alert" className="text-sm text-red-700">
+          That password reset link didn&apos;t work or has expired. Choose &quot;Forgot your password?&quot; to get a
+          new one, and open it on the same device and browser.
         </p>
       )}
       <LoginForm next={typeof next === "string" ? next : undefined} />

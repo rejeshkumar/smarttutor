@@ -1,17 +1,33 @@
 "use client";
 import { useActionState, useState } from "react";
-import { signIn, signUp, type AuthState } from "./actions";
+import { requestPasswordReset, signIn, signUp, type AuthState } from "./actions";
+
+type Mode = "signin" | "signup" | "forgot";
+
+const SUBMIT_LABEL: Record<Mode, string> = {
+  signin: "Sign in",
+  signup: "Create family account",
+  forgot: "Email me a reset link",
+};
 
 export function LoginForm({ next }: { next?: string }) {
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<Mode>("signin");
   const [signInState, signInAction, signingIn] = useActionState<AuthState, FormData>(signIn, {});
   const [signUpState, signUpAction, signingUp] = useActionState<AuthState, FormData>(signUp, {});
-  const state = mode === "signin" ? signInState : signUpState;
-  const pending = signingIn || signingUp;
+  const [resetState, resetAction, resetting] = useActionState<AuthState, FormData>(requestPasswordReset, {});
+  const state = mode === "signin" ? signInState : mode === "signup" ? signUpState : resetState;
+  const action = mode === "signin" ? signInAction : mode === "signup" ? signUpAction : resetAction;
+  const pending = signingIn || signingUp || resetting;
 
   return (
-    <form action={mode === "signin" ? signInAction : signUpAction} className="flex flex-col gap-4">
+    <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="next" value={next ?? ""} />
+      {mode === "forgot" && (
+        <p className="text-sm text-slate-600">
+          Enter the email you signed up with and we&apos;ll send a link to choose a new password. Children: ask your
+          parent to reset your password.
+        </p>
+      )}
       {mode === "signup" && (
         <label className="flex flex-col gap-1 text-sm font-medium">
           Your name (parent or guardian)
@@ -29,17 +45,32 @@ export function LoginForm({ next }: { next?: string }) {
           className="rounded-md border border-slate-300 px-3 py-2"
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm font-medium">
-        Password
-        <input
-          name="password"
-          type="password"
-          required
-          minLength={8}
-          autoComplete={mode === "signin" ? "current-password" : "new-password"}
-          className="rounded-md border border-slate-300 px-3 py-2"
-        />
-      </label>
+      {mode !== "forgot" && (
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          Password
+          <input
+            name="password"
+            type="password"
+            required
+            minLength={mode === "signup" ? 8 : undefined}
+            autoComplete={mode === "signin" ? "current-password" : "new-password"}
+            className="rounded-md border border-slate-300 px-3 py-2"
+          />
+        </label>
+      )}
+      {mode === "signup" && (
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          Type the password again
+          <input
+            name="confirmPassword"
+            type="password"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            className="rounded-md border border-slate-300 px-3 py-2"
+          />
+        </label>
+      )}
       {state.error && (
         <p role="alert" className="text-sm text-red-700">
           {state.error}
@@ -51,14 +82,19 @@ export function LoginForm({ next }: { next?: string }) {
         disabled={pending}
         className="rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
       >
-        {pending ? "Please wait…" : mode === "signin" ? "Sign in" : "Create family account"}
+        {pending ? "Please wait…" : SUBMIT_LABEL[mode]}
       </button>
+      {mode === "signin" && (
+        <button type="button" onClick={() => setMode("forgot")} className="text-sm text-brand-700 underline">
+          Forgot your password?
+        </button>
+      )}
       <button
         type="button"
         onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
         className="text-sm text-brand-700 underline"
       >
-        {mode === "signin" ? "New here? Create a family account" : "Already have an account? Sign in"}
+        {mode === "signin" ? "New here? Create a family account" : "Back to sign in"}
       </button>
     </form>
   );
