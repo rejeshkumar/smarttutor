@@ -25,6 +25,7 @@ import {
   draftChapterFromPdf,
   moveLessonPage,
   moveSection,
+  publishChapterPages,
   updateChapter,
   updateSection,
 } from "../../actions";
@@ -53,6 +54,10 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
   const pdfUrl = pdf ? await textbookPdfUrl(supabase, pdf.storage_path) : null;
   const ai = aiProvider();
   const pageCount = chapter.sections.reduce((n, s) => n + s.lesson_pages.length, 0);
+  const unpublishedCount = chapter.sections.reduce(
+    (n, s) => n + s.lesson_pages.filter((p) => p.content_status === "draft" || p.content_status === "review").length,
+    0,
+  );
   const sectionCodes = new Map(chapter.sections.map((s) => [s.id, s.section_code]));
 
   return (
@@ -158,6 +163,29 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
         </h2>
         {chapter.sections.length === 0 && (
           <p className="text-slate-600">No sections yet. Add the first one below, then add lesson pages to it.</p>
+        )}
+        {pageCount > 0 && unpublishedCount === 0 && (
+          <p className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-900">
+            All lesson pages in this chapter are published (retired pages stay hidden).
+            {subject.status !== "published" && " Learners see them once the subject is published too."}
+          </p>
+        )}
+        {unpublishedCount > 0 && (
+          <ActionForm
+            action={publishChapterPages}
+            pendingMessage="Publishing…"
+            confirmMessage={`Publish all ${unpublishedCount} draft lesson pages in this chapter? Only do this after reviewing them. Learners see them once the subject is published too.`}
+            className="flex flex-wrap items-center gap-3 rounded-xl border border-green-200 bg-green-50 p-4"
+          >
+            <input type="hidden" name="chapterId" value={chapter.id} />
+            <button type="submit" className={primaryButton}>
+              Publish all pages in this chapter
+            </button>
+            <span className="text-sm text-slate-600">
+              {unpublishedCount} of {pageCount} lesson pages are still drafts.
+              {subject.status !== "published" && " Learners see them once the subject is published too."}
+            </span>
+          </ActionForm>
         )}
         <ol className="flex flex-col gap-4">
           {chapter.sections.map((s, si) => (

@@ -531,6 +531,39 @@ export async function updateLessonPage(_prev: ActionState, form: FormData): Prom
   return saved();
 }
 
+/**
+ * Publish every draft or in-review lesson page in one chapter, after an admin has reviewed them.
+ * Retired pages stay retired. Learners still need the subject itself to be published.
+ */
+export async function publishChapterPages(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const chapterId = z.uuid().safeParse(idFrom(form, "chapterId"));
+  if (!chapterId.success) return { error: "That chapter no longer exists." };
+  const { data: sections, error: sectionError } = await supabase
+    .from("sections")
+    .select("id")
+    .eq("chapter_id", chapterId.data);
+  if (sectionError) return friendly(sectionError, "lesson page");
+  const sectionIds = (sections ?? []).map((s) => s.id);
+  if (sectionIds.length === 0) return { error: "This chapter has no lesson pages yet." };
+  const { data: claims } = await supabase.auth.getClaims();
+  const { data, error } = await supabase
+    .from("lesson_pages")
+    .update({ content_status: "published", reviewed_by: claims?.claims?.sub ?? null })
+    .in("section_id", sectionIds)
+    .in("content_status", ["draft", "review"])
+    .select("id");
+  if (error) return friendly(error, "lesson page");
+  revalidatePath("/", "layout");
+  const n = data?.length ?? 0;
+  return {
+    ok: true,
+    at: Date.now(),
+    message: n === 0 ? "Every lesson page in this chapter is already published." : `Published ${n} lesson page${n === 1 ? "" : "s"}.`,
+  };
+}
+
 export async function deleteLessonPage(_prev: ActionState, form: FormData): Promise<ActionState> {
   const supabase = await adminSupabase();
   if (!supabase) return NOT_ALLOWED;
