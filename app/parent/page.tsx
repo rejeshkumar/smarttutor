@@ -3,10 +3,14 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { isAdmin } from "@/lib/admin/auth";
-import { listChapterTrees, listCurriculum } from "@/lib/curriculum/repository";
-import { buildChildReport, type ChildReport, formatDuration, formatLastActive, INDIA_TZ, lastSevenDays } from "@/lib/parent/report";
+import { emailConfigured } from "@/lib/email/resend";
+import { CONSENT_NOTICE_VERSION } from "@/lib/parent/consent";
+import { loadChildReport } from "@/lib/parent/load";
+import { type ChildReport, formatDuration, formatLastActive, INDIA_TZ } from "@/lib/parent/report";
 import { listAccessibleStudents, type StudentSummary } from "@/lib/students/active";
-import { createServerSupabase, type ServerSupabase } from "@/lib/supabase/server";
+import { createServerSupabase } from "@/lib/supabase/server";
+import { removeChildLogin, setWeeklyEmail, withdrawConsent } from "./actions";
+import { CreateLoginForm, ResetPasswordForm, TestEmailButton } from "./forms";
 
 export default function ParentPage() {
   return (
@@ -22,17 +26,25 @@ async function ParentProgress() {
   const userId = claims?.claims?.sub;
   if (!userId) redirect("/login");
 
-  const [students, links, admin] = await Promise.all([
+  const [students, links, admin, family] = await Promise.all([
     listAccessibleStudents(supabase),
     supabase.from("student_guardians").select("student_id").eq("guardian_profile_id", userId),
     isAdmin(supabase),
+    supabase.from("families").select("consent_status, consent_version, consent_at, weekly_email").eq("owner_user_id", userId).maybeSingle(),
   ]);
   if (links.error) throw links.error;
   const mine = new Set(links.data.map((l) => l.student_id));
   const children = students.filter((s) => mine.has(s.id));
+  const usernames = new Map<string, string | null>();
+  if (children.length > 0) {
+    const { data } = await supabase.from("students").select("id, login_username").in("id", children.map((c) => c.id));
+    for (const row of data ?? []) usernames.set(row.id, row.login_username);
+  }
 
   const now = new Date();
-  const reports = await Promise.all(children.map((child) => loadReport(supabase, child, now)));
+  const reports = await Promise.all(children.map((child) => loadChildReport(supabase, child, now)));
+  const consent = family.data?.consent_status ?? "pending";
+  const consentCurrent = consent === "granted" && family.data?.consent_version === CONSENT_NOTICE_VERSION;
 
   return (
     <>
@@ -42,6 +54,18 @@ async function ParentProgress() {
           <h1 className="text-2xl font-bold">Your children&apos;s progress</h1>
           <p className="text-slate-600">Time and activity are shown in India time. Time counts only while a lesson is open and in use.</p>
         </div>
+        {family.data && !consentCurrent && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-5 py-4">
+            <p className="text-amber-900">
+              {consent === "granted"
+                ? "We've updated how we use children's data. Please review and give consent again."
+                : "Please give parent consent. It's needed before your children get their own logins or you get weekly emails."}
+            </p>
+            <Link href="/parent/consent" className="rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-700">
+              Review and give consent
+            </Link>
+          </div>
+        )}
         {children.length === 0 && (
           <p className="text-slate-600">
             No children are linked to your account yet.{" "}
@@ -52,46 +76,130 @@ async function ParentProgress() {
           </p>
         )}
         {children.map((child, i) => (
-          <ChildCard key={child.id} child={child} report={reports[i]} now={now} />
+          <ChildCard
+            key={child.id}
+            child={child}
+            report={reports[i]}
+            now={now}
+            login={<ChildLogin child={child} username={usernames.get(child.id) ?? null} consentGranted={consent === "granted"} />}
+          />
         ))}
+        {family.data && (
+          <FamilySettings
+            consent={consent}
+            consentAt={family.data.consent_at}
+            weeklyEmail={family.data.weekly_email}
+            emailReady={emailConfigured()}
+          />
+        )}
       </main>
     </>
   );
 }
 
-async function loadReport(supabase: ServerSupabase, child: StudentSummary, now: Date): Promise<ChildReport> {
-  const weekStart = lastSevenDays(now)[0];
-  const [curriculum, progress, daily] = await Promise.all([
-    listCurriculum(supabase, { grade: child.gradeLevel }),
-    supabase
-      .from("lesson_progress")
-      .select("lesson_page_id, completion_status, last_seen_at, completed_at, active_seconds")
-      .eq("student_id", child.id),
-    supabase.from("learning_time_daily").select("day, seconds").eq("student_id", child.id).gte("day", weekStart),
-  ]);
-  if (progress.error) throw progress.error;
-  if (daily.error) throw daily.error;
-
-  const trees = await listChapterTrees(
-    supabase,
-    curriculum.map((v) => v.id),
+function ChildLogin({ child, username, consentGranted }: { child: StudentSummary; username: string | null; consentGranted: boolean }) {
+  return (
+    <details className="rounded-xl border border-slate-200 px-4 py-3">
+      <summary className="cursor-pointer font-semibold">
+        {child.displayName}&apos;s own login{" "}
+        <span className="font-normal text-slate-500">· {child.hasOwnLogin ? `username: ${username ?? "set"}` : "none yet"}</span>
+      </summary>
+      <div className="mt-3 flex flex-col gap-3">
+        {child.hasOwnLogin ? (
+          <>
+            <p className="text-sm text-slate-600">
+              {child.displayName} signs in on the SmartTutor sign-in page with the username <strong>{username}</strong> and
+              their password. You keep seeing their progress here.
+            </p>
+            <ResetPasswordForm studentId={child.id} />
+            <form action={removeChildLogin}>
+              <input type="hidden" name="studentId" value={child.id} />
+              <button type="submit" className="text-sm text-red-700 underline">
+                Remove this login (progress is kept)
+              </button>
+            </form>
+          </>
+        ) : consentGranted ? (
+          <>
+            <p className="text-sm text-slate-600">
+              Give {child.displayName} a username and password so they can sign in on their own device. No email is needed.
+              Once they have a login, they learn from their own login and no longer from yours.
+            </p>
+            <CreateLoginForm studentId={child.id} childName={child.displayName} />
+          </>
+        ) : (
+          <p className="text-sm text-slate-600">
+            <Link href="/parent/consent" className="text-brand-700 underline">
+              Give parent consent
+            </Link>{" "}
+            first, then you can create a login for {child.displayName}.
+          </p>
+        )}
+      </div>
+    </details>
   );
-  const subjects = curriculum.map((v) => ({
-    label: `${v.subject} (${v.textbook})`,
-    chapters: trees.filter((t) => t.versionId === v.id).map((t) => t.chapter),
-  }));
+}
 
-  return buildChildReport(
-    subjects,
-    progress.data.map((p) => ({
-      lessonPageId: p.lesson_page_id,
-      completionStatus: p.completion_status,
-      lastSeenAt: p.last_seen_at,
-      completedAt: p.completed_at,
-      activeSeconds: p.active_seconds,
-    })),
-    daily.data,
-    now,
+function FamilySettings({
+  consent,
+  consentAt,
+  weeklyEmail,
+  emailReady,
+}: {
+  consent: string;
+  consentAt: string | null;
+  weeklyEmail: boolean;
+  emailReady: boolean;
+}) {
+  return (
+    <section aria-labelledby="settings" className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-6">
+      <h2 id="settings" className="text-xl font-bold">
+        Emails and consent
+      </h2>
+      <div className="flex flex-col gap-3">
+        <h3 className="font-semibold">Weekly summary email</h3>
+        <p className="text-sm text-slate-600">
+          Every Sunday morning we email you each child&apos;s time, pages finished and chapters worked on that week.
+          {consent !== "granted" && " This starts once you give parent consent."}
+          {!emailReady && " (Email sending is not switched on yet.)"}
+        </p>
+        <form action={setWeeklyEmail} className="flex items-center gap-3">
+          <input type="hidden" name="weeklyEmail" value={weeklyEmail ? "" : "on"} />
+          <span className="text-sm">
+            Weekly email is <strong>{weeklyEmail ? "on" : "off"}</strong>.
+          </span>
+          <button type="submit" className="text-sm text-brand-700 underline">
+            Turn {weeklyEmail ? "off" : "on"}
+          </button>
+        </form>
+        {consent === "granted" && emailReady && <TestEmailButton />}
+      </div>
+      <div className="flex flex-col gap-2">
+        <h3 className="font-semibold">Parent consent</h3>
+        {consent === "granted" ? (
+          <>
+            <p className="text-sm text-slate-600">
+              You gave consent{consentAt ? ` on ${timeFmt.format(new Date(consentAt))}` : ""}.{" "}
+              <Link href="/parent/consent" className="text-brand-700 underline">
+                Read the notice
+              </Link>
+            </p>
+            <form action={withdrawConsent}>
+              <button type="submit" className="text-sm text-red-700 underline">
+                Withdraw consent (deletes your children&apos;s own logins and stops weekly emails)
+              </button>
+            </form>
+          </>
+        ) : (
+          <p className="text-sm text-slate-600">
+            {consent === "withdrawn" ? "You withdrew consent." : "Not given yet."}{" "}
+            <Link href="/parent/consent" className="text-brand-700 underline">
+              Review and give consent
+            </Link>
+          </p>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -156,7 +264,7 @@ function Bar({ done, total }: { done: number; total: number }) {
   );
 }
 
-function ChildCard({ child, report, now }: { child: StudentSummary; report: ChildReport; now: Date }) {
+function ChildCard({ child, report, now, login }: { child: StudentSummary; report: ChildReport; now: Date; login: React.ReactNode }) {
   const started = report.subjects.flatMap((s) => s.chapters).filter((c) => c.lastSeenAt || c.pagesDone > 0);
   return (
     <section
@@ -252,6 +360,7 @@ function ChildCard({ child, report, now }: { child: StudentSummary; report: Chil
         </div>
       )}
       {started.length === 0 && <p className="text-sm text-slate-600">{child.displayName} hasn&apos;t opened a lesson yet.</p>}
+      {login}
     </section>
   );
 }

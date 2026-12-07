@@ -1,0 +1,31 @@
+# Parent view, consent, child logins and weekly email
+
+- **Parent view** (`/parent`): per child, last active, time and pages this week, a 7-day chart,
+  chapters and sections, recent activity. Time is counted by the lesson player while the tab is
+  visible and the child was active in the last 90 seconds (`/api/progress/time`).
+- **Consent** (`/parent/consent`): the parent reads the notice in `lib/parent/consent.ts`, declares
+  they are an adult parent or guardian and types their name. Each grant or withdrawal is kept in
+  `consent_records`. Changing `CONSENT_NOTICE_VERSION` asks every parent to consent again.
+  Withdrawing deletes the children's own logins and stops weekly emails.
+- **Child logins**: after consent, the parent picks a username and password for a child. Children
+  sign in on the normal sign-in page with their username. Behind the scenes each is an auth user
+  `<username>@learners.smarttutor.invalid`, created with the Auth admin API and turned into the
+  child's login by `link_learner_login()`. A parent can no longer learn as a child who has a login.
+- **Weekly email**: Vercel Cron calls `/api/cron/weekly-summary` on Sundays at 02:30 UTC
+  (08:00 India time) for families with consent and weekly email on.
+
+## Setup on Vercel (Production)
+
+| Variable | What |
+| --- | --- |
+| `SUPABASE_SECRET_KEY` | Supabase → Project Settings → API Keys → a **secret** key. Needed for child logins and email. |
+| `RESEND_API_KEY` | From resend.com (free plan: 3,000 emails a month, 100 a day). |
+| `EMAIL_FROM` | e.g. `SmartTutor <hello@yourdomain.in>`; the domain must be verified in Resend. |
+| `CRON_SECRET` | Any long random string. Vercel sends it to the cron route; it also signs unsubscribe links. |
+| `NEXT_PUBLIC_SITE_URL` | `https://smarttutor-seven.vercel.app` (used in email links). |
+
+## Not done yet
+
+- Consent is a signed self-declaration. Before real children use SmartTutor, have a lawyer review
+  the notice, and decide whether to add stronger verification that the parent is an adult
+  (e.g. DigiLocker), as the DPDP Rules describe.

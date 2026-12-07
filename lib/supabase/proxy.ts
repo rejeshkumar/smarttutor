@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "@/lib/env";
 
-const PUBLIC_PATHS = ["/", "/login"];
+const PUBLIC_PATHS = ["/", "/login", "/unsubscribe"];
 
 /** Refreshes the auth session cookie and redirects signed-out users away from private pages. */
 export async function updateSession(request: NextRequest) {

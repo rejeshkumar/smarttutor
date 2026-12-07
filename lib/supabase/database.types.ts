@@ -89,6 +89,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"consent_records": {
+                  Row: {
+                    "action": string,"actor_id": string | null,"created_at": string,"declared_adult_parent": boolean,"family_id": string,"id": string,"notice_version": string,"signed_name": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_id"?: string | null,"created_at"?: string,"declared_adult_parent"?: boolean,"family_id": string,"id"?: string,"notice_version": string,"signed_name"?: string | null
+                  }
+                  Update: {
+                    "action"?: string,"actor_id"?: string | null,"created_at"?: string,"declared_adult_parent"?: boolean,"family_id"?: string,"id"?: string,"notice_version"?: string,"signed_name"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "consent_records_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "consent_records_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"curriculum_versions": {
                   Row: {
                     "approved_by": string | null,"board": string,"created_at": string,"edition": string | null,"grade": string,"id": string,"published_at": string | null,"status": Database["public"]['Enums']["content_status"],"subject": string,"textbook": string,"updated_at": string,"version": string
@@ -111,14 +137,14 @@ isOneToOne: false
                   ]
                 },"families": {
                   Row: {
-                    "consent_at": string | null,"consent_status": string,"consent_version": string | null,"created_at": string,"id": string,"owner_user_id": string,"updated_at": string
+                    "consent_at": string | null,"consent_status": string,"consent_version": string | null,"created_at": string,"id": string,"owner_user_id": string,"updated_at": string,"weekly_email": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "consent_at"?: string | null,"consent_status"?: string,"consent_version"?: string | null,"created_at"?: string,"id"?: string,"owner_user_id": string,"updated_at"?: string
+                    "consent_at"?: string | null,"consent_status"?: string,"consent_version"?: string | null,"created_at"?: string,"id"?: string,"owner_user_id": string,"updated_at"?: string,"weekly_email"?: boolean
                   }
                   Update: {
-                    "consent_at"?: string | null,"consent_status"?: string,"consent_version"?: string | null,"created_at"?: string,"id"?: string,"owner_user_id"?: string,"updated_at"?: string
+                    "consent_at"?: string | null,"consent_status"?: string,"consent_version"?: string | null,"created_at"?: string,"id"?: string,"owner_user_id"?: string,"updated_at"?: string,"weekly_email"?: boolean
                   }
                   Relationships: [
                     {
@@ -181,10 +207,10 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                    "chapter_id": string,"completion_status"?: Database["public"]['Enums']["completion_status"],"created_at"?: string,"id"?: string,"last_position"?: NonNullable<Json>,"last_seen_at"?: string,"lesson_page_id": string,"section_id": string,"student_id": string,"updated_at"?: string
+                    "active_seconds"?: number,"chapter_id": string,"completed_at"?: string | null,"completion_status"?: Database["public"]['Enums']["completion_status"],"created_at"?: string,"id"?: string,"last_position"?: NonNullable<Json>,"last_seen_at"?: string,"lesson_page_id": string,"section_id": string,"student_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "chapter_id"?: string,"completion_status"?: Database["public"]['Enums']["completion_status"],"created_at"?: string,"id"?: string,"last_position"?: NonNullable<Json>,"last_seen_at"?: string,"lesson_page_id"?: string,"section_id"?: string,"student_id"?: string,"updated_at"?: string
+                    "active_seconds"?: number,"chapter_id"?: string,"completed_at"?: string | null,"completion_status"?: Database["public"]['Enums']["completion_status"],"created_at"?: string,"id"?: string,"last_position"?: NonNullable<Json>,"last_seen_at"?: string,"lesson_page_id"?: string,"section_id"?: string,"student_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -301,14 +327,14 @@ isOneToOne: false
                   ]
                 },"students": {
                   Row: {
-                    "auth_user_id": string | null,"board": string,"created_at": string,"display_name": string,"family_id": string,"grade_level": string,"id": string,"learning_preferences": NonNullable<Json>,"preferred_language": string,"updated_at": string
+                    "auth_user_id": string | null,"board": string,"created_at": string,"display_name": string,"family_id": string,"grade_level": string,"id": string,"learning_preferences": NonNullable<Json>,"login_username": string | null,"preferred_language": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "auth_user_id"?: string | null,"board"?: string,"created_at"?: string,"display_name": string,"family_id": string,"grade_level": string,"id"?: string,"learning_preferences"?: NonNullable<Json>,"preferred_language"?: string,"updated_at"?: string
+                    "auth_user_id"?: string | null,"board"?: string,"created_at"?: string,"display_name": string,"family_id": string,"grade_level": string,"id"?: string,"learning_preferences"?: NonNullable<Json>,"login_username"?: string | null,"preferred_language"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "auth_user_id"?: string | null,"board"?: string,"created_at"?: string,"display_name"?: string,"family_id"?: string,"grade_level"?: string,"id"?: string,"learning_preferences"?: NonNullable<Json>,"preferred_language"?: string,"updated_at"?: string
+                    "auth_user_id"?: string | null,"board"?: string,"created_at"?: string,"display_name"?: string,"family_id"?: string,"grade_level"?: string,"id"?: string,"learning_preferences"?: NonNullable<Json>,"login_username"?: string | null,"preferred_language"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -363,11 +389,14 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "can_read_student":
+            "add_learning_time":
+{ Args: { "p_lesson_page_id": string,"p_seconds": number,"p_student_id": string }; Returns: boolean
+                           },
+"can_create_learner_login":
 { Args: { "p_student_id": string }; Returns: boolean
                            },
-"add_learning_time":
-{ Args: { "p_lesson_page_id": string,"p_seconds": number,"p_student_id": string }; Returns: boolean
+"can_read_student":
+{ Args: { "p_student_id": string }; Returns: boolean
                            },
 "can_write_progress":
 { Args: { "p_student_id": string }; Returns: boolean
@@ -377,6 +406,12 @@ isOneToOne: false
                            },
 "current_app_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["app_role"]
+                           },
+"family_consent_granted":
+{ Args: { "p_student_id": string }; Returns: boolean
+                           },
+"give_family_consent":
+{ Args: { "p_declared_adult_parent": boolean,"p_notice_version": string,"p_signed_name": string }; Returns: undefined
                            },
 "has_role":
 { Args: { "roles": (Database["public"]['Enums']["app_role"])[] }; Returns: boolean
@@ -390,11 +425,20 @@ isOneToOne: false
 "is_guardian_of":
 { Args: { "p_student_id": string }; Returns: boolean
                            },
+"is_guardian_of_login":
+{ Args: { "p_auth_user_id": string }; Returns: boolean
+                           },
 "is_published_version":
 { Args: { "p_version_id": string }; Returns: boolean
                            },
 "is_student_self":
 { Args: { "p_student_id": string }; Returns: boolean
+                           },
+"link_learner_login":
+{ Args: { "p_auth_user_id": string,"p_created_by": string,"p_student_id": string,"p_username": string }; Returns: undefined
+                           },
+"withdraw_family_consent":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
                            }
           }
           Enums: {
