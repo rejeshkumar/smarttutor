@@ -25,3 +25,15 @@ export function signInEmail(identifier: string): string | null {
   const username = LearnerUsername.safeParse(value);
   return username.success ? learnerEmail(username.data) : null;
 }
+
+/** Turn a Supabase Auth error into something a parent can act on. */
+export function createLoginErrorMessage(error: { code?: string; status?: number; message?: string } | null): string {
+  const text = `${error?.code ?? ""} ${error?.message ?? ""}`;
+  if (/already|exists|registered/i.test(text)) return "That username is taken. Try another.";
+  if (/weak_password|password/i.test(text)) return `The password was refused: ${error?.message}. Try a longer one with letters and numbers.`;
+  if (error?.status === 401 || error?.status === 403 || /api key|jwt|not_admin|unauthori[sz]ed/i.test(text)) {
+    return "The server's Supabase secret key was refused. Check SUPABASE_SECRET_KEY in Vercel.";
+  }
+  if (!error?.status || /fetch|network/i.test(text)) return "Couldn't reach the login service. Wait a moment and try again.";
+  return `Could not create the login: ${error?.message ?? "unknown error"}.`;
+}
