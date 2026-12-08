@@ -29,31 +29,38 @@ describe("AI key words", () => {
 });
 
 describe("AI quick-check questions", () => {
-  it("assigns questions to sections by code and never writes more than asked", async () => {
+  it("assigns questions to sections by number, tidies them up and never writes more than asked", async () => {
     const { draftSectionQuestions, sectionQuestionsInstructions } = await import("@/lib/ai/draft");
     const sections = [
       { id: "s1", code: "5.1", title: "Mixtures", pages: [{ title: "P", teachingText: "T" }], existingPrompts: ["Old?"], needed: 1 },
       { id: "s2", code: "5.2", title: "Separating", pages: [{ title: "P", teachingText: "T" }], existingPrompts: [], needed: 2 },
     ];
-    const q = (code: string | null, prompt: string, correct = 0) => ({
-      section_code: code,
+    const q = (prompt: string, extra: Record<string, unknown> = {}) => ({
       prompt,
       options: ["a", "b", "c", "d"],
-      correct_option: correct,
+      correct_option: 0,
       explanation: "because",
       difficulty: "easy",
+      ...extra,
     });
     const generateJson = vi.fn().mockResolvedValue({
-      questions: [q("5.1", "A?"), q("5.1", "Extra?"), q("5.2", "B?"), q("5.9", "Unknown?"), q("5.2", "Bad?", 7), q(null, "None?"), q("5.2", "C?")],
+      sections: [
+        { section_number: 1, questions: [q("A?"), q("Extra?")] },
+        {
+          section_number: 2,
+          questions: [q("Bad?", { correct_option: 7 }), q("B?", { difficulty: "Easy", explanation: undefined }), q("C?", { correct_option: "2" })],
+        },
+        { section_number: 9, questions: [q("Unknown?")] },
+      ],
     });
     const out = await draftSectionQuestions({ label: "Test", configured: () => true, generateJson }, chapter, sections);
-    expect(out.map((x) => [x.section_id, x.prompt])).toEqual([
-      ["s1", "A?"],
-      ["s2", "B?"],
-      ["s2", "C?"],
+    expect(out.map((x) => [x.section_id, x.prompt, x.correct_option, x.difficulty])).toEqual([
+      ["s1", "A?", 0, "easy"],
+      ["s2", "B?", 0, "easy"],
+      ["s2", "C?", 2, "easy"],
     ]);
     const text = sectionQuestionsInstructions(chapter, sections);
-    expect(text).toContain("Section 5.2 Separating: write 2 new questions");
+    expect(text).toContain("Section 2 (5.2 Separating): write 2 new questions");
     expect(text).toContain("- Old?");
   });
 });
