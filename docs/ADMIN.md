@@ -71,7 +71,7 @@ Each lesson page can have a picture, shown below its teaching text:
   process that repeats), compare (two columns), facts (separate ideas) or labels (parts of one thing).
   It is stored as data, not as an image, so it always matches the app and can be edited as JSON on the
   page's edit screen.
-- **Animation**: one of the app's 35 own animations (for example distillation, filtration, osmosis,
+- **Animation**: one of the app's 70 own animations (for example distillation, filtration, osmosis,
   mitosis, pollination, friction, levers, pulleys, Bohr model, ionic bonding, sound waves, echo/SONAR
   and the water cycle; the full list is `ANIMATIONS` in `lib/lesson/visual.ts`). Steps and cycle
   diagrams also play through their steps. Add more by writing a component in `components/lesson/animations/` and listing it in `ANIMATIONS` in

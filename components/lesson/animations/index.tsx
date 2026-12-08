@@ -35,6 +35,41 @@ import { PaperChromatography } from "./PaperChromatography";
 import { SeparatingFunnel } from "./SeparatingFunnel";
 import { Sublimation } from "./Sublimation";
 import { TyndallEffect } from "./TyndallEffect";
+import { XylemPhloem } from "./XylemPhloem";
+import { NerveImpulse } from "./NerveImpulse";
+import { MuscleContraction } from "./MuscleContraction";
+import { MeristemGrowth } from "./MeristemGrowth";
+import { FiveKingdoms } from "./FiveKingdoms";
+import { ClassificationHierarchy } from "./ClassificationHierarchy";
+import { BinomialName } from "./BinomialName";
+import { FossilFormation } from "./FossilFormation";
+import { Microscope } from "./Microscope";
+import { Meiosis } from "./Meiosis";
+import { ProteinFactory } from "./ProteinFactory";
+import { ThomsonModel } from "./ThomsonModel";
+import { CathodeRay } from "./CathodeRay";
+import { Isotopes } from "./Isotopes";
+import { WorkDone } from "./WorkDone";
+import { InclinedPlane } from "./InclinedPlane";
+import { Power } from "./Power";
+import { EnergyTransformation } from "./EnergyTransformation";
+import { MotionGraph } from "./MotionGraph";
+import { VelocityTimeGraph } from "./VelocityTimeGraph";
+import { StoppingDistance } from "./StoppingDistance";
+import { SaturatedSolution } from "./SaturatedSolution";
+import { NewtonsCradle } from "./NewtonsCradle";
+import { SpringBalance } from "./SpringBalance";
+import { SoundVacuum } from "./SoundVacuum";
+import { WaveProperties } from "./WaveProperties";
+import { VegetativePropagation } from "./VegetativePropagation";
+import { SporeFormation } from "./SporeFormation";
+import { PlantFertilisation } from "./PlantFertilisation";
+import { Albedo } from "./Albedo";
+import { NitrogenCycle } from "./NitrogenCycle";
+import { SunAngle } from "./SunAngle";
+import { Compass } from "./Compass";
+import { MolecularMass } from "./MolecularMass";
+import { ConstantProportions } from "./ConstantProportions";
 
 /** Every built-in animation, by the key stored on a lesson page (see ANIMATIONS in lib/lesson/visual.ts). */
 export const ANIMATION_COMPONENTS: Record<AnimationKey, ComponentType> = {
@@ -73,4 +108,39 @@ export const ANIMATION_COMPONENTS: Record<AnimationKey, ComponentType> = {
   "water-cycle": WaterCycle,
   "sea-breeze": SeaBreeze,
   "carbon-cycle": CarbonCycle,
+  "xylem-phloem": XylemPhloem,
+  "nerve-impulse": NerveImpulse,
+  "muscle-contraction": MuscleContraction,
+  "meristem-growth": MeristemGrowth,
+  "five-kingdoms": FiveKingdoms,
+  "classification-hierarchy": ClassificationHierarchy,
+  "binomial-name": BinomialName,
+  "fossil-formation": FossilFormation,
+  microscope: Microscope,
+  meiosis: Meiosis,
+  "protein-factory": ProteinFactory,
+  "thomson-model": ThomsonModel,
+  "cathode-ray": CathodeRay,
+  isotopes: Isotopes,
+  "work-done": WorkDone,
+  "inclined-plane": InclinedPlane,
+  power: Power,
+  "energy-transformation": EnergyTransformation,
+  "motion-graph": MotionGraph,
+  "velocity-time-graph": VelocityTimeGraph,
+  "stopping-distance": StoppingDistance,
+  "saturated-solution": SaturatedSolution,
+  "newtons-cradle": NewtonsCradle,
+  "spring-balance": SpringBalance,
+  "sound-vacuum": SoundVacuum,
+  "wave-properties": WaveProperties,
+  "vegetative-propagation": VegetativePropagation,
+  "spore-formation": SporeFormation,
+  "plant-fertilisation": PlantFertilisation,
+  albedo: Albedo,
+  "nitrogen-cycle": NitrogenCycle,
+  "sun-angle": SunAngle,
+  compass: Compass,
+  "molecular-mass": MolecularMass,
+  "constant-proportions": ConstantProportions,
 };
