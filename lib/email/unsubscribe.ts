@@ -7,16 +7,21 @@ function secret() {
   return s;
 }
 
-export function unsubscribeToken(familyId: string) {
-  return createHmac("sha256", secret()).update(`unsubscribe:${familyId}`).digest("base64url");
+/** Which emails a link stops: the weekly summary or admin reminders (nudges). */
+export type EmailList = "weekly" | "nudges";
+
+export function unsubscribeToken(familyId: string, list: EmailList = "weekly") {
+  const purpose = list === "weekly" ? "unsubscribe" : `unsubscribe-${list}`;
+  return createHmac("sha256", secret()).update(`${purpose}:${familyId}`).digest("base64url");
 }
 
-export function verifyUnsubscribeToken(familyId: string, token: string) {
-  const expected = Buffer.from(unsubscribeToken(familyId));
+export function verifyUnsubscribeToken(familyId: string, token: string, list: EmailList = "weekly") {
+  const expected = Buffer.from(unsubscribeToken(familyId, list));
   const given = Buffer.from(token);
   return expected.length === given.length && timingSafeEqual(expected, given);
 }
 
-export function unsubscribeUrl(siteUrl: string, familyId: string) {
-  return `${siteUrl}/unsubscribe?f=${familyId}&t=${unsubscribeToken(familyId)}`;
+export function unsubscribeUrl(siteUrl: string, familyId: string, list: EmailList = "weekly") {
+  const l = list === "weekly" ? "" : `&l=${list}`;
+  return `${siteUrl}/unsubscribe?f=${familyId}&t=${unsubscribeToken(familyId, list)}${l}`;
 }

@@ -2,11 +2,11 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { loadChildReport } from "@/lib/parent/load";
-import { type ChildReport, formatDuration, formatLastActive, INDIA_TZ } from "@/lib/parent/report";
+import { type ChildReport, formatDuration, formatLastActive } from "@/lib/parent/report";
 import { chaptersInProgress, weekDetail, weekHeadline } from "@/lib/parent/summary";
 import type { StudentSummary } from "@/lib/students/active";
 import { loadParentContext } from "./context";
-import { ConsentBanner, ParentTabs, ProgressBar } from "./ui";
+import { ConsentBanner, ParentTabs, ProgressBar, WeekStrip } from "./ui";
 
 type SearchParams = Promise<{ child?: string }>;
 
@@ -82,36 +82,6 @@ function ChildPicker({ kids, selected }: { kids: StudentSummary[]; selected: str
         + Add a child
       </Link>
     </div>
-  );
-}
-
-const dayLetter = new Intl.DateTimeFormat("en-IN", { timeZone: INDIA_TZ, weekday: "narrow" });
-const dayLong = new Intl.DateTimeFormat("en-IN", { timeZone: INDIA_TZ, weekday: "long", day: "numeric", month: "short" });
-// Noon India time on a YYYY-MM-DD day, so labels never slip a day.
-const dayDate = (day: string) => new Date(`${day}T06:30:00Z`);
-
-function WeekStrip({ days }: { days: ChildReport["week"]["days"] }) {
-  const max = Math.max(...days.map((d) => d.seconds), 60);
-  return (
-    <ol className="flex items-end gap-2" aria-label="Learning time on each of the last 7 days">
-      {days.map((d) => {
-        const label = `${dayLong.format(dayDate(d.day))}: ${d.seconds > 0 ? formatDuration(d.seconds) : "no learning"}`;
-        return (
-          <li key={d.day} className="flex w-6 flex-col items-center gap-1" title={label}>
-            <span className="sr-only">{label}</span>
-            <span className="flex h-14 w-full items-end" aria-hidden>
-              <span
-                className={`block w-full rounded-t ${d.seconds > 0 ? "bg-brand-600" : "rounded-b bg-slate-200"}`}
-                style={{ height: d.seconds > 0 ? `${Math.max(6, (d.seconds / max) * 56)}px` : "4px" }}
-              />
-            </span>
-            <span aria-hidden className="text-xs text-slate-500">
-              {dayLetter.format(dayDate(d.day))}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
   );
 }
 

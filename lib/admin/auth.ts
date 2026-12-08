@@ -16,3 +16,9 @@ export async function adminSupabase(): Promise<ServerSupabase | null> {
   if (!data?.claims?.sub) return null;
   return (await isAdmin(supabase)) ? supabase : null;
 }
+
+/** True only for the "admin" role. Learners' progress is for admins, not curriculum approvers. */
+export async function isFullAdmin(supabase: ServerSupabase): Promise<boolean> {
+  const { data, error } = await supabase.rpc("has_role", { roles: ["admin"] });
+  return !error && data === true;
+}

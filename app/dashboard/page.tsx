@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { io } from "next/cache";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -12,6 +13,9 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { AddStudentForm } from "./AddStudentForm";
 import { SubjectChapters, type SubjectGroup } from "./SubjectChapters";
 import { selectStudent } from "./actions";
+
+/** How long a note from the SmartTutor team can show on the dashboard. */
+const NOTE_DAYS = 14;
 
 export default function DashboardPage() {
   return (
@@ -43,11 +47,35 @@ async function Dashboard() {
   // Progress per chapter for the active learner
   const chapterProgress = new Map<string, number>();
   const lastActivity = new Map<string, string>(); // curriculum version id -> latest last_seen_at
+  let note: { message: string; href: string | null } | null = null;
+  await io(); // the note window depends on the current time
+  const noteSince = new Date();
+  noteSince.setDate(noteSince.getDate() - NOTE_DAYS);
   if (active) {
-    const { data: progress } = await supabase
-      .from("lesson_progress")
-      .select("lesson_page_id, completion_status, last_seen_at, chapter_id")
-      .eq("student_id", active.id);
+    const [{ data: progress }, { data: nudge }] = await Promise.all([
+      supabase
+        .from("lesson_progress")
+        .select("lesson_page_id, completion_status, last_seen_at, chapter_id")
+        .eq("student_id", active.id),
+      supabase
+        .from("student_nudges")
+        .select("message, created_at")
+        .eq("student_id", active.id)
+        .eq("in_app", true)
+        .gte("created_at", noteSince.toISOString())
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+    // A note from the SmartTutor team shows until the learner opens a lesson after it.
+    const latest = (progress ?? []).reduce<{ last_seen_at: string; chapter_id: string } | null>(
+      (acc, p) => (!acc || p.last_seen_at > acc.last_seen_at ? p : acc),
+      null,
+    );
+    if (nudge && (!latest || Date.parse(latest.last_seen_at) < Date.parse(nudge.created_at))) {
+      const slug = latest && curriculum.flatMap((v) => v.chapters).find((c) => c.id === latest.chapter_id)?.slug;
+      note = { message: nudge.message, href: slug ? `/learn/${slug}` : null };
+    }
     for (const version of curriculum) {
       for (const ch of version.chapters) {
         const chapter = await getChapterBySlug(supabase, ch.slug);
@@ -99,6 +127,19 @@ async function Dashboard() {
     <>
       <AppHeader studentName={active?.displayName} showAdmin={admin} showParent={!learner} />
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-6 py-10">
+        {note && (
+          <aside
+            aria-label="A note from the SmartTutor team"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-100 bg-brand-50 px-5 py-4"
+          >
+            <p className="min-w-0 flex-[1_1_20rem] text-brand-700">{note.message}</p>
+            {note.href && (
+              <Link href={note.href} className="rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-700">
+                Continue
+              </Link>
+            )}
+          </aside>
+        )}
         <section aria-labelledby="learners" className="flex flex-col gap-4">
           <h1 id="learners" className="text-2xl font-bold">
             Learners

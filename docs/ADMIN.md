@@ -128,3 +128,22 @@ implementation next to `lib/ai/gemini.ts`, list it in `lib/ai/provider.ts`, and 
 Each draft sends the whole chapter PDF to the AI once, so cost is roughly one long request per
 press. Gemini accepts PDFs up to 50 MB and 1,000 pages; Claude up to 32 MB and 600 pages. The free Vercel plan allows a request up to 300 seconds; very long PDFs
 (a whole book rather than one chapter) may time out.
+
+## Students and nudges
+
+Admin > Students (`/admin/students`) lists every learner. It opens on the ones who need a nudge:
+
+- **Inactive**: no learning for 7 days.
+- **Stuck**: still opening pages, but no page finished for 7 days (counted from the first visit if none was ever finished).
+- **Never started**: joined 3 or more days ago and never opened a lesson.
+
+Click a name for their week, progress per subject and past nudges (with the day they came back, if they did).
+
+**Nudge** sends an email to the parent (the family owner's address; children's logins have made-up addresses), a note at the top of the learner's dashboard, or both. The note shows for up to 14 days, until the learner opens a lesson. Rules, enforced by `record_student_nudge()` in the database:
+
+- Only the `admin` role (not curriculum approvers) can see students or send nudges.
+- Only families that gave parent consent can be nudged.
+- At most one nudge per learner every 3 days (a failed email with no note doesn't count).
+- Every email has a "Stop these reminders" link (`families.nudge_email`); after that, only in-app notes can be sent.
+
+The email needs `SUPABASE_SECRET_KEY`, `RESEND_API_KEY` and `EMAIL_FROM`, the same as the weekly summary.
