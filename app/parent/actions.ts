@@ -41,7 +41,7 @@ export async function giveConsent(_prev: FormState, form: FormData): Promise<For
     p_declared_adult_parent: true,
   });
   if (error) return { error: "Could not record your consent. Only the parent account can give it." };
-  revalidatePath("/parent");
+  revalidatePath("/parent", "layout");
   redirect("/parent");
 }
 
@@ -53,7 +53,7 @@ export async function withdrawConsent(): Promise<void> {
   if (admin) {
     for (const id of logins ?? []) await admin.auth.admin.deleteUser(id);
   }
-  revalidatePath("/parent");
+  revalidatePath("/parent", "layout");
 }
 
 // ---------------------------------------------------------------------------
@@ -91,7 +91,7 @@ export async function createChildLogin(_prev: FormState, form: FormData): Promis
     await admin.auth.admin.deleteUser(created.user.id);
     return { error: "Could not create the login. Try again." };
   }
-  revalidatePath("/parent");
+  revalidatePath("/parent", "layout");
   return { ok: `Login created. ${parsed.data.username} can now sign in with this username and password.` };
 }
 
@@ -124,7 +124,7 @@ export async function removeChildLogin(form: FormData): Promise<void> {
   const admin = createAdminSupabase();
   if (!loginId || !admin) return;
   await admin.auth.admin.deleteUser(loginId);
-  revalidatePath("/parent");
+  revalidatePath("/parent", "layout");
 }
 
 // ---------------------------------------------------------------------------
@@ -136,7 +136,7 @@ export async function setWeeklyEmail(form: FormData): Promise<void> {
     .from("families")
     .update({ weekly_email: form.get("weeklyEmail") === "on" })
     .eq("owner_user_id", userId);
-  revalidatePath("/parent");
+  revalidatePath("/parent", "layout");
 }
 
 export async function sendTestEmail(): Promise<FormState> {
