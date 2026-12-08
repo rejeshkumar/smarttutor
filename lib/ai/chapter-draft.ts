@@ -50,6 +50,8 @@ export const DraftQuestion = z
     path: ["correct_option"],
   });
 
+export type DraftQuestion = z.infer<typeof DraftQuestion>;
+
 export const ChapterDraft = z.object({
   sections: z.array(DraftSection).min(1).max(15),
   questions: z.array(DraftQuestion).max(40),

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { keyTermsFromText } from "@/lib/lesson/key-terms";
 import { ANIMATION_KEYS, Diagram, type LessonVisual } from "@/lib/lesson/visual";
 
 /** Classes offered in SmartTutor. Matches the grades a guardian can pick for a child. */
@@ -80,6 +81,20 @@ const pageFields = {
   keyPoint: optionalText(1000),
   formula: optionalText(400),
   printedPageRef: optionalText(40),
+  /** One "word: meaning" per line. */
+  keyTerms: z
+    .string()
+    .max(3000)
+    .optional()
+    .default("")
+    .transform((raw, ctx) => {
+      const parsed = keyTermsFromText(raw);
+      if ("error" in parsed) {
+        ctx.addIssue({ code: "custom", message: parsed.error });
+        return z.NEVER;
+      }
+      return parsed.terms;
+    }),
   status: ContentStatus.default("draft"),
 };
 
@@ -140,6 +155,9 @@ function withVisual<T extends { visualIcon: string; visualAnimation: string; vis
 
 export const LessonPageInput = z.object({ sectionId: z.uuid(), ...pageFields, ...visualFields }).transform(withVisual);
 export const LessonPageUpdate = z.object({ id: z.uuid(), ...pageFields, ...visualFields }).transform(withVisual);
+
+/** Questions each section keeps ready for its quick check; a quick check uses 3 of them at random. */
+export const QUIZ_POOL_TARGET = 5;
 
 /** Quiz question edit form: options arrive as option0..option5, blanks dropped. */
 export const QuizQuestionUpdate = z

@@ -1,4 +1,5 @@
 import "server-only";
+import { parseKeyTerms, type KeyTerm } from "@/lib/lesson/key-terms";
 import { parseVisual, type LessonVisual } from "@/lib/lesson/visual";
 import type { ServerSupabase } from "@/lib/supabase/server";
 
@@ -13,6 +14,7 @@ export type LessonPage = {
   keyPoint: string | null;
   formula: string | null;
   visual: LessonVisual | null;
+  keyTerms: KeyTerm[];
 };
 
 export type Section = {
@@ -48,7 +50,7 @@ export async function listCurriculum(supabase: ServerSupabase, filters: { grade?
 // Learner view: only published subjects and published pages. Admins can read drafts through RLS,
 // so these filters keep drafts out of the lesson player for them too.
 const CHAPTER_SELECT =
-  "id, title, slug, chapter_number, curriculum_versions!inner(status), sections(id, section_code, title, sequence, lesson_pages(id, section_id, sequence, title, teaching_text, practical_example, activity, key_point, formula, visual))";
+  "id, title, slug, chapter_number, curriculum_versions!inner(status), sections(id, section_code, title, sequence, lesson_pages(id, section_id, sequence, title, teaching_text, practical_example, activity, key_point, formula, visual, key_terms))";
 
 type ChapterRow = {
   id: string;
@@ -71,6 +73,7 @@ type ChapterRow = {
       key_point: string | null;
       formula: string | null;
       visual: unknown;
+      key_terms: unknown;
     }>;
   }>;
 };
@@ -101,6 +104,7 @@ function mapChapter(row: ChapterRow): ChapterWithLessons {
             keyPoint: p.key_point,
             formula: p.formula,
             visual: parseVisual(p.visual),
+            keyTerms: parseKeyTerms(p.key_terms),
           })),
       })),
   };

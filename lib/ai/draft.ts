@@ -9,7 +9,14 @@ import {
   type AnimationKey,
   type LessonVisual,
 } from "@/lib/lesson/visual";
-import { CHAPTER_DRAFT_JSON_SCHEMA, ChapterDraft, chapterDraftInstructions, type ChapterContext } from "./chapter-draft";
+import { highlightKeyTerms, parseKeyTerms, type KeyTerm } from "@/lib/lesson/key-terms";
+import {
+  CHAPTER_DRAFT_JSON_SCHEMA,
+  ChapterDraft,
+  DraftQuestion,
+  chapterDraftInstructions,
+  type ChapterContext,
+} from "./chapter-draft";
 import { AiProviderError, type AiProvider } from "./types";
 
 type Pdf = { fileName: string; bytes: Uint8Array };
@@ -156,6 +163,174 @@ export async function pickAnimations(
   for (const { page_number, animation } of parsed.data.pages) {
     const page = pages[page_number - 1];
     if (page && animation && animation in ANIMATIONS) out.set(page.id, animation as AnimationKey);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Key words: 3 to 5 per page, from the page text only (no PDF).
+// ---------------------------------------------------------------------------
+const KEY_TERMS_JSON_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["pages"],
+  properties: {
+    pages: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["page_number", "key_terms"],
+        properties: {
+          page_number: { type: "integer" },
+          key_terms: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["term", "meaning"],
+              properties: {
+                term: { type: "string", description: "Copied exactly as it is written in the page text" },
+                meaning: { type: "string", description: "One short sentence, under 15 words" },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+} as const;
+
+const KeyTermsReply = z.object({
+  pages: z.array(z.object({ page_number: z.number().int(), key_terms: z.array(z.unknown()) })),
+});
+
+export function keyTermsInstructions(chapter: ChapterContext, pages: PageForVisual[]): string {
+  const list = pages.map((p, i) => `Page ${i + 1}: ${p.title}\n${p.teachingText.slice(0, 2000)}`).join("\n\n");
+  return `You are an experienced ${chapter.board} teacher helping Class ${chapter.grade} students revise ${chapter.subject} on SmartTutor (Chapter ${chapter.chapterNumber}, "${chapter.chapterTitle}").
+
+For each lesson page below, pick the 3 to 5 key words a student should memorise: scientific or mathematical terms, named processes, units and laws. Skip everyday words. Each term must appear word for word in that page's text (same spelling, singular or plural as written), so it can be highlighted. Give each a meaning in one short, simple sentence a 14-year-old understands, under 15 words, without repeating the term. A page with no real key words gets an empty list.
+
+Lesson pages:
+
+${list}`;
+}
+
+/** Pick key words with meanings for each page. Pages the AI skips are left out of the map. */
+export async function findKeyTerms(
+  provider: AiProvider,
+  chapter: ChapterContext,
+  pages: PageForVisual[],
+): Promise<Map<string, KeyTerm[]>> {
+  const json = await provider.generateJson({
+    system: keyTermsInstructions(chapter, pages),
+    prompt: "Pick the key words for each lesson page.",
+    schema: KEY_TERMS_JSON_SCHEMA,
+    schemaName: "key_terms",
+  });
+  const parsed = KeyTermsReply.safeParse(json);
+  if (!parsed.success) throw new AiProviderError(`${provider.label}'s answer was incomplete. Please try again.`);
+  const out = new Map<string, KeyTerm[]>();
+  for (const { page_number, key_terms } of parsed.data.pages) {
+    const page = pages[page_number - 1];
+    if (!page) continue;
+    // Keep only words that really are on the page, so every one can be highlighted.
+    const terms = parseKeyTerms(key_terms)
+      .filter((t) => highlightKeyTerms([page.title, page.teachingText], [t]).some((parts) => parts.some((x) => typeof x !== "string")))
+      .slice(0, 5);
+    out.set(page.id, terms);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Quick-check questions: top up each section's pool, from its lesson pages (no PDF).
+// ---------------------------------------------------------------------------
+export type SectionForQuiz = {
+  id: string;
+  code: string;
+  title: string;
+  pages: Array<{ title: string; teachingText: string }>;
+  existingPrompts: string[];
+  needed: number;
+};
+
+const SECTION_QUESTIONS_JSON_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["questions"],
+  properties: {
+    questions: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["section_code", "prompt", "options", "correct_option", "explanation", "difficulty"],
+        properties: {
+          section_code: { anyOf: [{ type: "string" }, { type: "null" }] },
+          prompt: { type: "string" },
+          options: { type: "array", items: { type: "string" } },
+          correct_option: { type: "integer", description: "0-based index into options" },
+          explanation: { anyOf: [{ type: "string" }, { type: "null" }] },
+          difficulty: { anyOf: [{ type: "string", enum: ["easy", "medium", "hard"] }, { type: "null" }] },
+        },
+      },
+    },
+  },
+} as const;
+
+const SectionQuestionsReply = z.object({ questions: z.array(z.unknown()) });
+
+export function sectionQuestionsInstructions(chapter: ChapterContext, sections: SectionForQuiz[]): string {
+  const list = sections
+    .map((s) => {
+      const pages = s.pages.map((p) => `### ${p.title}\n${p.teachingText.slice(0, 1500)}`).join("\n\n");
+      const existing = s.existingPrompts.length
+        ? `\nQuestions it already has (don't repeat these):\n${s.existingPrompts.map((p) => `- ${p}`).join("\n")}`
+        : "";
+      return `## Section ${s.code} ${s.title}: write ${s.needed} new question${s.needed === 1 ? "" : "s"}\n${pages}${existing}`;
+    })
+    .join("\n\n");
+  return `You are an experienced ${chapter.board} teacher writing a quick check for Class ${chapter.grade} ${chapter.subject} on SmartTutor (Chapter ${chapter.chapterNumber}, "${chapter.chapterTitle}"). Students take it at the end of each section before moving on.
+
+For each section below, write exactly the number of new multiple-choice questions asked for. Rules:
+- Test only what that section's lesson pages teach, so a student who read them can answer.
+- Mix recall with understanding and simple application; mostly easy and medium.
+- Exactly 4 short options, one clearly correct, with believable wrong options. No "all of the above".
+- Put the correct answer in different positions across questions.
+- explanation: one or two sentences on why the answer is right.
+- section_code: the section's code exactly as given.
+- Use your own words; don't copy the textbook's exercises.
+
+${list}`;
+}
+
+/** Draft new quiz questions per section. Returns only questions for sections that asked for them. */
+export async function draftSectionQuestions(
+  provider: AiProvider,
+  chapter: ChapterContext,
+  sections: SectionForQuiz[],
+): Promise<Array<DraftQuestion & { section_id: string }>> {
+  const json = await provider.generateJson({
+    system: sectionQuestionsInstructions(chapter, sections),
+    prompt: "Write the quick-check questions.",
+    schema: SECTION_QUESTIONS_JSON_SCHEMA,
+    schemaName: "section_questions",
+  });
+  const parsed = SectionQuestionsReply.safeParse(json);
+  if (!parsed.success) throw new AiProviderError(`${provider.label}'s questions were incomplete. Please try again.`);
+  const byCode = new Map(sections.map((s) => [s.code, s]));
+  const added = new Map<string, number>();
+  const out: Array<DraftQuestion & { section_id: string }> = [];
+  for (const raw of parsed.data.questions) {
+    const q = DraftQuestion.safeParse(raw);
+    if (!q.success || !q.data.section_code) continue;
+    const section = byCode.get(q.data.section_code);
+    if (!section) continue;
+    const n = added.get(section.id) ?? 0;
+    if (n >= section.needed) continue;
+    added.set(section.id, n + 1);
+    out.push({ ...q.data, section_id: section.id });
   }
   return out;
 }

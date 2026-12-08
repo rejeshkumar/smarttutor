@@ -13,6 +13,7 @@ const page = (id: string, sectionId: string, sequence: number) => ({
   keyPoint: null,
   formula: null,
   visual: null,
+  keyTerms: [],
 });
 
 const chapter: ChapterWithLessons = {

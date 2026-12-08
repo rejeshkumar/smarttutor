@@ -5,7 +5,8 @@ import type { PostgrestError } from "@supabase/supabase-js";
 import { z } from "zod";
 import { adminSupabase } from "@/lib/admin/auth";
 import { parseVisual } from "@/lib/lesson/visual";
-import { draftChapter, draftVisuals, pickAnimations } from "@/lib/ai/draft";
+import { draftChapter, draftSectionQuestions, draftVisuals, findKeyTerms, pickAnimations } from "@/lib/ai/draft";
+import { parseKeyTerms } from "@/lib/lesson/key-terms";
 import { AiProviderError, aiProvider } from "@/lib/ai/provider";
 import {
   ChapterInput,
@@ -15,6 +16,7 @@ import {
   LessonPageInput,
   LessonPageUpdate,
   MoveInput,
+  QUIZ_POOL_TARGET,
   QuizQuestionUpdate,
   SectionInput,
   SectionUpdate,
@@ -579,6 +581,7 @@ function pageColumns(p: Omit<z.infer<typeof LessonPageUpdate>, "id">) {
     printed_page_ref: p.printedPageRef,
     content_status: p.status,
     visual: p.visual,
+    key_terms: p.keyTerms,
   };
 }
 
@@ -623,7 +626,8 @@ export async function updateLessonPage(_prev: ActionState, form: FormData): Prom
 }
 
 /**
- * Publish every draft or in-review lesson page in one chapter, after an admin has reviewed them.
+ * Publish every draft or in-review lesson page and quiz question in one chapter, after an admin
+ * has reviewed them.
  * Retired pages stay retired. Learners still need the subject itself to be published.
  */
 export async function publishChapterPages(_prev: ActionState, form: FormData): Promise<ActionState> {
@@ -646,12 +650,24 @@ export async function publishChapterPages(_prev: ActionState, form: FormData): P
     .in("content_status", ["draft", "review"])
     .select("id");
   if (error) return friendly(error, "lesson page");
+  const { data: questions, error: questionError } = await supabase
+    .from("quiz_questions")
+    .update({ content_status: "published" })
+    .eq("chapter_id", chapterId.data)
+    .in("content_status", ["draft", "review"])
+    .select("id");
+  if (questionError) return friendly(questionError, "quiz question");
   revalidatePath("/", "layout");
   const n = data?.length ?? 0;
+  const q = questions?.length ?? 0;
+  const parts = [
+    n > 0 ? `${n} lesson page${n === 1 ? "" : "s"}` : null,
+    q > 0 ? `${q} quiz question${q === 1 ? "" : "s"}` : null,
+  ].filter(Boolean);
   return {
     ok: true,
     at: Date.now(),
-    message: n === 0 ? "Every lesson page in this chapter is already published." : `Published ${n} lesson page${n === 1 ? "" : "s"}.`,
+    message: parts.length === 0 ? "Everything in this chapter is already published." : `Published ${parts.join(" and ")}.`,
   };
 }
 
@@ -781,5 +797,153 @@ export async function addChapterAnimations(_prev: ActionState, form: FormData): 
       saved > 0
         ? `Added animations to ${saved} lesson pages. The other ${candidates.length - saved} had no built-in animation that fits.`
         : "None of the built-in animations fits these pages.",
+  };
+}
+
+type ChapterContextRow = {
+  chapter_number: number;
+  title: string;
+  curriculum_versions: { board: string; grade: string; subject: string; textbook: string };
+};
+
+function chapterContext(chapter: ChapterContextRow) {
+  const subject = chapter.curriculum_versions;
+  return {
+    board: subject.board,
+    grade: subject.grade,
+    subject: subject.subject,
+    textbook: subject.textbook,
+    chapterNumber: chapter.chapter_number,
+    chapterTitle: chapter.title,
+  };
+}
+
+/**
+ * Pick 3 to 5 key words with short meanings for each lesson page that has none yet. Uses page
+ * text only (no PDF). Saved straight onto the pages, like animations: check them on each page.
+ */
+export async function addChapterKeyTerms(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const chapterId = z.uuid().safeParse(idFrom(form, "chapterId"));
+  if (!chapterId.success) return { error: "That chapter no longer exists." };
+  const provider = aiProvider();
+  if (!provider) return { error: "AI drafting isn't switched on yet. Add GEMINI_API_KEY to the server's environment variables." };
+
+  const { data: chapter, error } = await supabase
+    .from("chapters")
+    .select(
+      "chapter_number, title, curriculum_versions(board, grade, subject, textbook), sections(sequence, lesson_pages(id, sequence, title, teaching_text, key_terms))",
+    )
+    .eq("id", chapterId.data)
+    .maybeSingle();
+  if (error) return friendly(error, "key word");
+  if (!chapter) return { error: "That chapter no longer exists." };
+  const pages = [...chapter.sections]
+    .sort((a, b) => a.sequence - b.sequence)
+    .flatMap((s) => [...s.lesson_pages].sort((a, b) => a.sequence - b.sequence))
+    .filter((p) => parseKeyTerms(p.key_terms).length === 0)
+    .map((p) => ({ id: p.id, title: p.title, teachingText: p.teaching_text }));
+  if (pages.length === 0) return { ok: true, at: Date.now(), message: "Every lesson page already has key words." };
+
+  let found;
+  try {
+    found = await findKeyTerms(provider, chapterContext(chapter), pages);
+  } catch (e) {
+    if (e instanceof AiProviderError) return { error: e.message };
+    console.error("AI key terms failed", e);
+    return { error: "Finding key words failed. Please try again." };
+  }
+
+  let saved = 0;
+  for (const [id, terms] of found) {
+    if (terms.length === 0) continue;
+    const { error: updateError } = await supabase.from("lesson_pages").update({ key_terms: terms }).eq("id", id);
+    if (updateError) return friendly(updateError, "key word");
+    saved += 1;
+  }
+  revalidatePath("/", "layout");
+  return {
+    ok: true,
+    at: Date.now(),
+    message: `Added key words to ${saved} of ${pages.length} lesson pages. You can change them on each page.`,
+  };
+}
+
+/**
+ * Top up every section's quick-check questions to QUIZ_POOL_TARGET, written by AI from the
+ * section's lesson pages (no PDF). New questions are drafts until an admin publishes them.
+ */
+export async function addSectionQuizQuestions(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const chapterId = z.uuid().safeParse(idFrom(form, "chapterId"));
+  if (!chapterId.success) return { error: "That chapter no longer exists." };
+  const provider = aiProvider();
+  if (!provider) return { error: "AI drafting isn't switched on yet. Add GEMINI_API_KEY to the server's environment variables." };
+
+  const { data: chapter, error } = await supabase
+    .from("chapters")
+    .select(
+      "chapter_number, title, curriculum_versions(board, grade, subject, textbook), sections(id, section_code, title, sequence, lesson_pages(sequence, title, teaching_text, content_status)), quiz_questions(sequence, prompt, section_id, content_status)",
+    )
+    .eq("id", chapterId.data)
+    .maybeSingle();
+  if (error) return friendly(error, "quiz question");
+  if (!chapter) return { error: "That chapter no longer exists." };
+
+  const live = chapter.quiz_questions.filter((q) => q.content_status !== "retired");
+  const sections = [...chapter.sections]
+    .sort((a, b) => a.sequence - b.sequence)
+    .map((s) => {
+      const existing = live.filter((q) => q.section_id === s.id).map((q) => q.prompt);
+      return {
+        id: s.id,
+        code: s.section_code,
+        title: s.title,
+        pages: [...s.lesson_pages]
+          .filter((p) => p.content_status !== "retired")
+          .sort((a, b) => a.sequence - b.sequence)
+          .map((p) => ({ title: p.title, teachingText: p.teaching_text })),
+        existingPrompts: existing,
+        needed: Math.max(0, QUIZ_POOL_TARGET - existing.length),
+      };
+    })
+    .filter((s) => s.needed > 0 && s.pages.length > 0);
+  if (sections.length === 0) {
+    return { ok: true, at: Date.now(), message: `Every section already has ${QUIZ_POOL_TARGET} quick-check questions.` };
+  }
+
+  let questions;
+  try {
+    questions = await draftSectionQuestions(provider, chapterContext(chapter), sections);
+  } catch (e) {
+    if (e instanceof AiProviderError) return { error: e.message };
+    console.error("AI section questions failed", e);
+    return { error: "Writing the questions failed. Please try again." };
+  }
+  if (questions.length === 0) return { error: "The AI didn't write any usable questions. Please try again." };
+
+  let sequence = Math.max(0, ...chapter.quiz_questions.map((q) => q.sequence));
+  const { error: insertError } = await supabase.from("quiz_questions").insert(
+    questions.map((q) => ({
+      chapter_id: chapterId.data,
+      section_id: q.section_id,
+      sequence: ++sequence,
+      prompt: q.prompt,
+      options: q.options,
+      correct_option: q.correct_option,
+      explanation: q.explanation,
+      difficulty: q.difficulty,
+      source: "ai_draft" as const,
+      content_status: "draft" as const,
+    })),
+  );
+  if (insertError) return friendly(insertError, "quiz question");
+  revalidatePath("/", "layout");
+  return {
+    ok: true,
+    at: Date.now(),
+    message: `Wrote ${questions.length} quick-check questions for ${sections.length} sections. They're drafts: check them, then publish.`,
   };
 }

@@ -24,11 +24,14 @@ async function Learn({ params }: { params: Promise<{ chapterSlug: string }> }) {
   const chapter = await getChapterBySlug(supabase, chapterSlug);
   if (!chapter) notFound();
 
-  const { data: progress } = await supabase
-    .from("lesson_progress")
-    .select("lesson_page_id, completion_status, last_seen_at")
-    .eq("student_id", active.id)
-    .eq("chapter_id", chapter.id);
+  const [{ data: progress }, { data: quiz }] = await Promise.all([
+    supabase
+      .from("lesson_progress")
+      .select("lesson_page_id, section_id, completion_status, last_seen_at")
+      .eq("student_id", active.id)
+      .eq("chapter_id", chapter.id),
+    supabase.rpc("chapter_quiz_status", { p_student_id: active.id, p_chapter_id: chapter.id }),
+  ]);
 
   const progressRefs = (progress ?? []).map((p) => ({
     lessonPageId: p.lesson_page_id,
@@ -45,6 +48,8 @@ async function Learn({ params }: { params: Promise<{ chapterSlug: string }> }) {
         studentId={active.id}
         initialPageId={resumePageId}
         completedPageIds={progressRefs.filter((p) => p.completionStatus === "completed").map((p) => p.lessonPageId)}
+        quizStatus={(quiz ?? []).map((q) => ({ sectionId: q.section_id, questionCount: q.question_count, passed: q.passed }))}
+        startedSectionIds={[...new Set((progress ?? []).map((p) => p.section_id))]}
       />
     </>
   );
