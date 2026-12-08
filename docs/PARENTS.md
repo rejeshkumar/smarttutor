@@ -1,7 +1,9 @@
 # Parent view, consent, child logins and weekly email
 
-- **Parent view** (`/parent`): per child, last active, time and pages this week, a 7-day chart,
-  chapters and sections, recent activity. Time is counted by the lesson player while the tab is
+- **Parent view** (`/parent`): one child at a time (pills to switch). A one-line summary of the
+  week with a 7-day strip, the chapters the child is working on, and one bar for the whole book
+  with the full chapter list folded away. Child logins, weekly email and consent are on
+  `/parent/settings`. Time is counted by the lesson player while the tab is
   visible and the child was active in the last 90 seconds (`/api/progress/time`).
 - **Consent** (`/parent/consent`): the parent reads the notice in `lib/parent/consent.ts`, declares
   they are an adult parent or guardian and types their name. Each grant or withdrawal is kept in
