@@ -137,14 +137,14 @@ isOneToOne: false
                   ]
                 },"families": {
                   Row: {
-                    "consent_at": string | null,"consent_status": string,"consent_version": string | null,"created_at": string,"id": string,"owner_user_id": string,"updated_at": string,"weekly_email": boolean
+                    "consent_at": string | null,"consent_status": string,"consent_version": string | null,"created_at": string,"id": string,"nudge_email": boolean,"owner_user_id": string,"updated_at": string,"weekly_email": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "consent_at"?: string | null,"consent_status"?: string,"consent_version"?: string | null,"created_at"?: string,"id"?: string,"owner_user_id": string,"updated_at"?: string,"weekly_email"?: boolean
+                    "consent_at"?: string | null,"consent_status"?: string,"consent_version"?: string | null,"created_at"?: string,"id"?: string,"nudge_email"?: boolean,"owner_user_id": string,"updated_at"?: string,"weekly_email"?: boolean
                   }
                   Update: {
-                    "consent_at"?: string | null,"consent_status"?: string,"consent_version"?: string | null,"created_at"?: string,"id"?: string,"owner_user_id"?: string,"updated_at"?: string,"weekly_email"?: boolean
+                    "consent_at"?: string | null,"consent_status"?: string,"consent_version"?: string | null,"created_at"?: string,"id"?: string,"nudge_email"?: boolean,"owner_user_id"?: string,"updated_at"?: string,"weekly_email"?: boolean
                   }
                   Relationships: [
                     {
@@ -325,6 +325,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"student_nudges": {
+                  Row: {
+                    "created_at": string,"email_parent": boolean,"email_status": string,"id": string,"in_app": boolean,"message": string,"reason": string,"sent_by": string | null,"student_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email_parent": boolean,"email_status"?: string,"id"?: string,"in_app": boolean,"message": string,"reason": string,"sent_by"?: string | null,"student_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"email_parent"?: boolean,"email_status"?: string,"id"?: string,"in_app"?: boolean,"message"?: string,"reason"?: string,"sent_by"?: string | null,"student_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "student_nudges_sent_by_fkey"
+      columns: ["sent_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "student_nudges_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"students": {
                   Row: {
                     "auth_user_id": string | null,"board": string,"created_at": string,"display_name": string,"family_id": string,"grade_level": string,"id": string,"learning_preferences": NonNullable<Json>,"login_username": string | null,"preferred_language": string,"updated_at": string
@@ -392,6 +418,11 @@ isOneToOne: false
             "add_learning_time":
 { Args: { "p_lesson_page_id": string,"p_seconds": number,"p_student_id": string }; Returns: boolean
                            },
+"admin_student_activity":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "chapter_number": number,"chapter_title": string,"consent_status": string,"display_name": string,"first_seen_at": string,"grade_level": string,"has_own_login": boolean,"joined_at": string,"last_completed_at": string,"last_nudge_at": string,"last_seen_at": string,"nudge_email": boolean,"student_id": string,"week_seconds": number
+            }[]
+                           },
 "can_create_learner_login":
 { Args: { "p_student_id": string }; Returns: boolean
                            },
@@ -436,6 +467,9 @@ isOneToOne: false
                            },
 "link_learner_login":
 { Args: { "p_auth_user_id": string,"p_created_by": string,"p_student_id": string,"p_username": string }; Returns: undefined
+                           },
+"record_student_nudge":
+{ Args: { "p_email_parent": boolean,"p_in_app": boolean,"p_message": string,"p_reason": string,"p_student_id": string }; Returns: string
                            },
 "withdraw_family_consent":
 { Args: Record<PropertyKey, never>; Returns: (string)[]

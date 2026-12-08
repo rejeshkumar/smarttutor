@@ -1,0 +1,168 @@
+import Link from "next/link";
+import { io } from "next/cache";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { isFullAdmin } from "@/lib/admin/auth";
+import { lastNudgeText, NEVER_STARTED_AFTER_DAYS, NUDGE_AFTER_DAYS, studentStatus } from "@/lib/admin/students";
+import { listStudentActivity } from "@/lib/admin/students-data";
+import { formatDuration, formatLastActive } from "@/lib/parent/report";
+import { createServerSupabase } from "@/lib/supabase/server";
+import { NoStudentsAccess } from "./ui";
+
+export default function StudentsPage({ searchParams }: PageProps<"/admin/students">) {
+  return (
+    <Suspense fallback={<p className="text-slate-500">Loading students…</p>}>
+      <Students searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function Students({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const supabase = await createServerSupabase();
+  const { data: claims } = await supabase.auth.getClaims();
+  if (!claims?.claims?.sub) redirect("/login?next=/admin/students");
+  if (!(await isFullAdmin(supabase))) return <NoStudentsAccess />;
+
+  const params = await searchParams;
+  await io();
+  const now = new Date();
+  const rows = (await listStudentActivity(supabase)).map((a) => ({ a, s: studentStatus(a, now) }));
+  const grades = [...new Set(rows.map((r) => r.a.grade_level))].sort((x, y) => Number(x) - Number(y));
+  const grade = typeof params.grade === "string" && grades.includes(params.grade) ? params.grade : null;
+  const inGrade = rows.filter((r) => !grade || r.a.grade_level === grade);
+  const needs = inGrade.filter((r) => r.s.need);
+  const showAll = params.show === "all" || needs.length === 0;
+  const shown = (showAll ? inGrade : needs).sort(
+    (x, y) => Number(Boolean(y.s.need)) - Number(Boolean(x.s.need)) || (y.s.need?.days ?? 0) - (x.s.need?.days ?? 0),
+  );
+  const href = (show: "needs" | "all", g: string | null) =>
+    `/admin/students?show=${show}${g ? `&grade=${g}` : ""}`;
+
+  return (
+    <>
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-bold">Students</h1>
+        <p className="text-slate-600">
+          {inGrade.length} {inGrade.length === 1 ? "student" : "students"}
+          {grade ? ` in Grade ${grade}` : ""}.{" "}
+          {needs.length > 0 ? (
+            <strong className="text-orange-800">{needs.length} could use a nudge.</strong>
+          ) : (
+            "Nobody needs a nudge right now."
+          )}
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Pill href={href("needs", grade)} active={!showAll}>
+          Needs a nudge · {needs.length}
+        </Pill>
+        <Pill href={href("all", grade)} active={showAll}>
+          All students · {inGrade.length}
+        </Pill>
+        {grades.length > 1 && (
+          <nav aria-label="Grades" className="ml-auto flex flex-wrap gap-1 text-sm">
+            <GradeLink href={href(showAll ? "all" : "needs", null)} active={!grade}>
+              All grades
+            </GradeLink>
+            {grades.map((g) => (
+              <GradeLink key={g} href={href(showAll ? "all" : "needs", g)} active={grade === g}>
+                Grade {g}
+              </GradeLink>
+            ))}
+          </nav>
+        )}
+      </div>
+
+      {shown.length === 0 ? (
+        <p className="text-slate-600">No students yet.</p>
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          <table className="w-full min-w-[720px] text-left text-[15px]">
+            <thead className="text-[13px] text-slate-500">
+              <tr>
+                <th className="px-5 py-3 font-semibold">Student</th>
+                <th className="px-3 py-3 font-semibold">Last active</th>
+                <th className="px-3 py-3 font-semibold">This week</th>
+                <th className="px-3 py-3 font-semibold">Why</th>
+                <th className="px-5 py-3">
+                  <span className="sr-only">Action</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map(({ a, s }) => (
+                <tr key={a.student_id} className="border-t border-slate-100 align-top">
+                  <td className="px-5 py-3.5">
+                    <Link href={`/admin/students/${a.student_id}`} className="font-semibold text-slate-900 hover:underline">
+                      {a.display_name}
+                    </Link>
+                    <div className="text-[13px] text-slate-500">Grade {a.grade_level}</div>
+                  </td>
+                  <td className="px-3 py-3.5 text-slate-700">{a.last_seen_at ? formatLastActive(a.last_seen_at, now) : "Never"}</td>
+                  <td className="px-3 py-3.5 text-slate-700">{a.week_seconds > 0 ? formatDuration(a.week_seconds) : "—"}</td>
+                  <td className="px-3 py-3.5">
+                    <span
+                      className={`inline-block rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${
+                        s.need ? "bg-orange-100 text-orange-800" : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {s.need ? s.need.label : s.note}
+                    </span>
+                    <div className="text-[13px] text-slate-500">{s.blocked ?? lastNudgeText(a, now)}</div>
+                  </td>
+                  <td className="px-5 py-3.5 text-right">
+                    {!s.blocked && (
+                      <Link
+                        href={`/admin/students/${a.student_id}?nudge=1`}
+                        className={`inline-flex h-10 items-center rounded-lg px-4 text-sm font-semibold ${
+                          s.need
+                            ? "bg-brand-600 text-white hover:bg-brand-700"
+                            : "border border-slate-300 text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        Nudge
+                      </Link>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <p className="text-sm text-slate-500">
+        A student needs a nudge when they haven&apos;t learned for {NUDGE_AFTER_DAYS} days, haven&apos;t finished a page for{" "}
+        {NUDGE_AFTER_DAYS} days, or never started {NEVER_STARTED_AFTER_DAYS} days after joining. Nudges need parent consent,
+        and each student gets at most one every 3 days. Click a name to see their progress.
+      </p>
+    </>
+  );
+}
+
+function Pill({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={`inline-flex h-10 items-center rounded-full border px-4 text-sm font-semibold ${
+        active ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 bg-white text-slate-700 hover:border-slate-400"
+      }`}
+    >
+      {children}
+    </Link>
+  );
+}
+
+function GradeLink({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={`rounded-md px-2.5 py-1.5 ${active ? "bg-slate-200 font-semibold text-slate-900" : "text-slate-600 hover:bg-slate-100"}`}
+    >
+      {children}
+    </Link>
+  );
+}
