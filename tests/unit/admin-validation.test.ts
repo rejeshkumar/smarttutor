@@ -97,4 +97,15 @@ describe("chapter number from a PDF file name", () => {
     expect(chapterNumberFromFileName("iesc1ps.pdf")).toBeNull();
     expect(chapterNumberFromFileName("iesc100.pdf")).toBeNull();
   });
+
+  it("shifts later NCERT book parts to the chapter the admin names", async () => {
+    const { ncertBookPart, planChapterNumbers } = await import("@/lib/admin/validation");
+    expect(ncertBookPart("iemh201.pdf")).toBe(2);
+    expect(ncertBookPart("iemh108.pdf")).toBe(1);
+    expect(ncertBookPart("iemh2ps.pdf")).toBeNull();
+    expect(ncertBookPart("Chapter 12.pdf")).toBeNull();
+    expect(planChapterNumbers(["iemh201.pdf", "iemh206.pdf", "iemh2ps.pdf"], 9)).toEqual([9, 14, null]);
+    expect(planChapterNumbers(["iemh108.pdf", "iemh201.pdf"], 9)).toEqual([8, 9]);
+    expect(planChapterNumbers(["iemh201.pdf"], null)).toEqual([1]);
+  });
 });

@@ -2,7 +2,14 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { draftChapterFromPdf, ensureChapter, recordChapterPdf } from "@/app/admin/actions";
-import { TEXTBOOK_BUCKET, chapterNumberFromFileName, chapterPdfPath, pdfFileProblem } from "@/lib/admin/validation";
+import {
+  TEXTBOOK_BUCKET,
+  chapterNumberFromFileName,
+  chapterPdfPath,
+  ncertBookPart,
+  pdfFileProblem,
+  planChapterNumbers,
+} from "@/lib/admin/validation";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { primaryButton, secondaryButton } from "./fields";
 import { illustrateChapter, illustrateSummary } from "./illustrate";
@@ -34,6 +41,9 @@ export function BulkChapterTools({
 }) {
   const router = useRouter();
   const [lines, setLines] = useState<Line[]>([]);
+  // Files from Part II (or later) of an NCERT book wait here until the admin confirms which
+  // chapter their file 01 is, because NCERT restarts file numbers in each part.
+  const [laterPart, setLaterPart] = useState<{ files: File[]; start: string } | null>(null);
   const [busy, startWork] = useTransition();
   const toDraft = chapters.filter((c) => c.hasPdf && !c.aiDrafted);
   const toIllustrate = chapters.filter((c) => c.hasPdf && c.pagesWithoutVisual > 0);
@@ -42,9 +52,24 @@ export function BulkChapterTools({
     setLines((prev) => prev.map((l, j) => (j === i ? { ...l, ...patch } : l)));
   }
 
-  function uploadAll(files: File[]) {
+  function pickFiles(files: File[]) {
+    if (!files.some((f) => (ncertBookPart(f.name) ?? 1) >= 2)) {
+      uploadAll(files, null);
+      return;
+    }
+    // Guess: the first chapter without a PDF that comes after any Part I files in this pick.
+    const after = Math.max(0, ...files.map((f) => (ncertBookPart(f.name) === 1 ? chapterNumberFromFileName(f.name) ?? 0 : 0)));
+    const guess = chapters.filter((c) => !c.hasPdf && c.number > after).sort((a, b) => a.number - b.number)[0]?.number;
+    setLaterPart({ files, start: String(guess ?? after + 1) });
+  }
+
+  function uploadAll(files: File[], laterPartStart: number | null) {
+    const numbers = planChapterNumbers(
+      files.map((f) => f.name),
+      laterPartStart,
+    );
     const plan = files
-      .map((file) => ({ file, number: chapterNumberFromFileName(file.name) }))
+      .map((file, i) => ({ file, number: numbers[i] }))
       .sort((a, b) => (a.number ?? 999) - (b.number ?? 999));
     setLines(
       plan.map(({ file, number }) => ({
@@ -121,7 +146,7 @@ export function BulkChapterTools({
       </h2>
       <p className="text-sm text-slate-600">
         Pick all the chapter PDFs at once. Each file goes to the chapter with the number at the end of its name (for
-        NCERT files, <code>iesc107.pdf</code> is chapter 7); missing chapters are added as &quot;Chapter N&quot; for
+        NCERT files, <code>iesc107.pdf</code> is chapter 7; for Part II files you&apos;ll be asked where they start); missing chapters are added as &quot;Chapter N&quot; for
         you to rename.
       </p>
       <label className="flex flex-wrap items-center gap-3 text-sm font-medium">
@@ -135,10 +160,47 @@ export function BulkChapterTools({
           onChange={(e) => {
             const files = Array.from(e.target.files ?? []);
             e.target.value = "";
-            if (files.length) uploadAll(files);
+            if (files.length) pickFiles(files);
           }}
         />
       </label>
+      {laterPart && (
+        <form
+          className="flex flex-col gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const start = Number(laterPart.start);
+            if (!Number.isInteger(start) || start < 1 || start > 99) return;
+            setLaterPart(null);
+            uploadAll(laterPart.files, start);
+          }}
+        >
+          <p>
+            Some of these files are from a later part of the book (for example <code>iemh201.pdf</code> is Part II).
+            NCERT starts their file numbers again at 01, so tell us which chapter file 01 is.
+          </p>
+          <label className="flex flex-wrap items-center gap-2 font-medium">
+            File 01 is chapter
+            <input
+              type="number"
+              min={1}
+              max={99}
+              required
+              value={laterPart.start}
+              onChange={(e) => setLaterPart({ ...laterPart, start: e.target.value })}
+              className="w-20 rounded-md border border-slate-300 px-2 py-1"
+            />
+          </label>
+          <div className="flex flex-wrap gap-3">
+            <button type="submit" className={primaryButton}>
+              Upload {laterPart.files.length} files
+            </button>
+            <button type="button" className={secondaryButton} onClick={() => setLaterPart(null)}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
       {aiLabel ? (
         <div className="flex flex-wrap items-center gap-3">
           <button
