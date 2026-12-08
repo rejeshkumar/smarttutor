@@ -107,6 +107,11 @@ async function Subject({ params }: { params: Promise<{ id: string }> }) {
         </ActionForm>
       </section>
 
+      <p>
+        <Link href={`/admin/subjects/${subject.id}/questions`} className="font-medium text-brand-700 underline">
+          Review quiz questions →
+        </Link>
+      </p>
       <BulkChapterTools
         subjectId={subject.id}
         aiLabel={ai?.label ?? null}

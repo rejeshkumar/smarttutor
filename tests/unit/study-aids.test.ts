@@ -64,3 +64,34 @@ describe("AI quick-check questions", () => {
     expect(text).toContain("- Old?");
   });
 });
+
+describe("AI question check", () => {
+  it("returns only rejected questions with their reasons", async () => {
+    const { checkQuestions, questionCheckInstructions } = await import("@/lib/ai/draft");
+    const qs = [
+      { id: "q1", prompt: "What does the magnifying glass icon mean?", options: ["a", "b"], correctOption: 0, explanation: null, sectionTitle: null },
+      { id: "q2", prompt: "What separates sand and water?", options: ["Filtration", "Magnet"], correctOption: 0, explanation: "x", sectionTitle: "5.2" },
+    ];
+    const generateJson = vi.fn().mockResolvedValue({
+      questions: [
+        { question_number: 1, keep: false, problem: "About the book's design" },
+        { question_number: 2, keep: true, problem: null },
+        { question_number: 5, keep: false, problem: "nope" },
+      ],
+    });
+    const rejected = await checkQuestions({ label: "Test", configured: () => true, generateJson }, chapter, qs, "Lesson text");
+    expect([...rejected]).toEqual([["q1", "About the book's design"]]);
+    expect(questionCheckInstructions(chapter, qs, "Lesson text")).toContain("A. Filtration  <- marked correct");
+  });
+});
+
+describe("AI check notes on rejected questions", () => {
+  it("adds, reads and removes the note", async () => {
+    const { aiCheckNote, withAiCheckNote, withoutAiCheckNote } = await import("@/lib/admin/validation");
+    const noted = withAiCheckNote("Because.", "About the [book]");
+    expect(noted).toBe("[AI check: About the book] Because.");
+    expect(aiCheckNote(noted)).toBe("About the book");
+    expect(withoutAiCheckNote(noted)).toBe("Because.");
+    expect(withoutAiCheckNote(withAiCheckNote(null, "x"))).toBe(null);
+  });
+});

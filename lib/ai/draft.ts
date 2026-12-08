@@ -313,6 +313,7 @@ For each section below, return its section_number from the list and exactly the 
 - correct_option is the 0-based position of the right option (0 to 3). Put it in different positions across questions.
 - explanation: one or two sentences on why the answer is right.
 - Use your own words; don't copy the textbook's exercises.
+- Ask about the science or maths taught, never about the book itself (its title, layout, icons, page design or features), and avoid trivia, names and dates that don't matter for understanding.
 
 ${list}`;
 }
@@ -370,4 +371,92 @@ export async function draftSectionQuestions(
     console.error(`${provider.label} wrote no usable section questions`, JSON.stringify(json).slice(0, 1500), rejected);
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// Question check: a second AI pass that rejects weak draft questions before a person reviews them.
+// ---------------------------------------------------------------------------
+export type QuestionForCheck = {
+  id: string;
+  prompt: string;
+  options: string[];
+  correctOption: number;
+  explanation: string | null;
+  sectionTitle: string | null;
+};
+
+const QUESTION_CHECK_JSON_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["questions"],
+  properties: {
+    questions: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["question_number", "keep", "problem"],
+        properties: {
+          question_number: { type: "integer" },
+          keep: { type: "boolean" },
+          problem: { anyOf: [{ type: "string" }, { type: "null" }], description: "Why it should go, in a few words; null when kept" },
+        },
+      },
+    },
+  },
+} as const;
+
+const QuestionCheckReply = z.object({
+  questions: z.array(z.object({ question_number: z.number().int(), keep: z.boolean(), problem: z.string().nullable() })),
+});
+
+export function questionCheckInstructions(
+  chapter: ChapterContext,
+  questions: QuestionForCheck[],
+  lessonText: string,
+): string {
+  const list = questions
+    .map((q, i) => {
+      const opts = q.options.map((o, j) => `   ${"ABCDEF"[j]}. ${o}${j === q.correctOption ? "  <- marked correct" : ""}`).join("\n");
+      return `Question ${i + 1}${q.sectionTitle ? ` (section: ${q.sectionTitle})` : ""}: ${q.prompt}\n${opts}${q.explanation ? `\n   Explanation: ${q.explanation}` : ""}`;
+    })
+    .join("\n\n");
+  return `You are a strict ${chapter.board} Class ${chapter.grade} ${chapter.subject} teacher checking AI-written quiz questions for SmartTutor before students see them (Chapter ${chapter.chapterNumber}, "${chapter.chapterTitle}").
+
+For each question return its question_number, keep (true or false) and, when you reject it, the problem in a few words. Reject a question when any of these is true:
+- It asks about the textbook itself rather than the subject: its title, cover, layout, icons, symbols, page design, features, characters or front matter.
+- It is trivia that doesn't test understanding (names, dates or numbers that don't matter for the topic).
+- The option marked correct is wrong, or more than one option could be right, or the wording is unclear.
+- It tests something the lesson text below doesn't teach.
+Keep every other question, including easy ones. When in doubt about a fair, clear question, keep it.
+
+Lesson text for this chapter:
+${lessonText.slice(0, 30000)}
+
+Questions:
+
+${list}`;
+}
+
+/** Returns the questions to reject, with the reason, keyed by question id. */
+export async function checkQuestions(
+  provider: AiProvider,
+  chapter: ChapterContext,
+  questions: QuestionForCheck[],
+  lessonText: string,
+): Promise<Map<string, string>> {
+  const json = await provider.generateJson({
+    system: questionCheckInstructions(chapter, questions, lessonText),
+    prompt: "Check each question.",
+    schema: QUESTION_CHECK_JSON_SCHEMA,
+    schemaName: "question_check",
+  });
+  const parsed = QuestionCheckReply.safeParse(json);
+  if (!parsed.success) throw new AiProviderError(`${provider.label}'s check was incomplete. Please try again.`);
+  const rejected = new Map<string, string>();
+  for (const v of parsed.data.questions) {
+    const q = questions[v.question_number - 1];
+    if (q && !v.keep) rejected.set(q.id, v.problem?.trim() || "Flagged by the AI check");
+  }
+  return rejected;
 }

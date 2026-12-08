@@ -110,3 +110,35 @@ export async function textbookPdfUrl(supabase: ServerSupabase, path: string) {
   const { data } = await supabase.storage.from("textbooks").createSignedUrl(path, 60 * 60);
   return data?.signedUrl ?? null;
 }
+
+/** Every quiz question of a subject, for the fast review list, in chapter and section order. */
+export async function getSubjectQuestions(supabase: ServerSupabase, id: string) {
+  const { data, error } = await supabase
+    .from("curriculum_versions")
+    .select(
+      `id, grade, subject, textbook,
+       chapters(id, chapter_number, title,
+         sections(id, section_code, title, sequence),
+         quiz_questions(id, sequence, prompt, options, correct_option, explanation, content_status, source, section_id))`,
+    )
+    .eq("id", id)
+    .order("chapter_number", { referencedTable: "chapters" })
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return {
+    ...data,
+    chapters: data.chapters.map((c) => {
+      const sections = [...c.sections].sort((a, b) => a.sequence - b.sequence);
+      const order = new Map(sections.map((s, i) => [s.id, i]));
+      return {
+        ...c,
+        sections,
+        quiz_questions: [...c.quiz_questions].sort(
+          (a, b) =>
+            (order.get(a.section_id ?? "") ?? 999) - (order.get(b.section_id ?? "") ?? 999) || a.sequence - b.sequence,
+        ),
+      };
+    }),
+  };
+}
