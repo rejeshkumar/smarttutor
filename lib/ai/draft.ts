@@ -255,54 +255,80 @@ export type SectionForQuiz = {
   needed: number;
 };
 
+const QUESTION_ITEM_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["prompt", "options", "correct_option", "explanation", "difficulty"],
+  properties: {
+    prompt: { type: "string" },
+    options: { type: "array", items: { type: "string" } },
+    correct_option: { type: "integer", description: "0-based index into options" },
+    explanation: { anyOf: [{ type: "string" }, { type: "null" }] },
+    difficulty: { anyOf: [{ type: "string", enum: ["easy", "medium", "hard"] }, { type: "null" }] },
+  },
+} as const;
+
+// Questions are grouped under each section's number in the list (like page_number for visuals),
+// because models rewrite free-text section codes ("Section 1.2", "1.2.") too often to match them.
 const SECTION_QUESTIONS_JSON_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["questions"],
+  required: ["sections"],
   properties: {
-    questions: {
+    sections: {
       type: "array",
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["section_code", "prompt", "options", "correct_option", "explanation", "difficulty"],
+        required: ["section_number", "questions"],
         properties: {
-          section_code: { anyOf: [{ type: "string" }, { type: "null" }] },
-          prompt: { type: "string" },
-          options: { type: "array", items: { type: "string" } },
-          correct_option: { type: "integer", description: "0-based index into options" },
-          explanation: { anyOf: [{ type: "string" }, { type: "null" }] },
-          difficulty: { anyOf: [{ type: "string", enum: ["easy", "medium", "hard"] }, { type: "null" }] },
+          section_number: { type: "integer", description: "The section's number from the list (1, 2, 3, ...)" },
+          questions: { type: "array", items: QUESTION_ITEM_SCHEMA },
         },
       },
     },
   },
 } as const;
 
-const SectionQuestionsReply = z.object({ questions: z.array(z.unknown()) });
+const SectionQuestionsReply = z.object({
+  sections: z.array(z.object({ section_number: z.number().int(), questions: z.array(z.unknown()) })),
+});
 
 export function sectionQuestionsInstructions(chapter: ChapterContext, sections: SectionForQuiz[]): string {
   const list = sections
-    .map((s) => {
+    .map((s, i) => {
       const pages = s.pages.map((p) => `### ${p.title}\n${p.teachingText.slice(0, 1500)}`).join("\n\n");
       const existing = s.existingPrompts.length
         ? `\nQuestions it already has (don't repeat these):\n${s.existingPrompts.map((p) => `- ${p}`).join("\n")}`
         : "";
-      return `## Section ${s.code} ${s.title}: write ${s.needed} new question${s.needed === 1 ? "" : "s"}\n${pages}${existing}`;
+      return `## Section ${i + 1} (${s.code} ${s.title}): write ${s.needed} new question${s.needed === 1 ? "" : "s"}\n${pages}${existing}`;
     })
     .join("\n\n");
   return `You are an experienced ${chapter.board} teacher writing a quick check for Class ${chapter.grade} ${chapter.subject} on SmartTutor (Chapter ${chapter.chapterNumber}, "${chapter.chapterTitle}"). Students take it at the end of each section before moving on.
 
-For each section below, write exactly the number of new multiple-choice questions asked for. Rules:
+For each section below, return its section_number from the list and exactly the number of new multiple-choice questions asked for. Rules:
 - Test only what that section's lesson pages teach, so a student who read them can answer.
 - Mix recall with understanding and simple application; mostly easy and medium.
 - Exactly 4 short options, one clearly correct, with believable wrong options. No "all of the above".
-- Put the correct answer in different positions across questions.
+- correct_option is the 0-based position of the right option (0 to 3). Put it in different positions across questions.
 - explanation: one or two sentences on why the answer is right.
-- section_code: the section's code exactly as given.
 - Use your own words; don't copy the textbook's exercises.
 
 ${list}`;
+}
+
+/** Fill in what models sometimes leave out or write differently, before strict validation. */
+function normaliseQuestion(raw: unknown, sectionCode: string) {
+  const q = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const difficulty = typeof q.difficulty === "string" ? q.difficulty.toLowerCase() : null;
+  return {
+    prompt: q.prompt,
+    options: q.options,
+    correct_option: typeof q.correct_option === "string" ? Number(q.correct_option) : q.correct_option,
+    explanation: typeof q.explanation === "string" ? q.explanation : null,
+    difficulty: difficulty === "easy" || difficulty === "medium" || difficulty === "hard" ? difficulty : null,
+    section_code: sectionCode,
+  };
 }
 
 /** Draft new quiz questions per section. Returns only questions for sections that asked for them. */
@@ -318,19 +344,30 @@ export async function draftSectionQuestions(
     schemaName: "section_questions",
   });
   const parsed = SectionQuestionsReply.safeParse(json);
-  if (!parsed.success) throw new AiProviderError(`${provider.label}'s questions were incomplete. Please try again.`);
-  const byCode = new Map(sections.map((s) => [s.code, s]));
-  const added = new Map<string, number>();
+  if (!parsed.success) {
+    console.error(`${provider.label} section questions failed validation`, parsed.error.issues.slice(0, 5));
+    throw new AiProviderError(`${provider.label}'s questions were incomplete. Please try again.`);
+  }
   const out: Array<DraftQuestion & { section_id: string }> = [];
-  for (const raw of parsed.data.questions) {
-    const q = DraftQuestion.safeParse(raw);
-    if (!q.success || !q.data.section_code) continue;
-    const section = byCode.get(q.data.section_code);
+  const added = new Map<string, number>();
+  let rejected: unknown = null;
+  for (const group of parsed.data.sections) {
+    const section = sections[group.section_number - 1];
     if (!section) continue;
-    const n = added.get(section.id) ?? 0;
-    if (n >= section.needed) continue;
-    added.set(section.id, n + 1);
-    out.push({ ...q.data, section_id: section.id });
+    for (const raw of group.questions) {
+      const q = DraftQuestion.safeParse(normaliseQuestion(raw, section.code));
+      if (!q.success) {
+        rejected ??= q.error.issues.slice(0, 3);
+        continue;
+      }
+      const n = added.get(section.id) ?? 0;
+      if (n >= section.needed) continue;
+      added.set(section.id, n + 1);
+      out.push({ ...q.data, section_code: section.code, section_id: section.id });
+    }
+  }
+  if (out.length === 0) {
+    console.error(`${provider.label} wrote no usable section questions`, JSON.stringify(json).slice(0, 1500), rejected);
   }
   return out;
 }
