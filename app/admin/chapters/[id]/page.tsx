@@ -385,9 +385,14 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
       </section>
 
       <section aria-labelledby="quiz-heading" id="quiz" className="flex flex-col gap-3">
-        <h2 className="text-xl font-bold" id="quiz-heading">
-          Quiz questions
-        </h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 className="text-xl font-bold" id="quiz-heading">
+            Quiz questions
+          </h2>
+          <Link href={`/admin/subjects/${subject.id}/questions`} className="text-sm font-medium text-brand-700 underline">
+            {draftQuestions > 0 ? `Review ${draftQuestions} draft questions →` : "Review questions →"}
+          </Link>
+        </div>
         {chapter.quiz_questions.length === 0 ? (
           <p className="text-slate-600">No quiz questions yet. Draft them from the PDF above.</p>
         ) : (

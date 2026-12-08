@@ -169,5 +169,6 @@ Quiz questions
 - correct_option is the 0-based index of the right option. Vary its position.
 - explanation: one or two sentences on why the answer is right.
 - section_code: the section the question tests, using the same code as above.
-- Mix difficulty: mostly easy and medium, a few hard.`;
+- Mix difficulty: mostly easy and medium, a few hard.
+- Ask about the science or maths taught, never about the book itself (its title, cover, layout, icons, page design, features or front matter), and avoid trivia. Each question needs one clearly right answer.`;
 }

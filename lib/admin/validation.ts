@@ -303,3 +303,23 @@ export const ChapterPdfRecord = z
     message: "That upload doesn't belong to this chapter.",
     path: ["path"],
   });
+
+/**
+ * A question the AI check rejects is retired with its reason kept at the start of its
+ * explanation, so the review list can show why. Restoring it takes the note off again.
+ */
+const AI_CHECK_NOTE = /^\[AI check: ([^\]]*)\] ?/;
+
+export function withAiCheckNote(explanation: string | null, problem: string): string {
+  const reason = problem.replace(/[\[\]]/g, "").slice(0, 200);
+  return `[AI check: ${reason}] ${withoutAiCheckNote(explanation) ?? ""}`.trim().slice(0, 2000);
+}
+
+export function withoutAiCheckNote(explanation: string | null): string | null {
+  if (!explanation) return explanation;
+  return explanation.replace(AI_CHECK_NOTE, "") || null;
+}
+
+export function aiCheckNote(explanation: string | null): string | null {
+  return explanation?.match(AI_CHECK_NOTE)?.[1] ?? null;
+}

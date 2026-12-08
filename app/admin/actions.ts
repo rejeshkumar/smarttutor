@@ -5,7 +5,14 @@ import type { PostgrestError } from "@supabase/supabase-js";
 import { z } from "zod";
 import { adminSupabase } from "@/lib/admin/auth";
 import { parseVisual } from "@/lib/lesson/visual";
-import { draftChapter, draftSectionQuestions, draftVisuals, findKeyTerms, pickAnimations } from "@/lib/ai/draft";
+import {
+  checkQuestions,
+  draftChapter,
+  draftSectionQuestions,
+  draftVisuals,
+  findKeyTerms,
+  pickAnimations,
+} from "@/lib/ai/draft";
 import { parseKeyTerms } from "@/lib/lesson/key-terms";
 import { AiProviderError, aiProvider } from "@/lib/ai/provider";
 import {
@@ -18,6 +25,8 @@ import {
   MoveInput,
   QUIZ_POOL_TARGET,
   QuizQuestionUpdate,
+  withAiCheckNote,
+  withoutAiCheckNote,
   SectionInput,
   SectionUpdate,
   SubjectInput,
@@ -482,6 +491,24 @@ export async function updateQuizQuestion(_prev: ActionState, form: FormData): Pr
   return saved();
 }
 
+/** Review list buttons: publish, reject (retire) or restore (back to draft) one question. */
+export async function setQuizQuestionStatus(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const id = z.uuid().safeParse(idFrom(form));
+  const status = z.enum(["published", "retired", "draft"]).safeParse(form.get("status"));
+  if (!id.success || !status.success) return { error: "That question no longer exists." };
+  const update: { content_status: typeof status.data; explanation?: string | null } = { content_status: status.data };
+  if (status.data !== "retired") {
+    const { data: row } = await supabase.from("quiz_questions").select("explanation").eq("id", id.data).maybeSingle();
+    if (row) update.explanation = withoutAiCheckNote(row.explanation);
+  }
+  const { data, error } = await supabase.from("quiz_questions").update(update).eq("id", id.data).select("id");
+  if (error) return friendly(error, "quiz question");
+  if (!touched(data)) return NOT_ALLOWED;
+  return saved();
+}
+
 export async function deleteQuizQuestion(_prev: ActionState, form: FormData): Promise<ActionState> {
   const supabase = await adminSupabase();
   if (!supabase) return NOT_ALLOWED;
@@ -897,6 +924,10 @@ export async function addSectionQuizQuestions(_prev: ActionState, form: FormData
     .sort((a, b) => a.sequence - b.sequence)
     .map((s) => {
       const existing = live.filter((q) => q.section_id === s.id).map((q) => q.prompt);
+      // Rejected questions don't count, but the AI shouldn't write them again either.
+      const rejected = chapter.quiz_questions
+        .filter((q) => q.section_id === s.id && q.content_status === "retired")
+        .map((q) => q.prompt);
       return {
         id: s.id,
         code: s.section_code,
@@ -905,7 +936,7 @@ export async function addSectionQuizQuestions(_prev: ActionState, form: FormData
           .filter((p) => p.content_status !== "retired")
           .sort((a, b) => a.sequence - b.sequence)
           .map((p) => ({ title: p.title, teachingText: p.teaching_text })),
-        existingPrompts: existing,
+        existingPrompts: [...existing, ...rejected],
         needed: Math.max(0, QUIZ_POOL_TARGET - existing.length),
       };
     })
@@ -945,5 +976,78 @@ export async function addSectionQuizQuestions(_prev: ActionState, form: FormData
     ok: true,
     at: Date.now(),
     message: `Wrote ${questions.length} quick-check questions for ${sections.length} sections. They're drafts: check them, then publish.`,
+  };
+}
+
+/**
+ * Second AI pass over a chapter's draft questions: rejects (retires) ones about the book's design,
+ * trivia, wrong or unclear answers, keeping the reason on the question. Nothing is published.
+ */
+export async function checkChapterQuestions(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const chapterId = z.uuid().safeParse(idFrom(form, "chapterId"));
+  if (!chapterId.success) return { error: "That chapter no longer exists." };
+  const provider = aiProvider();
+  if (!provider) return { error: "AI drafting isn't switched on yet. Add GEMINI_API_KEY to the server's environment variables." };
+
+  const { data: chapter, error } = await supabase
+    .from("chapters")
+    .select(
+      "chapter_number, title, curriculum_versions(board, grade, subject, textbook), sections(id, title, sequence, lesson_pages(sequence, title, teaching_text, content_status)), quiz_questions(id, sequence, prompt, options, correct_option, explanation, section_id, content_status)",
+    )
+    .eq("id", chapterId.data)
+    .maybeSingle();
+  if (error) return friendly(error, "quiz question");
+  if (!chapter) return { error: "That chapter no longer exists." };
+  const drafts = chapter.quiz_questions
+    .filter((q) => q.content_status === "draft" || q.content_status === "review")
+    .sort((a, b) => a.sequence - b.sequence);
+  if (drafts.length === 0) return { ok: true, at: Date.now(), message: "No draft questions to check." };
+  const sections = [...chapter.sections].sort((a, b) => a.sequence - b.sequence);
+  const titles = new Map(sections.map((s) => [s.id, s.title]));
+  const lessonText = sections
+    .flatMap((s) =>
+      [...s.lesson_pages]
+        .filter((p) => p.content_status !== "retired")
+        .sort((a, b) => a.sequence - b.sequence)
+        .map((p) => `${s.title} / ${p.title}: ${p.teaching_text.slice(0, 900)}`),
+    )
+    .join("\n\n");
+
+  let rejected;
+  try {
+    rejected = await checkQuestions(
+      provider,
+      chapterContext(chapter),
+      drafts.map((q) => ({
+        id: q.id,
+        prompt: q.prompt,
+        options: Array.isArray(q.options) ? q.options.map(String) : [],
+        correctOption: q.correct_option,
+        explanation: q.explanation,
+        sectionTitle: q.section_id ? titles.get(q.section_id) ?? null : null,
+      })),
+      lessonText,
+    );
+  } catch (e) {
+    if (e instanceof AiProviderError) return { error: e.message };
+    console.error("AI question check failed", e);
+    return { error: "Checking the questions failed. Please try again." };
+  }
+
+  for (const [id, problem] of rejected) {
+    const q = drafts.find((d) => d.id === id)!;
+    const { error: updateError } = await supabase
+      .from("quiz_questions")
+      .update({ content_status: "retired", explanation: withAiCheckNote(q.explanation, problem) })
+      .eq("id", id);
+    if (updateError) return friendly(updateError, "quiz question");
+  }
+  revalidatePath("/", "layout");
+  return {
+    ok: true,
+    at: Date.now(),
+    message: `Checked ${drafts.length} draft questions: rejected ${rejected.size}, ${drafts.length - rejected.size} left for you to review.`,
   };
 }
