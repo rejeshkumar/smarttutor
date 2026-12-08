@@ -244,6 +244,30 @@ export function chapterNumberFromFileName(fileName: string): number | null {
   return n >= 1 && n <= 99 ? n : null;
 }
 
+/**
+ * Book part from an NCERT chapter file name: "iemh201.pdf" is file 01 of part 2. NCERT restarts
+ * file numbers at 01 in each later part of a book (Maths Part II's chapter 9 is iemh201.pdf),
+ * so a part above 1 needs the admin to say which chapter file 01 is. Null for other names.
+ */
+export function ncertBookPart(fileName: string): number | null {
+  const m = fileName.match(/^[a-z]{4}(\d)(\d{2})\.pdf$/i);
+  return m ? Number(m[1]) : null;
+}
+
+/**
+ * Chapter numbers for a bulk upload. Files from a later NCERT book part (see ncertBookPart) are
+ * shifted so that their file 01 becomes `laterPartStart`; every other file keeps the number in
+ * its name.
+ */
+export function planChapterNumbers(fileNames: string[], laterPartStart: number | null): (number | null)[] {
+  return fileNames.map((name) => {
+    const n = chapterNumberFromFileName(name);
+    if (n === null || laterPartStart === null || (ncertBookPart(name) ?? 1) < 2) return n;
+    const shifted = laterPartStart - 1 + n;
+    return shifted <= 99 ? shifted : null;
+  });
+}
+
 /** Storage path for a chapter's PDF: chapters/<chapterId>/<timestamp>-<safe-name>.pdf */
 export function chapterPdfPath(chapterId: string, fileName: string, now = Date.now()): string {
   const base = slugify(fileName.replace(/\.pdf$/i, "")) || "chapter";
