@@ -1,7 +1,7 @@
 -- Parent consent, child logins and the weekly email preference. Run with `npx supabase test db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(20);
 
 insert into auth.users (id, email, raw_user_meta_data, aud, role) values
   ('c1111111-1111-4111-8111-111111111111', 'pa@test.local', '{"display_name":"Parent A"}', 'authenticated', 'authenticated'),
@@ -64,6 +64,19 @@ select is(public.withdraw_family_consent(), array['c3333333-3333-4333-8333-33333
 reset role;
 
 delete from auth.users where id = 'c3333333-3333-4333-8333-333333333333';
+
+-- A parent who is also an admin can give consent; a child's own login cannot
+update public.profiles set role = 'admin' where id = 'c2222222-2222-4222-8222-222222222222';
+select pg_temp.act_as('c2222222-2222-4222-8222-222222222222');
+select lives_ok($$ select public.give_family_consent('v1', 'Parent B', true) $$, 'admin parent gives consent');
+reset role;
+insert into auth.users (id, email, aud, role) values
+  ('c4444444-4444-4444-8444-444444444444', 'kid2@learners.smarttutor.invalid', 'authenticated', 'authenticated');
+update public.profiles set role = 'student' where id = 'c4444444-4444-4444-8444-444444444444';
+select pg_temp.act_as('c4444444-4444-4444-8444-444444444444');
+select throws_ok($$ select public.give_family_consent('v1', 'Kid', true) $$, '42501', null,
+  'a student login cannot give consent');
+reset role;
 select is((select login_username from public.students where id = (select v from ids where k='kid')), null,
   'deleting the login clears the username');
 

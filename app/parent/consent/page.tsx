@@ -23,7 +23,7 @@ async function Consent() {
     supabase.from("profiles").select("display_name, role").eq("id", userId).maybeSingle(),
     supabase.from("families").select("consent_status, consent_version").eq("owner_user_id", userId).maybeSingle(),
   ]);
-  if (!family || profile?.role !== "guardian") redirect("/dashboard");
+  if (!family || profile?.role === "student") redirect("/dashboard");
 
   return (
     <>
