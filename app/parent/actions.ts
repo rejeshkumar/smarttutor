@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { emailConfigured } from "@/lib/email/resend";
 import { sendWeeklySummary, siteUrl } from "@/lib/email/weekly-send";
-import { LearnerPassword, LearnerUsername, learnerEmail } from "@/lib/learners/login";
+import { createLoginErrorMessage, LearnerPassword, LearnerUsername, learnerEmail } from "@/lib/learners/login";
 import { CONSENT_NOTICE_VERSION } from "@/lib/parent/consent";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -78,8 +78,8 @@ export async function createChildLogin(_prev: FormState, form: FormData): Promis
     app_metadata: { learner: true },
   });
   if (error || !created.user) {
-    if (error && /already|exists|registered/i.test(error.message)) return { error: "That username is taken. Try another." };
-    return { error: "Could not create the login. Try again." };
+    console.error("createChildLogin: createUser failed", { code: error?.code, status: error?.status, message: error?.message });
+    return { error: createLoginErrorMessage(error) };
   }
   const { error: linkError } = await admin.rpc("link_learner_login", {
     p_student_id: parsed.data.studentId,
@@ -88,8 +88,9 @@ export async function createChildLogin(_prev: FormState, form: FormData): Promis
     p_created_by: userId,
   });
   if (linkError) {
+    console.error("createChildLogin: link_learner_login failed", { code: linkError.code, message: linkError.message });
     await admin.auth.admin.deleteUser(created.user.id);
-    return { error: "Could not create the login. Try again." };
+    return { error: `The login was made but couldn't be linked to your child (${linkError.message}). Nothing was saved. Try again.` };
   }
   revalidatePath("/parent", "layout");
   return { ok: `Login created. ${parsed.data.username} can now sign in with this username and password.` };
