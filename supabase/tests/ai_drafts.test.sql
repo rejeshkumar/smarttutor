@@ -66,7 +66,8 @@ select throws_ok($$ update public.quiz_questions set correct_option = 5 where pr
 select lives_ok($$ select public.import_chapter_draft('00000000-0000-4000-8000-000000000007',
   '{"sections": [], "questions": [{"section_code": null, "prompt": "Q3?", "options": ["x","y"], "correct_option": 1, "explanation": null, "difficulty": null}]}') $$,
   'a second import appends');
-select is((select sequence from public.quiz_questions where prompt = 'Q3?'), 3, 'questions keep numbering on re-import');
+select is((select sequence from public.quiz_questions where prompt = 'Q3?'),
+  (select sequence + 1 from public.quiz_questions where prompt = 'Q2?'), 'questions keep numbering on re-import');
 reset role;
 
 select pg_temp.act_as('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');

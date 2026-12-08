@@ -20,8 +20,12 @@ import { getChapterForAdmin, textbookPdfUrl } from "@/lib/admin/repository";
 import { aiProvider } from "@/lib/ai/provider";
 import { ANIMATION_KEYS, parseVisual } from "@/lib/lesson/visual";
 import { adminPageSupabase, NoAdminAccess } from "@/lib/admin/page";
+import { parseKeyTerms } from "@/lib/lesson/key-terms";
+import { QUIZ_POOL_TARGET } from "@/lib/admin/validation";
 import {
   addChapterAnimations,
+  addChapterKeyTerms,
+  addSectionQuizQuestions,
   createSection,
   deleteChapter,
   deleteSection,
@@ -67,6 +71,19 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
     0,
   );
   const sectionCodes = new Map(chapter.sections.map((s) => [s.id, s.section_code]));
+  const withKeyTerms = chapter.sections.reduce(
+    (n, s) => n + s.lesson_pages.filter((p) => parseKeyTerms(p.key_terms).length > 0).length,
+    0,
+  );
+  const liveQuestions = chapter.quiz_questions.filter((q) => q.content_status !== "retired");
+  const questionsPerSection = chapter.sections.map((s) => ({
+    section: s,
+    all: liveQuestions.filter((q) => q.section_id === s.id).length,
+    published: liveQuestions.filter((q) => q.section_id === s.id && q.content_status === "published").length,
+  }));
+  const sectionsShort = questionsPerSection.filter((x) => x.section.lesson_pages.length > 0 && x.all < QUIZ_POOL_TARGET).length;
+  const sectionsWithQuiz = questionsPerSection.filter((x) => x.published > 0).length;
+  const draftQuestions = chapter.quiz_questions.filter((q) => q.content_status === "draft" || q.content_status === "review").length;
 
   return (
     <>
@@ -182,6 +199,38 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
             </span>
           </ActionForm>
         )}
+        {ai && pageCount > 0 && withKeyTerms < pageCount && (
+          <ActionForm
+            action={addChapterKeyTerms}
+            pendingMessage="Picking key words for each lesson page. This usually takes under a minute."
+            className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3"
+          >
+            <input type="hidden" name="chapterId" value={chapter.id} />
+            <button type="submit" className={secondaryButton}>
+              Find key words with AI
+            </button>
+            <span className="text-xs text-slate-500">
+              {withKeyTerms} of {pageCount} lesson pages have key words. The AI picks 3 to 5 per page with a short meaning;
+              learners see them highlighted straight away, and you can edit them on each page.
+            </span>
+          </ActionForm>
+        )}
+        {ai && pageCount > 0 && sectionsShort > 0 && (
+          <ActionForm
+            action={addSectionQuizQuestions}
+            pendingMessage="Writing quick-check questions for each section. This usually takes under a minute."
+            className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3"
+          >
+            <input type="hidden" name="chapterId" value={chapter.id} />
+            <button type="submit" className={secondaryButton}>
+              Write quick-check questions with AI
+            </button>
+            <span className="text-xs text-slate-500">
+              {sectionsShort} sections have fewer than {QUIZ_POOL_TARGET} questions. The AI writes the rest from the
+              lesson pages, as drafts for you to check and publish.
+            </span>
+          </ActionForm>
+        )}
       </section>
 
       <section aria-labelledby="sections" className="flex flex-col gap-4">
@@ -197,19 +246,19 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
             {subject.status !== "published" && " Learners see them once the subject is published too."}
           </p>
         )}
-        {unpublishedCount > 0 && (
+        {(unpublishedCount > 0 || draftQuestions > 0) && (
           <ActionForm
             action={publishChapterPages}
             pendingMessage="Publishing…"
-            confirmMessage={`Publish all ${unpublishedCount} draft lesson pages in this chapter? Only do this after reviewing them. Learners see them once the subject is published too.`}
+            confirmMessage={`Publish all ${unpublishedCount} draft lesson pages and ${draftQuestions} draft quiz questions in this chapter? Only do this after reviewing them. Learners see them once the subject is published too.`}
             className="flex flex-wrap items-center gap-3 rounded-xl border border-green-200 bg-green-50 p-4"
           >
             <input type="hidden" name="chapterId" value={chapter.id} />
             <button type="submit" className={primaryButton}>
-              Publish all pages in this chapter
+              Publish all pages and questions
             </button>
             <span className="text-sm text-slate-600">
-              {unpublishedCount} of {pageCount} lesson pages are still drafts.
+              {unpublishedCount} of {pageCount} lesson pages and {draftQuestions} quiz questions are still drafts.
               {subject.status !== "published" && " Learners see them once the subject is published too."}
             </span>
           </ActionForm>
@@ -359,7 +408,9 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
           </ol>
         )}
         <p className="text-sm text-slate-500">
-          Learners don&apos;t see quizzes yet; the learner quiz comes in the next sprint and will use published questions only.
+          Each section with published questions ends with a quick check of 3 of them, picked at random. Learners need 2
+          right to open the next section. {sectionsWithQuiz} of {chapter.sections.length} sections have a quick check
+          now.
         </p>
       </section>
 

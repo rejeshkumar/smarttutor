@@ -1,7 +1,13 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { draftChapterFromPdf, ensureChapter, recordChapterPdf } from "@/app/admin/actions";
+import {
+  addChapterKeyTerms,
+  addSectionQuizQuestions,
+  draftChapterFromPdf,
+  ensureChapter,
+  recordChapterPdf,
+} from "@/app/admin/actions";
 import {
   TEXTBOOK_BUCKET,
   chapterNumberFromFileName,
@@ -9,6 +15,7 @@ import {
   ncertBookPart,
   pdfFileProblem,
   planChapterNumbers,
+  QUIZ_POOL_TARGET,
 } from "@/lib/admin/validation";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { primaryButton, secondaryButton } from "./fields";
@@ -21,6 +28,7 @@ type Chapter = {
   hasPdf: boolean;
   aiDrafted: boolean;
   pagesWithoutVisual: number;
+  hasSections: boolean;
 };
 type Line = { label: string; state: "waiting" | "working" | "done" | "error"; note?: string };
 
@@ -47,6 +55,7 @@ export function BulkChapterTools({
   const [busy, startWork] = useTransition();
   const toDraft = chapters.filter((c) => c.hasPdf && !c.aiDrafted);
   const toIllustrate = chapters.filter((c) => c.hasPdf && c.pagesWithoutVisual > 0);
+  const withLessons = chapters.filter((c) => c.hasSections);
 
   function update(i: number, patch: Partial<Line>) {
     setLines((prev) => prev.map((l, j) => (j === i ? { ...l, ...patch } : l)));
@@ -134,6 +143,23 @@ export function BulkChapterTools({
           update(i, { note: `Drawing diagrams, ${saved} of ${saved + remaining} pages done` }),
         );
         update(i, { state: result.error ? "error" : "done", note: illustrateSummary(result) });
+      }
+      router.refresh();
+    });
+  }
+
+  function studyAidsAll() {
+    setLines(withLessons.map((c) => ({ label: `Chapter ${c.number} · ${c.title}`, state: "waiting" as const })));
+    startWork(async () => {
+      for (const [i, c] of withLessons.entries()) {
+        const form = new FormData();
+        form.set("chapterId", c.id);
+        update(i, { state: "working", note: "Finding key words" });
+        const words = await addChapterKeyTerms({}, form);
+        update(i, { note: "Writing quick-check questions" });
+        const quiz = await addSectionQuizQuestions({}, form);
+        const notes = [words.error ?? words.message, quiz.error ?? quiz.message].filter(Boolean).join(" ");
+        update(i, { state: words.error || quiz.error ? "error" : "done", note: notes });
       }
       router.refresh();
     });
@@ -239,6 +265,30 @@ export function BulkChapterTools({
           <span className="text-xs text-slate-500">
             {toIllustrate.length} chapters have lesson pages without a picture. Only pictures are added; text and publish
             status stay as they are.
+          </span>
+        </div>
+      ) : null}
+      {aiLabel && withLessons.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            disabled={busy}
+            className={secondaryButton}
+            onClick={() => {
+              if (
+                window.confirm(
+                  `Add key words and quick-check questions to ${withLessons.length} chapters with ${aiLabel}? Keep this page open until it finishes.`,
+                )
+              ) {
+                studyAidsAll();
+              }
+            }}
+          >
+            Add key words and quick checks to all chapters
+          </button>
+          <span className="text-xs text-slate-500">
+            Fills in pages without key words and sections with fewer than {QUIZ_POOL_TARGET} questions. Key words show to learners
+            straight away; new questions stay drafts until you publish each chapter.
           </span>
         </div>
       ) : null}

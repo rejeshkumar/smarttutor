@@ -104,3 +104,30 @@ insert into public.lesson_pages (section_id, sequence, title, teaching_text, pra
  'A longer effort arm gives a bigger mechanical advantage.',
  'MA (ideal lever) = effort arm / load arm', 'published')
 on conflict do nothing;
+
+-- Key words and quick-check questions (placeholder) so the lesson's quick checks work locally.
+update public.lesson_pages set key_terms = '[{"term":"work","meaning":"Done when a force makes something move."},{"term":"force","meaning":"A push or a pull."},{"term":"displacement","meaning":"How far something moves, in a set direction."}]'::jsonb
+where section_id = '00000000-0000-4000-8000-000000000071' and sequence = 1;
+update public.lesson_pages set key_terms = '[{"term":"joules","meaning":"The unit of work and energy (J)."},{"term":"newton","meaning":"The unit of force (N)."}]'::jsonb
+where section_id = '00000000-0000-4000-8000-000000000071' and sequence = 3;
+update public.lesson_pages set key_terms = '[{"term":"Kinetic energy","meaning":"Energy an object has because it is moving."}]'::jsonb
+where section_id = '00000000-0000-4000-8000-000000000074' and sequence = 1;
+
+insert into public.quiz_questions (chapter_id, section_id, sequence, prompt, options, correct_option, explanation, content_status) values
+('00000000-0000-4000-8000-000000000007', '00000000-0000-4000-8000-000000000071', 1,
+ 'Riya pushes hard against a wall that does not move. How much work does she do on the wall?',
+ '["A lot, because she is tired","Some, because she applied a force","None, because the wall did not move","It depends on how long she pushed"]', 2,
+ 'Work needs movement caused by the force. The wall did not move, so no work is done on it.', 'published'),
+('00000000-0000-4000-8000-000000000007', '00000000-0000-4000-8000-000000000071', 2,
+ 'A force of 20 N pushes a box 3 m along the floor. How much work is done?',
+ '["6.7 J","23 J","60 J","17 J"]', 2, 'W = F × s = 20 N × 3 m = 60 J.', 'published'),
+('00000000-0000-4000-8000-000000000007', '00000000-0000-4000-8000-000000000071', 3,
+ 'Friction slows a rolling ball. The work done by friction is…',
+ '["Positive","Negative","Zero","Infinite"]', 1, 'Friction acts against the motion, so its work is negative.', 'published'),
+('00000000-0000-4000-8000-000000000007', '00000000-0000-4000-8000-000000000071', 4,
+ 'What is the unit of work?',
+ '["Watt","Newton","Joule","Metre"]', 2, 'Work is measured in joules: 1 J = 1 N × 1 m.', 'published'),
+('00000000-0000-4000-8000-000000000007', '00000000-0000-4000-8000-000000000072', 5,
+ 'A bowler does 50 J of work on a ball. By how much does the ball''s energy change?',
+ '["0 J","25 J","50 J","100 J"]', 2, 'The work-energy theorem: work done equals the change in energy.', 'published')
+on conflict do nothing;

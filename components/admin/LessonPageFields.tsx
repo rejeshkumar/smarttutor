@@ -1,3 +1,4 @@
+import { keyTermsToText, parseKeyTerms } from "@/lib/lesson/key-terms";
 import { ANIMATIONS, ANIMATION_KEYS, parseVisual } from "@/lib/lesson/visual";
 import { Field, StatusSelect, inputClass } from "./fields";
 
@@ -11,6 +12,7 @@ export type LessonPageValues = {
   printed_page_ref: string | null;
   content_status: string;
   visual?: unknown;
+  key_terms?: unknown;
 };
 
 const area = `${inputClass} min-h-24`;
@@ -34,6 +36,16 @@ export function LessonPageFields({ page }: { page?: LessonPageValues }) {
       </Field>
       <Field label="Key point (optional)" className="basis-full">
         <input name="keyPoint" maxLength={1000} defaultValue={page?.key_point ?? ""} className={inputClass} />
+      </Field>
+      <Field label="Key words to remember (optional, one per line as word: meaning)" className="basis-full">
+        <textarea
+          name="keyTerms"
+          maxLength={3000}
+          rows={4}
+          defaultValue={keyTermsToText(parseKeyTerms(page?.key_terms))}
+          className={area}
+          placeholder={"boiling point: The temperature at which a liquid turns into vapour.\ncondenser: The cooled tube where vapour turns back into liquid."}
+        />
       </Field>
       <Field label="Formula (optional)" className="min-w-56 flex-1">
         <input name="formula" maxLength={400} defaultValue={page?.formula ?? ""} className={inputClass} />

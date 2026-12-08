@@ -177,14 +177,14 @@ isOneToOne: false
                   ]
                 },"lesson_pages": {
                   Row: {
-                    "activity": string | null,"content_status": Database["public"]['Enums']["content_status"],"created_at": string,"formula": string | null,"id": string,"key_point": string | null,"practical_example": string | null,"printed_page_ref": string | null,"reviewed_by": string | null,"section_id": string,"sequence": number,"source": string,"teaching_text": string,"title": string,"updated_at": string,"visual": Json | null
+                    "activity": string | null,"content_status": Database["public"]['Enums']["content_status"],"created_at": string,"formula": string | null,"id": string,"key_point": string | null,"key_terms": NonNullable<Json>,"practical_example": string | null,"printed_page_ref": string | null,"reviewed_by": string | null,"section_id": string,"sequence": number,"source": string,"teaching_text": string,"title": string,"updated_at": string,"visual": Json | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "activity"?: string | null,"content_status"?: Database["public"]['Enums']["content_status"],"created_at"?: string,"formula"?: string | null,"id"?: string,"key_point"?: string | null,"practical_example"?: string | null,"printed_page_ref"?: string | null,"reviewed_by"?: string | null,"section_id": string,"sequence": number,"source"?: string,"teaching_text": string,"title": string,"updated_at"?: string,"visual"?: Json | null
+                    "activity"?: string | null,"content_status"?: Database["public"]['Enums']["content_status"],"created_at"?: string,"formula"?: string | null,"id"?: string,"key_point"?: string | null,"key_terms"?: NonNullable<Json>,"practical_example"?: string | null,"printed_page_ref"?: string | null,"reviewed_by"?: string | null,"section_id": string,"sequence": number,"source"?: string,"teaching_text": string,"title": string,"updated_at"?: string,"visual"?: Json | null
                   }
                   Update: {
-                    "activity"?: string | null,"content_status"?: Database["public"]['Enums']["content_status"],"created_at"?: string,"formula"?: string | null,"id"?: string,"key_point"?: string | null,"practical_example"?: string | null,"printed_page_ref"?: string | null,"reviewed_by"?: string | null,"section_id"?: string,"sequence"?: number,"source"?: string,"teaching_text"?: string,"title"?: string,"updated_at"?: string,"visual"?: Json | null
+                    "activity"?: string | null,"content_status"?: Database["public"]['Enums']["content_status"],"created_at"?: string,"formula"?: string | null,"id"?: string,"key_point"?: string | null,"key_terms"?: NonNullable<Json>,"practical_example"?: string | null,"printed_page_ref"?: string | null,"reviewed_by"?: string | null,"section_id"?: string,"sequence"?: number,"source"?: string,"teaching_text"?: string,"title"?: string,"updated_at"?: string,"visual"?: Json | null
                   }
                   Relationships: [
                     {
@@ -252,6 +252,38 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"quiz_attempts": {
+                  Row: {
+                    "answers": NonNullable<Json>,"chapter_id": string,"completed_at": string | null,"created_at": string,"id": string,"passed": boolean | null,"question_ids": (string)[],"score": number | null,"section_id": string,"student_id": string,"total": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answers"?: NonNullable<Json>,"chapter_id": string,"completed_at"?: string | null,"created_at"?: string,"id"?: string,"passed"?: boolean | null,"question_ids": (string)[],"score"?: number | null,"section_id": string,"student_id": string,"total": number
+                  }
+                  Update: {
+                    "answers"?: NonNullable<Json>,"chapter_id"?: string,"completed_at"?: string | null,"created_at"?: string,"id"?: string,"passed"?: boolean | null,"question_ids"?: (string)[],"score"?: number | null,"section_id"?: string,"student_id"?: string,"total"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quiz_attempts_chapter_id_fkey"
+      columns: ["chapter_id"]
+isOneToOne: false
+      referencedRelation: "chapters"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quiz_attempts_section_id_fkey"
+      columns: ["section_id"]
+isOneToOne: false
+      referencedRelation: "sections"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quiz_attempts_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"quiz_questions": {
                   Row: {
@@ -423,6 +455,9 @@ isOneToOne: false
               "chapter_number": number,"chapter_title": string,"consent_status": string,"display_name": string,"first_seen_at": string,"grade_level": string,"has_own_login": boolean,"joined_at": string,"last_completed_at": string,"last_nudge_at": string,"last_seen_at": string,"nudge_email": boolean,"student_id": string,"week_seconds": number
             }[]
                            },
+"answer_section_quiz":
+{ Args: { "p_attempt_id": string,"p_option": number,"p_question_id": string }; Returns: Json
+                           },
 "can_create_learner_login":
 { Args: { "p_student_id": string }; Returns: boolean
                            },
@@ -431,6 +466,11 @@ isOneToOne: false
                            },
 "can_write_progress":
 { Args: { "p_student_id": string }; Returns: boolean
+                           },
+"chapter_quiz_status":
+{ Args: { "p_chapter_id": string,"p_student_id": string }; Returns: {
+              "attempts": number,"best_score": number,"passed": boolean,"question_count": number,"section_id": string
+            }[]
                            },
 "create_student":
 { Args: { "p_display_name": string,"p_grade_level": string }; Returns: string
@@ -468,8 +508,37 @@ isOneToOne: false
 "link_learner_login":
 { Args: { "p_auth_user_id": string,"p_created_by": string,"p_student_id": string,"p_username": string }; Returns: undefined
                            },
+"quiz_pass_mark":
+{ Args: { "p_total": number }; Returns: number
+                           },
 "record_student_nudge":
 { Args: { "p_email_parent": boolean,"p_in_app": boolean,"p_message": string,"p_reason": string,"p_student_id": string }; Returns: string
+                           },
+"section_quiz_pool":
+{ Args: { "p_section_id": string }; Returns: {
+              "chapter_id": string,
+"content_status": Database["public"]['Enums']["content_status"],
+"correct_option": number,
+"created_at": string,
+"difficulty": string | null,
+"explanation": string | null,
+"id": string,
+"options": NonNullable<Json>,
+"prompt": string,
+"question_type": string,
+"section_id": string | null,
+"sequence": number,
+"source": string,
+"updated_at": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "quiz_questions"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"start_section_quiz":
+{ Args: { "p_section_id": string,"p_student_id": string }; Returns: Json
                            },
 "withdraw_family_consent":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
