@@ -325,6 +325,12 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
             onPassed={() => quizPassed(quizSection.id)}
             onNext={() => afterQuiz(quizSection.id)}
             onReadAgain={() => readSectionAgain(quizSection.id)}
+            pages={quizSection.pages.map((p) => ({
+              id: p.id,
+              title: p.title,
+              text: [p.teachingText, p.keyPoint, p.formula, p.practicalExample].filter(Boolean).join(" "),
+            }))}
+            onOpenPage={(id) => goTo(pages.findIndex((p) => p.id === id))}
           />
         )}
         {view.kind === "keywords" && <KeyWordsList chapterNumber={chapter.chapterNumber} terms={keyWords} />}

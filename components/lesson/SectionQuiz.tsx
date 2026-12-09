@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { pickTeachingPage, type TeachingPage } from "@/lib/lesson/teaching-page";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 
 type Question = { id: string; prompt: string; options: string[] };
@@ -15,6 +16,9 @@ type Props = {
   onPassed: () => void;
   onNext: () => void;
   onReadAgain: () => void;
+  /** The section's pages, so the result can point each miss at the page that teaches it. */
+  pages: TeachingPage[];
+  onOpenPage: (pageId: string) => void;
 };
 
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
@@ -24,7 +28,7 @@ const LETTERS = ["A", "B", "C", "D", "E", "F"];
  * answer and a short reason after each. 2 of 3 right opens the next section; the learner can
  * try again as often as they like (each try picks again from the section's questions).
  */
-export function SectionQuiz({ studentId, section, nextLabel, onPassed, onNext, onReadAgain }: Props) {
+export function SectionQuiz({ studentId, section, nextLabel, onPassed, onNext, onReadAgain, pages, onOpenPage }: Props) {
   const [attempt, setAttempt] = useState<{ id: string; passMark: number; questions: Question[] } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
@@ -173,32 +177,66 @@ export function SectionQuiz({ studentId, section, nextLabel, onPassed, onNext, o
   }
 
   if (showResult() && result) {
-    const missed = attempt.questions
-      .map((q, i) => ({ q, f: feedback[i] }))
-      .filter(({ f }) => f && !f.correct);
+    const marks = attempt.questions.map((q, i) => ({ q, f: feedback[i] }));
+    const missed = marks
+      .filter(({ f }) => f && !f.correct)
+      .map(({ q, f }) => {
+        const pageId = pickTeachingPage(`${q.prompt} ${q.options[f!.correctOption]} ${f!.explanation ?? ""}`, pages);
+        return { q, f: f!, page: pages.find((p) => p.id === pageId) ?? null };
+      });
+    // Pages to reread, in reading order, each once.
+    const reread = pages.filter((p) => missed.some((m) => m.page?.id === p.id));
+    const secondary = "flex h-12 flex-1 sm:flex-none items-center justify-center rounded-2xl bg-white px-5 font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50";
+    const primary = "flex h-12 flex-1 sm:flex-none items-center justify-center rounded-2xl bg-brand-600 px-6 font-semibold text-white hover:bg-brand-700";
     return (
       <div className="flex flex-col gap-4">
         {header}
-        <section className="mx-auto flex w-full max-w-2xl flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <span className="self-start rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
-            Quick check done
-          </span>
-          <h1 ref={headingRef} tabIndex={-1} className="text-center text-5xl font-extrabold outline-none">
-            {result.score} / {result.total}
-          </h1>
-          <p className="text-center text-slate-600">
-            {result.passed
-              ? missed.length === 0
-                ? "All right. Well done!"
-                : `Nice work! ${missed.length === 1 ? "One" : missed.length} to look at again:`
-              : `You need ${attempt.passMark} right to go on. Read the section again or try again with new questions.`}
-          </p>
+        <section className="mx-auto flex w-full max-w-2xl flex-col gap-4 pb-28">
+          <div className="flex flex-col items-center gap-2 pt-2 text-center">
+            <div className="flex gap-2" aria-hidden>
+              {marks.map(({ q, f }) => (
+                <span
+                  key={q.id}
+                  className={`grid h-10 w-10 place-items-center rounded-full text-lg font-bold ring-2 ${
+                    f?.correct ? "bg-emerald-50 text-emerald-700 ring-emerald-300" : "bg-orange-50 text-orange-700 ring-orange-300"
+                  }`}
+                >
+                  {f?.correct ? "✓" : "✗"}
+                </span>
+              ))}
+            </div>
+            <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold outline-none">
+              {result.passed ? (missed.length === 0 ? "All right. Well done!" : "Nice work!") : "Not yet. Let's look again."}
+            </h1>
+            <p className="text-slate-600">
+              {result.score} of {result.total} right.{" "}
+              {result.passed
+                ? missed.length === 0
+                  ? "The next section is open."
+                  : "The next section is open. One more look at this:"
+                : `Get ${attempt.passMark} right to open the next section.${
+                    reread.length > 0 ? ` ${reread.length === 1 ? "One short page covers" : `${reread.length} short pages cover`} what you missed.` : ""
+                  }`}
+            </p>
+          </div>
           {missed.length > 0 && (
-            <ul className="flex flex-col divide-y divide-slate-100 border-t border-slate-100 text-sm">
-              {missed.map(({ q, f }) => (
-                <li key={q.id} className="py-2">
-                  <span className="text-slate-700">{q.prompt}</span>{" "}
-                  <span className="font-semibold text-emerald-700">Answer: {q.options[f!.correctOption]}</span>
+            <ul className="flex flex-col gap-3">
+              {missed.map(({ q, f, page }) => (
+                <li key={q.id} className="rounded-2xl border border-slate-200 bg-white p-4">
+                  <p className="font-medium leading-snug">{q.prompt}</p>
+                  <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                    <span className="text-orange-700">You said {q.options[f.chosen]}</span>
+                    <span className="font-semibold text-emerald-700">Answer: {q.options[f.correctOption]}</span>
+                  </p>
+                  {page && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenPage(page.id)}
+                      className="mt-2 text-left text-sm font-semibold text-brand-700 hover:underline"
+                    >
+                      Reread: {page.title} ›
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -207,24 +245,26 @@ export function SectionQuiz({ studentId, section, nextLabel, onPassed, onNext, o
         {bar(
           result.passed ? (
             <>
-              <button type="button" onClick={retry} className="rounded-lg border border-slate-300 bg-white px-4 py-2 font-medium">
+              <button type="button" onClick={retry} className={secondary}>
                 Try again
               </button>
-              <button type="button" onClick={onNext} className="rounded-lg bg-brand-600 px-5 py-2 font-semibold text-white hover:bg-brand-700">
+              <button type="button" onClick={onNext} className={primary}>
                 {nextLabel} →
               </button>
             </>
           ) : (
             <>
-              <button type="button" onClick={onReadAgain} className="rounded-lg border border-slate-300 bg-white px-4 py-2 font-medium">
-                Read the section again
+              <button type="button" onClick={retry} className={secondary}>
+                Try new questions
               </button>
               <button
                 type="button"
-                onClick={retry}
-                className="rounded-lg bg-brand-600 px-5 py-2 font-semibold text-white hover:bg-brand-700"
+                onClick={() => (reread.length > 0 ? onOpenPage(reread[0].id) : onReadAgain())}
+                className={primary}
               >
-                Try again
+                {reread.length === 0
+                  ? "Read the section again"
+                  : `Reread ${reread.length === 1 ? "1 page" : `${reread.length} pages`}`}
               </button>
             </>
           ),
