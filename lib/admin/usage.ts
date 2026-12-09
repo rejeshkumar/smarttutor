@@ -39,7 +39,8 @@ export type UsageTotals = {
 export type Usage = {
   days: number;
   today: string;
-  login_log: boolean;
+  /** First day sign-ins were counted (India time), or null before anyone signed in. */
+  logins_since: string | null;
   totals: UsageTotals;
   daily: UsageDay[];
 };

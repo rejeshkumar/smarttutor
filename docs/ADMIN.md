@@ -158,5 +158,6 @@ Admin > Usage (`/admin/usage`) shows how the app is used, for the `admin` role o
   active learners, learning time, pages finished and quick checks passed, plus a table of the numbers.
 
 The numbers come from `admin_usage()` (migration 0012), which refuses anyone who is not an admin and
-returns counts only. Logins come from Supabase Auth's audit log (`auth.audit_log_entries`); if a project
-stops writing that log, the page says so and keeps the "signed in" counts.
+returns counts only. Live Supabase doesn't keep the Auth audit log in the database, so migration 0013
+counts sign-ins itself: a trigger on `auth.sessions` copies each new sign-in (user and time) into
+`public.sign_in_events`. Counting starts from the oldest session open when 0013 was applied.
