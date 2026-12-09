@@ -135,6 +135,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"exam_attempts": {
+                  Row: {
+                    "answers": NonNullable<Json>,"chapter_id": string,"duration_minutes": number,"id": string,"marked_at": string | null,"marking": Json | null,"mcq_ids": (string)[],"mcq_score": number | null,"score": number | null,"started_at": string,"student_id": string,"submitted_at": string | null,"total_marks": number,"written_ids": (string)[],"written_score": number | null,"exam_paper": Json | null
+                  }
+                  ComputedFields: "exam_paper"
+                  Insert: {
+                    "answers"?: NonNullable<Json>,"chapter_id": string,"duration_minutes": number,"id"?: string,"marked_at"?: string | null,"marking"?: Json | null,"mcq_ids"?: (string)[],"mcq_score"?: number | null,"score"?: number | null,"started_at"?: string,"student_id": string,"submitted_at"?: string | null,"total_marks": number,"written_ids"?: (string)[],"written_score"?: number | null
+                  }
+                  Update: {
+                    "answers"?: NonNullable<Json>,"chapter_id"?: string,"duration_minutes"?: number,"id"?: string,"marked_at"?: string | null,"marking"?: Json | null,"mcq_ids"?: (string)[],"mcq_score"?: number | null,"score"?: number | null,"started_at"?: string,"student_id"?: string,"submitted_at"?: string | null,"total_marks"?: number,"written_ids"?: (string)[],"written_score"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "exam_attempts_chapter_id_fkey"
+      columns: ["chapter_id"]
+isOneToOne: false
+      referencedRelation: "chapters"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "exam_attempts_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"exam_questions": {
+                  Row: {
+                    "chapter_id": string,"content_status": Database["public"]['Enums']["content_status"],"created_at": string,"id": string,"marking_points": NonNullable<Json>,"marks": number,"model_answer": string,"prompt": string,"review_note": string | null,"section_id": string | null,"source": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "chapter_id": string,"content_status"?: Database["public"]['Enums']["content_status"],"created_at"?: string,"id"?: string,"marking_points": NonNullable<Json>,"marks": number,"model_answer": string,"prompt": string,"review_note"?: string | null,"section_id"?: string | null,"source"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "chapter_id"?: string,"content_status"?: Database["public"]['Enums']["content_status"],"created_at"?: string,"id"?: string,"marking_points"?: NonNullable<Json>,"marks"?: number,"model_answer"?: string,"prompt"?: string,"review_note"?: string | null,"section_id"?: string | null,"source"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "exam_questions_chapter_id_fkey"
+      columns: ["chapter_id"]
+isOneToOne: false
+      referencedRelation: "chapters"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "exam_questions_section_id_fkey"
+      columns: ["section_id"]
+isOneToOne: false
+      referencedRelation: "sections"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"families": {
                   Row: {
                     "consent_at": string | null,"consent_status": string,"consent_version": string | null,"created_at": string,"id": string,"nudge_email": boolean,"owner_user_id": string,"updated_at": string,"weekly_email": boolean
@@ -331,6 +383,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"sign_in_events": {
+                  Row: {
+                    "created_at": string,"id": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: never,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: never,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"student_guardians": {
                   Row: {
                     "created_at": string,"guardian_profile_id": string,"permissions": NonNullable<Json>,"relationship": string,"student_id": string
@@ -470,6 +536,53 @@ isOneToOne: false
 "can_write_progress":
 { Args: { "p_student_id": string }; Returns: boolean
                            },
+"chapter_exam_info":
+{ Args: { "p_chapter_id": string }; Returns: Json
+                           },
+"chapter_exam_mcq_pool":
+{ Args: { "p_chapter_id": string }; Returns: {
+              "chapter_id": string,
+"content_status": Database["public"]['Enums']["content_status"],
+"correct_option": number,
+"created_at": string,
+"difficulty": string | null,
+"explanation": string | null,
+"id": string,
+"options": NonNullable<Json>,
+"prompt": string,
+"question_type": string,
+"section_id": string | null,
+"sequence": number,
+"source": string,
+"updated_at": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "quiz_questions"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"chapter_exam_written_pool":
+{ Args: { "p_chapter_id": string }; Returns: {
+              "chapter_id": string,
+"content_status": Database["public"]['Enums']["content_status"],
+"created_at": string,
+"id": string,
+"marking_points": NonNullable<Json>,
+"marks": number,
+"model_answer": string,
+"prompt": string,
+"review_note": string | null,
+"section_id": string | null,
+"source": string,
+"updated_at": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "exam_questions"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "chapter_quiz_status":
 { Args: { "p_chapter_id": string,"p_student_id": string }; Returns: {
               "attempts": number,"best_score": number,"passed": boolean,"question_count": number,"section_id": string
@@ -480,6 +593,20 @@ isOneToOne: false
                            },
 "current_app_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["app_role"]
+                           },
+"exam_answer_key":
+{ Args: { "p_attempt_id": string }; Returns: Json
+                           },
+"exam_blueprint":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "marks": number,"wanted": number
+            }[]
+                           },
+"exam_clean_answers":
+{ Args: { "p_answers": Json,"p_attempt": Omit<Database["public"]['Tables']["exam_attempts"]['Row'], Database["public"]['Tables']["exam_attempts"]['ComputedFields']> }; Returns: Json
+                           },
+"exam_paper":
+{ Args: { "p_attempt": Omit<Database["public"]['Tables']["exam_attempts"]['Row'], Database["public"]['Tables']["exam_attempts"]['ComputedFields']> }; Returns: Json
                            },
 "family_consent_granted":
 { Args: { "p_student_id": string }; Returns: boolean
@@ -517,6 +644,9 @@ isOneToOne: false
 "record_student_nudge":
 { Args: { "p_email_parent": boolean,"p_in_app": boolean,"p_message": string,"p_reason": string,"p_student_id": string }; Returns: string
                            },
+"save_exam_answers":
+{ Args: { "p_answers": Json,"p_attempt_id": string }; Returns: boolean
+                           },
 "section_quiz_pool":
 { Args: { "p_section_id": string }; Returns: {
               "chapter_id": string,
@@ -540,8 +670,14 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"start_chapter_exam":
+{ Args: { "p_chapter_id": string,"p_student_id": string }; Returns: Json
+                           },
 "start_section_quiz":
 { Args: { "p_section_id": string,"p_student_id": string }; Returns: Json
+                           },
+"submit_chapter_exam":
+{ Args: { "p_answers": Json,"p_attempt_id": string }; Returns: Json
                            },
 "withdraw_family_consent":
 { Args: Record<PropertyKey, never>; Returns: (string)[]

@@ -463,6 +463,12 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
           right to open the next section. {sectionsWithQuiz} of {chapter.sections.length} sections have a quick check
           now.
         </p>
+        <p className="text-sm text-slate-500">
+          The chapter test uses 5 of these published questions as Section A, plus written 2, 3 and 4 mark questions.{" "}
+          <Link href={`/admin/subjects/${subject.id}/exam-questions`} className="font-medium text-brand-700 underline">
+            Chapter test questions →
+          </Link>
+        </p>
       </section>
 
       <section aria-labelledby="danger" className="flex flex-col gap-3 rounded-xl border border-red-200 bg-white p-5">

@@ -111,6 +111,12 @@ async function Subject({ params }: { params: Promise<{ id: string }> }) {
         <Link href={`/admin/subjects/${subject.id}/questions`} className="font-medium text-brand-700 underline">
           Review quiz questions →
         </Link>
+        <span className="mx-3 text-slate-300" aria-hidden>
+          |
+        </span>
+        <Link href={`/admin/subjects/${subject.id}/exam-questions`} className="font-medium text-brand-700 underline">
+          Chapter test questions →
+        </Link>
       </p>
       <BulkChapterTools
         subjectId={subject.id}
