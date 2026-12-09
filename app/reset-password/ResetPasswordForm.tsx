@@ -1,6 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { setNewPassword, type AuthState } from "../login/actions";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 export function ResetPasswordForm() {
   const [state, action, pending] = useActionState<AuthState, FormData>(setNewPassword, {});
@@ -8,9 +9,8 @@ export function ResetPasswordForm() {
     <form action={action} className="flex flex-col gap-4">
       <label className="flex flex-col gap-1 text-sm font-medium">
         New password
-        <input
+        <PasswordInput
           name="password"
-          type="password"
           required
           minLength={8}
           autoComplete="new-password"
@@ -19,9 +19,8 @@ export function ResetPasswordForm() {
       </label>
       <label className="flex flex-col gap-1 text-sm font-medium">
         Type it again
-        <input
+        <PasswordInput
           name="confirmPassword"
-          type="password"
           required
           minLength={8}
           autoComplete="new-password"

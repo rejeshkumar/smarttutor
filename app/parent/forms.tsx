@@ -1,6 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { createChildLogin, type FormState, giveConsent, resetChildPassword, sendTestEmail } from "./actions";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 const input = "rounded-md border border-slate-300 px-3 py-2";
 const primary = "rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-700 disabled:opacity-60";
@@ -28,7 +29,7 @@ export function CreateLoginForm({ studentId, childName }: { studentId: string; c
       </label>
       <label className="flex flex-col gap-1 text-sm font-medium">
         Password
-        <input name="password" type="password" required minLength={8} autoComplete="new-password" className={input} />
+        <PasswordInput name="password" required minLength={8} autoComplete="new-password" className={input} />
       </label>
       <button type="submit" disabled={pending} className={primary}>
         {pending ? "Creating…" : "Create login"}
@@ -45,7 +46,7 @@ export function ResetPasswordForm({ studentId }: { studentId: string }) {
       <input type="hidden" name="studentId" value={studentId} />
       <label className="flex flex-col gap-1 text-sm font-medium">
         New password
-        <input name="password" type="password" required minLength={8} autoComplete="new-password" className={input} />
+        <PasswordInput name="password" required minLength={8} autoComplete="new-password" className={input} />
       </label>
       <button type="submit" disabled={pending} className={secondary}>
         {pending ? "Saving…" : "Change password"}
