@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { BulkChapterTools } from "@/components/admin/BulkChapterTools";
+import { NcertImport } from "@/components/admin/NcertImport";
 import {
   Breadcrumbs,
   Field,
@@ -16,6 +17,7 @@ import {
 import { getSubject } from "@/lib/admin/repository";
 import { adminPageSupabase, NoAdminAccess } from "@/lib/admin/page";
 import { aiProvider } from "@/lib/ai/provider";
+import { ncertBookForSubject } from "@/lib/ncert/catalogue";
 import { createChapter, deleteSubject, updateSubject } from "../../actions";
 
 // "Draft all chapters" runs one server action per chapter; each can take a few minutes.
@@ -38,6 +40,10 @@ async function Subject({ params }: { params: Promise<{ id: string }> }) {
   if (!subject) notFound();
   const nextNumber = Math.max(0, ...subject.chapters.map((c) => c.chapter_number)) + 1;
   const ai = aiProvider();
+  const ncert = ncertBookForSubject(subject);
+  const ncertMissing = ncert
+    ? ncert.chapters.filter((n) => !subject.chapters.some((c) => c.chapter_number === n.number && c.hasPdf)).length
+    : 0;
 
   return (
     <>
@@ -118,6 +124,22 @@ async function Subject({ params }: { params: Promise<{ id: string }> }) {
           Chapter test questions →
         </Link>
       </p>
+      {ncert && ncertMissing > 0 && (
+        <section aria-labelledby="ncert" className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5">
+          <h2 id="ncert" className="text-lg font-semibold">
+            Get PDFs from NCERT
+          </h2>
+          <p className="text-sm text-slate-600">
+            {ncertMissing} {ncertMissing === 1 ? "chapter has" : "chapters have"} no PDF yet. This downloads the official
+            files ({ncert.code}01.pdf onwards) from ncert.nic.in and adds any missing chapters.
+          </p>
+          <NcertImport
+            bookKey={ncert.key}
+            buttonLabel="Download missing PDFs"
+            chapterTitles={Object.fromEntries(ncert.chapters.map((c) => [c.number, c.title]))}
+          />
+        </section>
+      )}
       <BulkChapterTools
         subjectId={subject.id}
         aiLabel={ai?.label ?? null}

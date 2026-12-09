@@ -5,7 +5,12 @@ import { Field, StatusBadge, inputClass, primaryButton } from "@/components/admi
 import { countSubjectsByGrade, listSubjectsForGrade } from "@/lib/admin/repository";
 import { adminPageSupabase, NoAdminAccess } from "@/lib/admin/page";
 import { GRADES, Grade } from "@/lib/admin/validation";
+import { NcertImport } from "@/components/admin/NcertImport";
+import { ncertBooksForGrade } from "@/lib/ncert/catalogue";
 import { createSubject } from "./actions";
+
+// "Import from NCERT" downloads one chapter PDF per server action; give each room to finish.
+export const maxDuration = 300;
 
 export default function AdminHome({ searchParams }: PageProps<"/admin">) {
   return (
@@ -22,6 +27,7 @@ async function Classes({ searchParams }: { searchParams: Promise<Record<string, 
   const raw = (await searchParams).grade;
   const grade = Grade.safeParse(Array.isArray(raw) ? raw[0] : raw).data ?? "9";
   const [counts, subjects] = await Promise.all([countSubjectsByGrade(supabase), listSubjectsForGrade(supabase, grade)]);
+  const ncertBooks = ncertBooksForGrade(grade);
 
   return (
     <>
@@ -82,6 +88,39 @@ async function Classes({ searchParams }: { searchParams: Promise<Record<string, 
           </ul>
         )}
       </section>
+
+      {ncertBooks.length > 0 && (
+        <section aria-labelledby="ncert" className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5">
+          <div className="flex flex-col gap-1">
+            <h2 id="ncert" className="text-lg font-semibold">
+              Import an NCERT book
+            </h2>
+            <p className="text-sm text-slate-600">
+              Adds the subject as a Draft with every chapter titled, then downloads each chapter&apos;s official PDF from
+              ncert.nic.in. Nothing is drafted with AI and learners see nothing until you publish. Running it again only
+              fills in what&apos;s missing.
+            </p>
+          </div>
+          {ncertBooks.map((b) => (
+            <div key={b.key} className="flex flex-col gap-2 border-t border-slate-100 pt-3">
+              <p className="text-sm">
+                <span className="font-semibold">{b.subject}</span>
+                <span className="text-slate-600">
+                  {" "}
+                  · {b.textbook} ({b.edition}) · {b.chapters.length} chapters · files {b.code}01-
+                  {String(b.chapters.length).padStart(2, "0")}.pdf
+                </span>
+              </p>
+              <NcertImport
+                bookKey={b.key}
+                buttonLabel={`Import Class ${b.grade} ${b.subject}`}
+                chapterTitles={Object.fromEntries(b.chapters.map((c) => [c.number, c.title]))}
+                secondary
+              />
+            </div>
+          ))}
+        </section>
+      )}
 
       <section aria-labelledby="add-subject" className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5">
         <h2 id="add-subject" className="text-lg font-semibold">
