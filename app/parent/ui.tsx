@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { type ChildReport, formatDuration, INDIA_TZ } from "@/lib/parent/report";
+import { type QuizReport, quizHeadline, triesText } from "@/lib/parent/quiz";
+import { type ChildReport, formatDuration, formatLastActive, INDIA_TZ } from "@/lib/parent/report";
 
 /** Progress / Settings switch shown at the top of both Parent pages. */
 export function ParentTabs({ current }: { current: "progress" | "settings" }) {
@@ -83,3 +84,48 @@ export function WeekStrip({ days }: { days: ChildReport["week"]["days"] }) {
   );
 }
 
+
+/** Section quick checks: one summary line and the most recent sections tried. */
+export function QuickChecks({ quiz, now, limit = 4 }: { quiz: QuizReport; now: Date; limit?: number }) {
+  const headline = quizHeadline(quiz);
+  if (!headline) return null;
+  const shown = quiz.sections.slice(0, limit);
+  return (
+    <section aria-labelledby="quick-checks" className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <h2 id="quick-checks" className="text-lg font-semibold">
+          Quick checks
+        </h2>
+        <p className="text-slate-600">{headline}</p>
+      </div>
+      <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        {shown.map((s) => (
+          <li key={s.sectionId} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3.5">
+            <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-0.5">
+              <span className="font-semibold">
+                {s.chapterNumber != null && <span className="text-slate-500">Ch {s.chapterNumber} · </span>}
+                {s.sectionCode && `${s.sectionCode} `}
+                {s.sectionTitle ?? "A section"}
+              </span>
+              <span className="text-sm text-slate-500">
+                {triesText(s)} · {formatLastActive(s.lastAt, now)}
+              </span>
+            </div>
+            <span
+              className={`rounded-full px-3 py-1 text-sm font-semibold ${
+                s.passed ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-900"
+              }`}
+            >
+              {s.bestScore} of {s.total} right
+            </span>
+          </li>
+        ))}
+      </ul>
+      {quiz.sections.length > shown.length && (
+        <p className="text-sm text-slate-500">
+          Showing the latest {shown.length} of {quiz.sections.length} sections tried.
+        </p>
+      )}
+    </section>
+  );
+}

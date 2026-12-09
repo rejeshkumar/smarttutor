@@ -7,12 +7,13 @@ import { NudgeForm } from "@/components/admin/NudgeForm";
 import { isFullAdmin } from "@/lib/admin/auth";
 import { cameBackOn, studentStatus, suggestedMessage } from "@/lib/admin/students";
 import { listStudentActivity, type NudgeRecord } from "@/lib/admin/students-data";
-import { loadChildReport } from "@/lib/parent/load";
+import { loadChildReport, loadQuizAttempts } from "@/lib/parent/load";
+import { buildQuizReport, type QuizReport } from "@/lib/parent/quiz";
 import { type ChildReport, formatDuration, formatLastActive, INDIA_TZ } from "@/lib/parent/report";
 import { chaptersInProgress, weekDetail, weekHeadline } from "@/lib/parent/summary";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { ProgressBar, WeekStrip } from "../../../parent/ui";
+import { ProgressBar, QuickChecks, WeekStrip } from "../../../parent/ui";
 import { NoStudentsAccess } from "../ui";
 
 export default function StudentPage({ params, searchParams }: PageProps<"/admin/students/[id]">) {
@@ -50,10 +51,11 @@ async function Student({
   // Progress details are read with the server secret key, now that we know this is an admin.
   const admin = createAdminSupabase();
   let report: ChildReport | null = null;
+  let quiz: QuizReport | null = null;
   let nudges: NudgeRecord[] = [];
   let days: Array<{ day: string; seconds: number }> = [];
   if (admin) {
-    const [r, n, d] = await Promise.all([
+    const [r, n, d, q] = await Promise.all([
       loadChildReport(admin, { id, gradeLevel: activity.grade_level }, now),
       admin
         .from("student_nudges")
@@ -62,8 +64,10 @@ async function Student({
         .order("created_at", { ascending: false })
         .limit(10),
       admin.from("learning_time_daily").select("day, seconds").eq("student_id", id),
+      loadQuizAttempts(admin, [id]),
     ]);
     report = r;
+    quiz = buildQuizReport(r, q);
     nudges = n.data ?? [];
     days = d.data ?? [];
   }
@@ -134,6 +138,10 @@ async function Student({
               const total = subject.chapters.reduce((n, c) => n + c.pagesTotal, 0);
               const pct = total ? Math.round((done / total) * 100) : 0;
               const current = chaptersInProgress({ ...report, subjects: [subject] })[0];
+              const checks = subject.chapters.reduce(
+                (t, c) => ({ tried: t.tried + (quiz?.byChapter[c.id]?.tried ?? 0), passed: t.passed + (quiz?.byChapter[c.id]?.passed ?? 0) }),
+                { tried: 0, passed: 0 },
+              );
               return (
                 <li key={subject.label} className="flex flex-col gap-2 px-5 py-4">
                   <div className="flex flex-wrap justify-between gap-2">
@@ -147,6 +155,7 @@ async function Student({
                     {current
                       ? `Last on Ch ${current.chapterNumber}, ${current.title} (${current.pagesDone} of ${current.pagesTotal} pages), ${formatLastActive(current.lastSeenAt, now)}`
                       : "Not started"}
+                    {checks.tried > 0 && ` · ${checks.passed} of ${checks.tried} quick checks passed`}
                   </span>
                 </li>
               );
@@ -154,6 +163,8 @@ async function Student({
           </ul>
         </section>
       )}
+
+      {quiz && <QuickChecks quiz={quiz} now={now} limit={8} />}
 
       {admin && (
         <section aria-labelledby="nudges" className="flex flex-col gap-3">
