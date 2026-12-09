@@ -299,8 +299,8 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
       </nav>
 
       <div className="flex min-w-0 flex-col gap-4">
-        {/* Phones and tablets: contents fold away above the lesson. */}
-        <div className="flex flex-col gap-3 lg:hidden">
+        {/* Phones and tablets: contents fold away above the lesson. A quick check hides them (focus mode). */}
+        <div className={`flex flex-col gap-3 lg:hidden ${view.kind === "quiz" ? "hidden" : ""}`}>
           <Link href="/dashboard" className="text-sm text-brand-700 underline">
             ← Dashboard
           </Link>
@@ -325,6 +325,12 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
             onPassed={() => quizPassed(quizSection.id)}
             onNext={() => afterQuiz(quizSection.id)}
             onReadAgain={() => readSectionAgain(quizSection.id)}
+            pages={quizSection.pages.map((p) => ({
+              id: p.id,
+              title: p.title,
+              text: [p.teachingText, p.keyPoint, p.formula, p.practicalExample].filter(Boolean).join(" "),
+            }))}
+            onOpenPage={(id) => goTo(pages.findIndex((p) => p.id === id))}
           />
         )}
         {view.kind === "keywords" && <KeyWordsList chapterNumber={chapter.chapterNumber} terms={keyWords} />}

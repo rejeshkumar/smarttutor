@@ -5,13 +5,17 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { isAdmin } from "@/lib/admin/auth";
-import { flattenPages, getChapterBySlug, listCurriculum } from "@/lib/curriculum/repository";
+import { flattenPages, listChapterTrees, listCurriculum } from "@/lib/curriculum/repository";
+import { lastSevenDays } from "@/lib/parent/report";
+import { pickContinue, type ContinueChapter, type ContinueTarget } from "@/lib/progress/continue";
 import { completionRatio } from "@/lib/progress/resume";
 import { getActiveStudent, isLearnerAccount, listAccessibleStudents } from "@/lib/students/active";
 import { SUBJECT_COOKIE, pickSubject } from "@/lib/curriculum/subject-choice";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { AddStudentForm } from "./AddStudentForm";
+import { ContinueCard } from "./ContinueCard";
 import { SubjectChapters, type SubjectGroup } from "./SubjectChapters";
+import { WeekStrip } from "./WeekStrip";
 import { selectStudent } from "./actions";
 
 /** How long a note from the SmartTutor team can show on the dashboard. */
@@ -48,11 +52,15 @@ async function Dashboard() {
   const chapterProgress = new Map<string, number>();
   const lastActivity = new Map<string, string>(); // curriculum version id -> latest last_seen_at
   let note: { message: string; href: string | null } | null = null;
-  await io(); // the note window depends on the current time
-  const noteSince = new Date();
+  let resume: ContinueTarget | null = null;
+  let week: { day: string; seconds: number }[] = [];
+  await io(); // the note window and the week strip depend on the current time
+  const now = new Date();
+  const noteSince = new Date(now);
   noteSince.setDate(noteSince.getDate() - NOTE_DAYS);
   if (active) {
-    const [{ data: progress }, { data: nudge }] = await Promise.all([
+    const days = lastSevenDays(now);
+    const [{ data: progress }, { data: nudge }, { data: daily }, trees] = await Promise.all([
       supabase
         .from("lesson_progress")
         .select("lesson_page_id, completion_status, last_seen_at, chapter_id")
@@ -66,7 +74,15 @@ async function Dashboard() {
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle(),
+      supabase.from("learning_time_daily").select("day, seconds").eq("student_id", active.id).gte("day", days[0]),
+      listChapterTrees(
+        supabase,
+        curriculum.map((v) => v.id),
+      ),
     ]);
+    const seconds = new Map((daily ?? []).map((d) => [d.day, d.seconds]));
+    week = days.map((day) => ({ day, seconds: seconds.get(day) ?? 0 }));
+
     // A note from the SmartTutor team shows until the learner opens a lesson after it.
     const latest = (progress ?? []).reduce<{ last_seen_at: string; chapter_id: string } | null>(
       (acc, p) => (!acc || p.last_seen_at > acc.last_seen_at ? p : acc),
@@ -76,31 +92,40 @@ async function Dashboard() {
       const slug = latest && curriculum.flatMap((v) => v.chapters).find((c) => c.id === latest.chapter_id)?.slug;
       note = { message: nudge.message, href: slug ? `/learn/${slug}` : null };
     }
+
+    const refs = (progress ?? []).map((p) => ({
+      chapterId: p.chapter_id,
+      lessonPageId: p.lesson_page_id,
+      completionStatus: p.completion_status,
+      lastSeenAt: p.last_seen_at,
+    }));
+    const continueChapters: ContinueChapter[] = [];
     for (const version of curriculum) {
-      for (const ch of version.chapters) {
-        const chapter = await getChapterBySlug(supabase, ch.slug);
-        if (!chapter) continue;
-        for (const p of progress ?? []) {
-          if (p.chapter_id === ch.id && p.last_seen_at && p.last_seen_at > (lastActivity.get(version.id) ?? "")) {
-            lastActivity.set(version.id, p.last_seen_at);
-          }
+      for (const p of refs) {
+        if (version.chapters.some((c) => c.id === p.chapterId) && p.lastSeenAt > (lastActivity.get(version.id) ?? "")) {
+          lastActivity.set(version.id, p.lastSeenAt);
         }
-        const pages = flattenPages(chapter);
+      }
+      for (const { chapter } of trees.filter((t) => t.versionId === version.id)) {
         chapterProgress.set(
-          ch.id,
+          chapter.id,
           completionRatio(
-            pages,
-            (progress ?? [])
-              .filter((p) => p.chapter_id === ch.id)
-              .map((p) => ({
-                lessonPageId: p.lesson_page_id,
-                completionStatus: p.completion_status,
-                lastSeenAt: p.last_seen_at,
-              })),
+            flattenPages(chapter),
+            refs.filter((p) => p.chapterId === chapter.id),
           ),
         );
+        continueChapters.push({
+          id: chapter.id,
+          slug: chapter.slug,
+          number: chapter.chapterNumber,
+          title: chapter.title,
+          subjectId: version.id,
+          subject: version.subject,
+          sections: chapter.sections.map((s) => ({ id: s.id, code: s.code, title: s.title, pages: s.pages })),
+        });
       }
     }
+    resume = pickContinue(continueChapters, refs);
   }
 
   const groups: SubjectGroup[] = curriculum.map((version) => ({
@@ -115,6 +140,7 @@ async function Dashboard() {
       number: ch.chapter_number,
       title: ch.title,
       pct: Math.round((chapterProgress.get(ch.id) ?? 0) * 100),
+      current: resume?.started === true && resume.chapter.slug === ch.slug,
     })),
   }));
   const remembered = (await cookies()).get(SUBJECT_COOKIE)?.value;
@@ -123,10 +149,12 @@ async function Dashboard() {
     remembered ? decodeURIComponent(remembered) : undefined,
   );
 
+  const switchable = !learner && (students.length > 1 || !active);
+
   return (
     <>
       <AppHeader studentName={active?.displayName} showAdmin={admin} showParent={!learner} />
-      <main className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-6 py-10">
+      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:gap-8 sm:px-6 sm:py-10">
         {note && (
           <aside
             aria-label="A note from the SmartTutor team"
@@ -140,53 +168,69 @@ async function Dashboard() {
             )}
           </aside>
         )}
-        <section aria-labelledby="learners" className="flex flex-col gap-4">
-          <h1 id="learners" className="text-2xl font-bold">
-            Learners
-          </h1>
-          {students.length === 0 ? (
-            <p className="text-slate-600">{learner ? "Your account isn't linked to a learner yet." : "Add your child to get started."}</p>
-          ) : (
-            <ul className="flex flex-wrap gap-3">
-              {students.map((s) =>
-                s.authUserId && s.authUserId !== userId ? (
-                  <li key={s.id}>
+
+        {students.length === 0 ? (
+          <section aria-labelledby="learners" className="flex flex-col gap-4">
+            <h1 id="learners" className="text-2xl font-bold">
+              {learner ? "Welcome" : "Add your child to get started"}
+            </h1>
+            {learner ? (
+              <p className="text-slate-600">Your account isn&apos;t linked to a learner yet.</p>
+            ) : (
+              <AddStudentForm />
+            )}
+          </section>
+        ) : (
+          <>
+            {active && (
+              <section aria-labelledby="hello" className="flex flex-col gap-3">
+                <h1 id="hello" className="text-2xl font-bold sm:text-3xl">
+                  Hi {active.displayName}
+                </h1>
+                <WeekStrip days={week} />
+              </section>
+            )}
+            {switchable && (
+              <nav aria-label="Choose a learner" className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="text-slate-500">Learning as</span>
+                {students.map((s) =>
+                  s.authUserId && s.authUserId !== userId ? (
                     <Link
+                      key={s.id}
                       href="/parent"
                       title="This child signs in with their own login. Follow their progress in the Parent view."
-                      className="inline-block rounded-full border border-dashed border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-100"
+                      className="rounded-full border border-dashed border-slate-300 px-3 py-1.5 text-slate-600 hover:bg-slate-100"
                     >
-                      {s.displayName} · Grade {s.gradeLevel} · own login
+                      {s.displayName} · own login
                     </Link>
-                  </li>
-                ) : (
-                <li key={s.id}>
-                  <form action={selectStudent}>
-                    <input type="hidden" name="studentId" value={s.id} />
-                    <button
-                      type="submit"
-                      aria-pressed={active?.id === s.id}
-                      className={`rounded-full border px-4 py-2 text-sm font-medium ${
-                        active?.id === s.id
-                          ? "border-brand-600 bg-brand-50 text-brand-700"
-                          : "border-slate-300 bg-white hover:bg-slate-100"
-                      }`}
-                    >
-                      {s.displayName} · Grade {s.gradeLevel}
-                    </button>
-                  </form>
-                </li>
-                ),
-              )}
-            </ul>
-          )}
-          {!learner && <AddStudentForm />}
-        </section>
+                  ) : (
+                    <form key={s.id} action={selectStudent}>
+                      <input type="hidden" name="studentId" value={s.id} />
+                      <button
+                        type="submit"
+                        aria-pressed={active?.id === s.id}
+                        className={`rounded-full border px-3 py-1.5 font-medium ${
+                          active?.id === s.id
+                            ? "border-brand-600 bg-brand-50 text-brand-700"
+                            : "border-slate-300 bg-white hover:bg-slate-100"
+                        }`}
+                      >
+                        {s.displayName}
+                      </button>
+                    </form>
+                  ),
+                )}
+              </nav>
+            )}
+          </>
+        )}
+
+        {active && resume && <ContinueCard target={resume} />}
 
         {active && (
           <section aria-labelledby="chapters" className="flex flex-col gap-4">
-            <h2 id="chapters" className="text-xl font-bold">
-              {groups.length > 1 ? "Subjects" : "Chapters"}
+            <h2 id="chapters" className="sr-only">
+              Chapters
             </h2>
             {curriculum.length === 0 && (
               <p className="text-slate-600">

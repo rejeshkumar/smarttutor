@@ -6,6 +6,13 @@
   --color-brand-100: #d9eaff;
   --color-brand-600: #2563eb;
   --color-brand-700: #1d4ed8;
+  /* Subject colours (lib/curriculum/subject-theme.ts) */
+  --color-science-50: #e8f7f4;
+  --color-science-600: #0e9384;
+  --color-science-700: #0b7a6e;
+  --color-maths-50: #f0ecff;
+  --color-maths-600: #6b4cf6;
+  --color-maths-700: #5534d9;
 }
 
 :focus-visible {

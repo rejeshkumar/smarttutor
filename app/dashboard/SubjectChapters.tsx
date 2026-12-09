@@ -2,8 +2,17 @@
 import Link from "next/link";
 import { useState } from "react";
 import { SUBJECT_COOKIE } from "@/lib/curriculum/subject-choice";
+import { subjectTheme } from "@/lib/curriculum/subject-theme";
 
-export type SubjectChapter = { id: string; slug: string; number: number; title: string; pct: number };
+export type SubjectChapter = {
+  id: string;
+  slug: string;
+  number: number;
+  title: string;
+  pct: number;
+  /** The chapter the Continue card points at. */
+  current?: boolean;
+};
 export type SubjectGroup = {
   id: string;
   subject: string;
@@ -28,10 +37,12 @@ export function SubjectChapters({ groups, initialId }: { groups: SubjectGroup[];
     rememberSubject(group.subject);
   }
 
+  const theme = subjectTheme(selected.subject);
+
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       {groups.length > 1 && (
-        <div role="tablist" aria-label="Subjects" className="flex gap-2 overflow-x-auto pb-1">
+        <div role="tablist" aria-label="Subjects" className="flex gap-1 rounded-2xl bg-slate-200/70 p-1 sm:max-w-md">
           {groups.map((g) => {
             const active = g.id === selected.id;
             const done = g.chapters.filter((c) => c.pct === 100).length;
@@ -44,16 +55,13 @@ export function SubjectChapters({ groups, initialId }: { groups: SubjectGroup[];
                 aria-selected={active}
                 aria-controls="subject-panel"
                 onClick={() => choose(g)}
-                className={`flex shrink-0 flex-col items-start rounded-xl border px-4 py-2.5 text-left transition-colors ${
-                  active
-                    ? "border-brand-600 bg-brand-50 text-brand-700"
-                    : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-3 font-medium transition-colors ${
+                  active ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                <span className="font-semibold">{g.subject}</span>
-                <span className={`text-xs ${active ? "text-brand-700/80" : "text-slate-500"}`}>
-                  {g.chapters.length} chapters{done > 0 ? ` · ${done} done` : ""}
-                </span>
+                <span className={`h-2 w-2 shrink-0 rounded-full ${subjectTheme(g.subject).fill}`} aria-hidden />
+                {g.subject}
+                {done > 0 && <span className="sr-only">, {done} chapters done</span>}
               </button>
             );
           })}
@@ -64,33 +72,58 @@ export function SubjectChapters({ groups, initialId }: { groups: SubjectGroup[];
         id="subject-panel"
         role={groups.length > 1 ? "tabpanel" : undefined}
         aria-labelledby={groups.length > 1 ? `subject-tab-${selected.id}` : undefined}
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-2"
       >
         <p className="text-sm text-slate-500">
           {groups.length > 1
             ? `${selected.textbook} · ${selected.board} Grade ${selected.grade}`
             : `${selected.board} · Grade ${selected.grade} · ${selected.subject} (${selected.textbook})`}
         </p>
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid overflow-hidden rounded-2xl border border-slate-200 bg-white sm:grid-cols-2">
           {selected.chapters.map((ch) => (
-            <li key={ch.id}>
+            <li key={ch.id} className="border-t border-slate-100 first:border-t-0 sm:[&:nth-child(2)]:border-t-0 sm:odd:border-r">
               <Link
                 href={`/learn/${ch.slug}`}
-                className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-brand-600"
+                className="grid min-h-16 grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 hover:bg-slate-50"
               >
-                <span className="text-sm font-semibold text-brand-700">Chapter {ch.number}</span>
-                <span className="text-lg font-semibold">{ch.title}</span>
-                <span className="h-2 w-full overflow-hidden rounded-full bg-slate-100" aria-hidden>
-                  <span className="block h-full bg-brand-600" style={{ width: `${ch.pct}%` }} />
+                <ProgressRing pct={ch.pct} label={String(ch.number)} color={theme.hex} />
+                <span className="flex flex-col">
+                  <span className="font-medium leading-snug">{ch.title}</span>
+                  <span className="text-xs text-slate-500">
+                    Ch {ch.number} · {ch.pct === 0 ? "Not started" : ch.pct === 100 ? "Done" : `${ch.pct}% done`}
+                  </span>
                 </span>
-                <span className="text-sm text-slate-600">
-                  {ch.pct === 0 ? "Not started" : ch.pct === 100 ? "Completed" : `${ch.pct}% complete · Resume`}
-                </span>
+                {ch.current ? (
+                  <span className={`rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold ${theme.text}`}>Now</span>
+                ) : (
+                  <span aria-hidden className="text-slate-300">
+                    ›
+                  </span>
+                )}
               </Link>
             </li>
           ))}
         </ul>
       </div>
     </div>
+  );
+}
+
+/** A ring that fills with progress: a tick when done, otherwise the chapter number. */
+function ProgressRing({ pct, label, color }: { pct: number; label: string; color: string }) {
+  const done = pct === 100;
+  return (
+    <span
+      aria-hidden
+      className="grid h-10 w-10 place-items-center rounded-full"
+      style={{ background: `conic-gradient(${color} ${pct}%, #e2e8f0 0)` }}
+    >
+      <span
+        className="grid h-8 w-8 place-items-center rounded-full text-xs font-semibold"
+        style={done ? { background: color, color: "#fff" } : { background: "#fff", color }}
+      >
+        {done ? "✓" : label}
+      </span>
+    </span>
   );
 }

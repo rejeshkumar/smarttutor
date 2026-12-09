@@ -1,5 +1,7 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { pickTeachingPage, type TeachingPage } from "@/lib/lesson/teaching-page";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 
 type Question = { id: string; prompt: string; options: string[] };
@@ -14,6 +16,9 @@ type Props = {
   onPassed: () => void;
   onNext: () => void;
   onReadAgain: () => void;
+  /** The section's pages, so the result can point each miss at the page that teaches it. */
+  pages: TeachingPage[];
+  onOpenPage: (pageId: string) => void;
 };
 
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
@@ -23,7 +28,7 @@ const LETTERS = ["A", "B", "C", "D", "E", "F"];
  * answer and a short reason after each. 2 of 3 right opens the next section; the learner can
  * try again as often as they like (each try picks again from the section's questions).
  */
-export function SectionQuiz({ studentId, section, nextLabel, onPassed, onNext, onReadAgain }: Props) {
+export function SectionQuiz({ studentId, section, nextLabel, onPassed, onNext, onReadAgain, pages, onOpenPage }: Props) {
   const [attempt, setAttempt] = useState<{ id: string; passMark: number; questions: Question[] } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
@@ -68,12 +73,10 @@ export function SectionQuiz({ studentId, section, nextLabel, onPassed, onNext, o
     headingRef.current?.focus({ preventScroll: true });
   }, [index, result, attempt?.id]);
 
-  // On a phone the reason can sit below the screen; bring it into view after each answer.
+  // The feedback panel is pinned to the bottom; move focus to its button for keyboard users.
   const answered = Boolean(feedback[index]);
   useEffect(() => {
-    if (!answered) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    feedbackRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest" });
+    if (answered) feedbackRef.current?.querySelector("button")?.focus({ preventScroll: true });
   }, [answered, index]);
 
   async function choose(option: number) {
@@ -112,14 +115,27 @@ export function SectionQuiz({ studentId, section, nextLabel, onPassed, onNext, o
     }
   }
 
+  // Focus mode: a slim bar with a way out, the section and one dash per question replace the
+  // chapter card, so on a phone the question starts at the top of the screen.
   const header = (
-    <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
-      <span>
-        {section.code} {section.title}
+    <div className="mx-auto flex w-full max-w-2xl items-center gap-3">
+      <Link
+        href="/dashboard"
+        aria-label="Leave the quick check"
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50 lg:hidden"
+      >
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </Link>
+      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-700">
+        Quick check · {section.code} {section.title}
       </span>
       {attempt && !showResult() && (
-        <span>
-          Question {index + 1} of {attempt.questions.length}
+        <span className="flex shrink-0 gap-1.5" aria-label={`Question ${index + 1} of ${attempt.questions.length}`}>
+          {attempt.questions.map((x, i) => (
+            <span key={x.id} className={`h-1.5 w-6 rounded-full ${i <= index ? "bg-brand-600" : "bg-slate-200"}`} />
+          ))}
         </span>
       )}
     </div>
@@ -161,32 +177,66 @@ export function SectionQuiz({ studentId, section, nextLabel, onPassed, onNext, o
   }
 
   if (showResult() && result) {
-    const missed = attempt.questions
-      .map((q, i) => ({ q, f: feedback[i] }))
-      .filter(({ f }) => f && !f.correct);
+    const marks = attempt.questions.map((q, i) => ({ q, f: feedback[i] }));
+    const missed = marks
+      .filter(({ f }) => f && !f.correct)
+      .map(({ q, f }) => {
+        const pageId = pickTeachingPage(`${q.prompt} ${q.options[f!.correctOption]} ${f!.explanation ?? ""}`, pages);
+        return { q, f: f!, page: pages.find((p) => p.id === pageId) ?? null };
+      });
+    // Pages to reread, in reading order, each once.
+    const reread = pages.filter((p) => missed.some((m) => m.page?.id === p.id));
+    const secondary = "flex h-12 flex-1 sm:flex-none items-center justify-center rounded-2xl bg-white px-5 font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50";
+    const primary = "flex h-12 flex-1 sm:flex-none items-center justify-center rounded-2xl bg-brand-600 px-6 font-semibold text-white hover:bg-brand-700";
     return (
       <div className="flex flex-col gap-4">
         {header}
-        <section className="mx-auto flex w-full max-w-2xl flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <span className="self-start rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
-            Quick check done
-          </span>
-          <h1 ref={headingRef} tabIndex={-1} className="text-center text-5xl font-extrabold outline-none">
-            {result.score} / {result.total}
-          </h1>
-          <p className="text-center text-slate-600">
-            {result.passed
-              ? missed.length === 0
-                ? "All right. Well done!"
-                : `Nice work! ${missed.length === 1 ? "One" : missed.length} to look at again:`
-              : `You need ${attempt.passMark} right to go on. Read the section again or try again with new questions.`}
-          </p>
+        <section className="mx-auto flex w-full max-w-2xl flex-col gap-4 pb-28">
+          <div className="flex flex-col items-center gap-2 pt-2 text-center">
+            <div className="flex gap-2" aria-hidden>
+              {marks.map(({ q, f }) => (
+                <span
+                  key={q.id}
+                  className={`grid h-10 w-10 place-items-center rounded-full text-lg font-bold ring-2 ${
+                    f?.correct ? "bg-emerald-50 text-emerald-700 ring-emerald-300" : "bg-orange-50 text-orange-700 ring-orange-300"
+                  }`}
+                >
+                  {f?.correct ? "✓" : "✗"}
+                </span>
+              ))}
+            </div>
+            <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold outline-none">
+              {result.passed ? (missed.length === 0 ? "All right. Well done!" : "Nice work!") : "Not yet. Let's look again."}
+            </h1>
+            <p className="text-slate-600">
+              {result.score} of {result.total} right.{" "}
+              {result.passed
+                ? missed.length === 0
+                  ? "The next section is open."
+                  : "The next section is open. One more look at this:"
+                : `Get ${attempt.passMark} right to open the next section.${
+                    reread.length > 0 ? ` ${reread.length === 1 ? "One short page covers" : `${reread.length} short pages cover`} what you missed.` : ""
+                  }`}
+            </p>
+          </div>
           {missed.length > 0 && (
-            <ul className="flex flex-col divide-y divide-slate-100 border-t border-slate-100 text-sm">
-              {missed.map(({ q, f }) => (
-                <li key={q.id} className="py-2">
-                  <span className="text-slate-700">{q.prompt}</span>{" "}
-                  <span className="font-semibold text-emerald-700">Answer: {q.options[f!.correctOption]}</span>
+            <ul className="flex flex-col gap-3">
+              {missed.map(({ q, f, page }) => (
+                <li key={q.id} className="rounded-2xl border border-slate-200 bg-white p-4">
+                  <p className="font-medium leading-snug">{q.prompt}</p>
+                  <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                    <span className="text-orange-700">You said {q.options[f.chosen]}</span>
+                    <span className="font-semibold text-emerald-700">Answer: {q.options[f.correctOption]}</span>
+                  </p>
+                  {page && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenPage(page.id)}
+                      className="mt-2 text-left text-sm font-semibold text-brand-700 hover:underline"
+                    >
+                      Reread: {page.title} ›
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -195,24 +245,26 @@ export function SectionQuiz({ studentId, section, nextLabel, onPassed, onNext, o
         {bar(
           result.passed ? (
             <>
-              <button type="button" onClick={retry} className="rounded-lg border border-slate-300 bg-white px-4 py-2 font-medium">
+              <button type="button" onClick={retry} className={secondary}>
                 Try again
               </button>
-              <button type="button" onClick={onNext} className="rounded-lg bg-brand-600 px-5 py-2 font-semibold text-white hover:bg-brand-700">
+              <button type="button" onClick={onNext} className={primary}>
                 {nextLabel} →
               </button>
             </>
           ) : (
             <>
-              <button type="button" onClick={onReadAgain} className="rounded-lg border border-slate-300 bg-white px-4 py-2 font-medium">
-                Read the section again
+              <button type="button" onClick={retry} className={secondary}>
+                Try new questions
               </button>
               <button
                 type="button"
-                onClick={retry}
-                className="rounded-lg bg-brand-600 px-5 py-2 font-semibold text-white hover:bg-brand-700"
+                onClick={() => (reread.length > 0 ? onOpenPage(reread[0].id) : onReadAgain())}
+                className={primary}
               >
-                Try again
+                {reread.length === 0
+                  ? "Read the section again"
+                  : `Reread ${reread.length === 1 ? "1 page" : `${reread.length} pages`}`}
               </button>
             </>
           ),
@@ -227,18 +279,15 @@ export function SectionQuiz({ studentId, section, nextLabel, onPassed, onNext, o
   return (
     <div className="flex flex-col gap-4">
       {header}
-      <section className="mx-auto flex w-full max-w-2xl flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <div className="flex items-center gap-3">
-          <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">Quick check</span>
-          <span className="flex gap-1.5" aria-hidden>
-            {attempt.questions.map((x, i) => (
-              <span key={x.id} className={`h-1.5 w-7 rounded-full ${i <= index ? "bg-brand-600" : "bg-slate-200"}`} />
-            ))}
-          </span>
+      <section className="mx-auto flex w-full max-w-2xl flex-col gap-4 pt-2 sm:rounded-2xl sm:border sm:border-slate-200 sm:bg-white sm:p-8 sm:shadow-sm">
+        <div className="flex flex-col gap-1.5">
+          <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold leading-snug outline-none">
+            {q.prompt}
+          </h1>
+          <p className="text-sm text-slate-500">
+            Question {index + 1} of {attempt.questions.length} · get {attempt.passMark} right to open the next section
+          </p>
         </div>
-        <h1 ref={headingRef} tabIndex={-1} className="text-xl font-bold leading-snug outline-none">
-          {q.prompt}
-        </h1>
         <div className="flex flex-col gap-2.5" role="group" aria-label="Answers">
           {q.options.map((opt, i) => {
             const right = f && i === f.correctOption;
@@ -249,48 +298,58 @@ export function SectionQuiz({ studentId, section, nextLabel, onPassed, onNext, o
                 type="button"
                 disabled={Boolean(f) || busy}
                 onClick={() => choose(i)}
-                className={`flex items-start gap-3 rounded-xl border-2 px-4 py-3 text-left text-base transition ${
+                className={`flex min-h-14 items-center gap-3 rounded-2xl border-2 px-3 py-2.5 text-left text-base font-medium transition ${
                   right
-                    ? "border-emerald-500 bg-emerald-50"
+                    ? "border-emerald-400 bg-emerald-50"
                     : wrong
-                      ? "border-rose-400 bg-rose-50"
+                      ? "border-orange-300 bg-orange-50"
                       : "border-slate-200 bg-white enabled:hover:border-brand-600 enabled:hover:bg-brand-50"
                 } ${f && !right && !wrong ? "opacity-60" : ""}`}
               >
-                <span className="font-semibold text-slate-500">{LETTERS[i]}</span>
+                <span
+                  aria-hidden
+                  className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm font-semibold ${
+                    right ? "bg-emerald-600 text-white" : wrong ? "bg-orange-600 text-white" : "bg-slate-100 text-slate-500"
+                  }`}
+                >
+                  {LETTERS[i]}
+                </span>
                 <span className="flex-1">{opt}</span>
-                {right && <span aria-label="right answer">✓</span>}
-                {wrong && <span aria-label="your answer, wrong">✗</span>}
+                {right && <span className="shrink-0 text-xs font-semibold text-emerald-700">Correct</span>}
+                {wrong && <span className="shrink-0 text-xs font-semibold text-orange-700">Your answer</span>}
               </button>
             );
           })}
         </div>
-        <div ref={feedbackRef} aria-live="polite" className="scroll-mb-24">
-          {f && (
-            <p className="rounded-xl bg-slate-100 px-4 py-3 text-sm leading-6 text-slate-700">
-              <strong className={f.correct ? "text-emerald-700" : "text-rose-700"}>{f.correct ? "Right! " : "Not quite. "}</strong>
-              {f.explanation}
-            </p>
-          )}
-          {loadError && (
-            <p role="alert" className="text-sm text-rose-700">
-              {loadError}
-            </p>
-          )}
-        </div>
+        {loadError && (
+          <p role="alert" className="text-sm text-rose-700">
+            {loadError}
+          </p>
+        )}
+        {/* Room for the feedback panel so it never covers the last answer. */}
+        {f && <div aria-hidden className="h-40" />}
       </section>
-      {bar(
-        <>
-          <span className="text-sm text-slate-500">Get {attempt.passMark} right to open the next section</span>
-          <button
-            type="button"
-            disabled={!f}
-            onClick={() => setIndex((i) => i + 1)}
-            className="rounded-lg bg-brand-600 px-5 py-2 font-semibold text-white hover:bg-brand-700 disabled:opacity-40"
+      {f && (
+        <div ref={feedbackRef} className="fixed inset-x-0 bottom-0 z-10 rounded-t-3xl bg-white shadow-[0_-8px_24px_rgba(15,23,42,0.1)]">
+          <div
+            aria-live="polite"
+            className="mx-auto flex max-w-7xl flex-col gap-3 px-4 pt-4 pb-5 sm:flex-row sm:items-center sm:gap-6 sm:px-6 lg:pl-[calc(17rem+3.5rem)]"
           >
-            {isLastQuestion ? "See my score" : "Next question"}
-          </button>
-        </>,
+            <div className="flex-1">
+              <p className={`font-semibold ${f.correct ? "text-emerald-700" : "text-orange-700"}`}>
+                {f.correct ? "Right!" : "Not quite"}
+              </p>
+              {f.explanation && <p className="mt-1 text-sm leading-6 text-slate-700">{f.explanation}</p>}
+            </div>
+            <button
+              type="button"
+              onClick={() => setIndex((i) => i + 1)}
+              className="h-12 shrink-0 rounded-2xl bg-brand-600 px-6 font-semibold text-white hover:bg-brand-700"
+            >
+              {isLastQuestion ? "See my score" : "Next question"}
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );
