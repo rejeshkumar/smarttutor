@@ -29,10 +29,25 @@ async function Students({ searchParams }: { searchParams: Promise<Record<string,
   const params = await searchParams;
   await io();
   const now = new Date();
-  const rows = (await listStudentActivity(supabase)).map((a) => ({ a, s: studentStatus(a, now) }));
+  let activity;
+  try {
+    activity = await listStudentActivity(supabase);
+  } catch (error) {
+    console.error("admin students: student list failed to load", error);
+    return <LoadError what="the student list" error={error} />;
+  }
+  const rows = activity.map((a) => ({ a, s: studentStatus(a, now) }));
   // Quick-check scores are read with the server secret key, now that we know this is an admin.
   const adminDb = createAdminSupabase();
-  const quiz = adminDb ? quizTotalsByStudent(await loadQuizAttempts(adminDb)) : null;
+  // A failed read hides the column instead of breaking the page.
+  let quizError: unknown = null;
+  const quiz = adminDb
+    ? await loadQuizAttempts(adminDb).then(quizTotalsByStudent, (error: unknown) => {
+        console.error("admin students: quick-check scores failed to load", error);
+        quizError = error;
+        return null;
+      })
+    : null;
   const grades = [...new Set(rows.map((r) => r.a.grade_level))].sort((x, y) => Number(x) - Number(y));
   const grade = typeof params.grade === "string" && grades.includes(params.grade) ? params.grade : null;
   const inGrade = rows.filter((r) => !grade || r.a.grade_level === grade);
@@ -58,6 +73,10 @@ async function Students({ searchParams }: { searchParams: Promise<Record<string,
           )}
         </p>
       </div>
+
+      {quizError != null && (
+        <p className="text-sm text-amber-800">Quick-check scores couldn&apos;t load: {errorText(quizError)}</p>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <Pill href={href("needs", grade)} active={!showAll}>
@@ -183,5 +202,21 @@ function GradeLink({ href, active, children }: { href: string; active: boolean; 
     >
       {children}
     </Link>
+  );
+}
+
+function errorText(error: unknown): string {
+  if (error && typeof error === "object" && "message" in error) return String((error as { message: unknown }).message);
+  return String(error);
+}
+
+function LoadError({ what, error }: { what: string; error: unknown }) {
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-amber-300 bg-amber-50 p-5">
+      <h1 className="text-xl font-bold">Students</h1>
+      <p className="text-amber-900">
+        Couldn&apos;t load {what}: {errorText(error)}
+      </p>
+    </div>
   );
 }

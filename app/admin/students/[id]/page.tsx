@@ -64,10 +64,13 @@ async function Student({
         .order("created_at", { ascending: false })
         .limit(10),
       admin.from("learning_time_daily").select("day, seconds").eq("student_id", id),
-      loadQuizAttempts(admin, [id]),
+      loadQuizAttempts(admin, [id]).catch((error: unknown) => {
+        console.error("admin student: quick-check scores failed to load", error);
+        return null;
+      }),
     ]);
     report = r;
-    quiz = buildQuizReport(r, q);
+    quiz = q ? buildQuizReport(r, q) : null;
     nudges = n.data ?? [];
     days = d.data ?? [];
   }
