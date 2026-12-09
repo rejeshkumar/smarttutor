@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useState } from "react";
 import { requestPasswordReset, signIn, signUp, type AuthState } from "./actions";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 type Mode = "signin" | "signup" | "forgot";
 
@@ -48,9 +49,8 @@ export function LoginForm({ next }: { next?: string }) {
       {mode !== "forgot" && (
         <label className="flex flex-col gap-1 text-sm font-medium">
           Password
-          <input
+          <PasswordInput
             name="password"
-            type="password"
             required
             minLength={mode === "signup" ? 8 : undefined}
             autoComplete={mode === "signin" ? "current-password" : "new-password"}
@@ -61,9 +61,8 @@ export function LoginForm({ next }: { next?: string }) {
       {mode === "signup" && (
         <label className="flex flex-col gap-1 text-sm font-medium">
           Type the password again
-          <input
+          <PasswordInput
             name="confirmPassword"
-            type="password"
             required
             minLength={8}
             autoComplete="new-password"
