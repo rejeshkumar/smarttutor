@@ -54,6 +54,8 @@ async function UsageView({ searchParams }: { searchParams: Promise<Record<string
   const quizRateBefore = rate(sumOf(before, "quiz_passed"), sumOf(before, "quiz_taken"));
   const consentFamilies = t.consent_granted + t.consent_pending + t.consent_withdrawn;
   const period = `last ${range} days`;
+  // Sign-ins are only counted from when counting began, so don't compare with days before that.
+  const loginsPartial = usage.logins_since !== null && usage.logins_since > usage.daily[0].day;
 
   return (
     <>
@@ -121,12 +123,12 @@ async function UsageView({ searchParams }: { searchParams: Promise<Record<string
             unit={(n) => `${n} new ${n === 1 ? "account" : "accounts"}`} />
           <Trend
             title="Logins"
-            total={usage.login_log ? `${logins.now}` : "—"}
-            change={usage.login_log ? logins.change : null}
+            total={`${logins.now}`}
+            change={loginsPartial ? `counted since ${shortDay(usage.logins_since!)}` : logins.change}
             days={days}
             pick={(d) => d.logins}
             unit={(n, d) => `${n} ${n === 1 ? "login" : "logins"} by ${d.login_users} ${d.login_users === 1 ? "person" : "people"}`}
-            empty={usage.login_log ? undefined : "Supabase isn't keeping a login log, so only “Signed in, last 7 days” is shown."}
+            empty={usage.logins_since ? undefined : "No sign-ins counted yet. They're counted from now on."}
           />
           <Trend title="Active learners" total={`${Math.max(0, ...days.map((d) => d.active_learners))} max`} change={null}
             days={days} pick={(d) => d.active_learners}
@@ -167,7 +169,7 @@ async function UsageView({ searchParams }: { searchParams: Promise<Record<string
                   <td className="px-3 py-2 pl-5">{shortDay(d.day)}</td>
                   <td className="px-3 py-2">{d.signups}</td>
                   <td className="px-3 py-2">{d.child_logins}</td>
-                  <td className="px-3 py-2">{usage.login_log ? d.logins : "—"}</td>
+                  <td className="px-3 py-2">{usage.logins_since && d.day >= usage.logins_since ? d.logins : "—"}</td>
                   <td className="px-3 py-2">{d.active_learners}</td>
                   <td className="px-3 py-2">{formatMinutes(d.learning_seconds)}</td>
                   <td className="px-3 py-2">{d.pages_finished}</td>
@@ -184,8 +186,8 @@ async function UsageView({ searchParams }: { searchParams: Promise<Record<string
 
       <p className="text-sm text-slate-500">
         Parent accounts include admin and staff accounts. A learner is active on a day when they spent any time on a
-        lesson page. Logins come from Supabase&apos;s sign-in log and count every sign-in, including children&apos;s own
-        logins. Changes compare with the {range} days before.
+        lesson page. Logins count every sign-in, including children&apos;s own logins
+        {usage.logins_since ? `, from ${shortDay(usage.logins_since)}` : ""}. Changes compare with the {range} days before.
       </p>
     </>
   );
