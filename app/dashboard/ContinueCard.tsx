@@ -9,7 +9,7 @@ export function ContinueCard({ target }: { target: ContinueTarget }) {
   return (
     <section
       aria-labelledby="continue-title"
-      className={`flex flex-col gap-1 rounded-3xl p-5 text-white shadow-lg shadow-slate-300/60 sm:p-6 ${theme.card}`}
+      className={`flex flex-col gap-1 rounded-3xl p-5 text-white shadow-lg shadow-slate-300/60 dark:shadow-none sm:p-6 ${theme.card}`}
     >
       <p className="text-sm text-white/85">
         {target.started ? "Continue" : "Start"} · {target.chapter.subject}
@@ -21,7 +21,7 @@ export function ContinueCard({ target }: { target: ContinueTarget }) {
         Ch {target.chapter.number} · {target.chapter.title}
       </p>
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/25" aria-hidden>
-        <div className="h-full rounded-full bg-white" style={{ width: `${Math.max(target.pct, 2)}%` }} />
+        <div className="h-full rounded-full bg-[#fff]" style={{ width: `${Math.max(target.pct, 2)}%` }} />
       </div>
       <p className="flex flex-wrap justify-between gap-x-3 text-sm text-white/90">
         <span>

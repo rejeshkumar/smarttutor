@@ -116,11 +116,11 @@ function ProgressRing({ pct, label, color }: { pct: number; label: string; color
     <span
       aria-hidden
       className="grid h-10 w-10 place-items-center rounded-full"
-      style={{ background: `conic-gradient(${color} ${pct}%, #e2e8f0 0)` }}
+      style={{ background: `conic-gradient(${color} ${pct}%, var(--color-slate-200) 0)` }}
     >
       <span
         className="grid h-8 w-8 place-items-center rounded-full text-xs font-semibold"
-        style={done ? { background: color, color: "#fff" } : { background: "#fff", color }}
+        style={done ? { background: color, color: "#fff" } : { background: "var(--surface, #fff)", color }}
       >
         {done ? "✓" : label}
       </span>
