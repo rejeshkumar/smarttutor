@@ -4,6 +4,7 @@ import { recordChapterPdf, removeChapterPdf, type ActionState } from "@/app/admi
 import { TEXTBOOK_BUCKET, chapterPdfPath, pdfFileProblem } from "@/lib/admin/validation";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { dangerButton, primaryButton, secondaryButton } from "./fields";
+import { Icon } from "@/components/ui/Icon";
 
 type Current = { fileName: string; sizeBytes: number; uploadedAt: string; url: string | null } | null;
 
@@ -64,7 +65,7 @@ export function ChapterPdfUpload({ chapterId, current }: { chapterId: string; cu
     <div className="flex flex-col gap-3">
       {current ? (
         <div className="flex flex-wrap items-center gap-3 rounded-lg bg-slate-50 px-4 py-3 text-sm">
-          <span aria-hidden>📄</span>
+          <Icon name="file" className="h-4 w-4 text-slate-500" />
           <span className="font-medium">{current.fileName}</span>
           <span className="text-slate-500">
             {formatSize(current.sizeBytes)} · uploaded {new Date(current.uploadedAt).toLocaleDateString("en-IN")}

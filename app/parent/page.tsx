@@ -5,9 +5,10 @@ import { loadChildReport, loadQuizAttempts } from "@/lib/parent/load";
 import { buildQuizReport, type QuizReport } from "@/lib/parent/quiz";
 import { type ChildReport, formatDuration, formatLastActive } from "@/lib/parent/report";
 import { chaptersInProgress, weekDetail, weekHeadline } from "@/lib/parent/summary";
+import { talkingPoints, weekChange } from "@/lib/parent/talk";
 import type { StudentSummary } from "@/lib/students/active";
 import { loadParentContext } from "./context";
-import { ConsentBanner, ParentTabs, ProgressBar, QuickChecks, WeekStrip } from "./ui";
+import { ParentTabs, ProgressBar, QuickChecks, SetupCard, TalkPoints, WeekStrip } from "./ui";
 
 type SearchParams = Promise<{ child?: string }>;
 
@@ -37,7 +38,7 @@ async function ParentProgress({ searchParams }: { searchParams: SearchParams }) 
       <AppHeader showAdmin={admin} />
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
         <ParentTabs current="progress" />
-        {family && !consentCurrent && <ConsentBanner again={consent === "granted"} />}
+        {family && !consentCurrent && <SetupCard again={consent === "granted"} hasChild={children.length > 0} />}
 
         {children.length === 0 ? (
           <p className="text-slate-600">
@@ -97,6 +98,7 @@ function ChildProgress({ child, report, quiz, now }: { child: StudentSummary; re
   const detail = weekDetail(report);
   const lastActive = formatLastActive(report.lastActiveAt, now);
   const learningNow = lastActive === "just now";
+  const change = report.week.previousSeconds == null ? null : weekChange(report.week.seconds, report.week.previousSeconds);
   return (
     <>
       <section
@@ -109,9 +111,16 @@ function ChildProgress({ child, report, quiz, now }: { child: StudentSummary; re
           </p>
           <h1 className="text-2xl leading-snug font-bold text-slate-900 sm:text-[1.75rem]">{weekHeadline(child.displayName, report)}</h1>
           {detail && <p className="text-slate-600">{detail}</p>}
+          {change && (
+            <p className={`self-start rounded-full px-3 py-1 text-sm font-semibold ${change.up ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-700"}`}>
+              {change.text}
+            </p>
+          )}
         </div>
         <WeekStrip days={report.week.days} />
       </section>
+
+      <TalkPoints name={child.displayName} points={talkingPoints(quiz, report)} />
 
       {inProgress.length > 0 && (
         <section aria-labelledby="working-on" className="flex flex-col gap-3">

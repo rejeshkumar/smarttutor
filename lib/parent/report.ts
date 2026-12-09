@@ -35,7 +35,7 @@ export type ChildReport = {
   totalSeconds: number;
   pagesDone: number;
   pagesTotal: number;
-  week: { seconds: number; pagesCompleted: number; days: DailyTime[] };
+  week: { seconds: number; pagesCompleted: number; days: DailyTime[]; previousSeconds?: number };
   subjects: Array<{ label: string; chapters: ChapterReport[] }>;
   recent: RecentItem[];
 };
@@ -50,6 +50,11 @@ export function lastSevenDays(now: Date): string[] {
   const days: string[] = [];
   for (let i = 6; i >= 0; i--) days.push(indiaDay(new Date(now.getTime() - i * 86_400_000)));
   return days;
+}
+
+/** First India-time day of the 7 days before {@link lastSevenDays}. */
+export function previousWeekStart(now: Date): string {
+  return indiaDay(new Date(now.getTime() - 13 * 86_400_000));
 }
 
 function latest(a: string | null, b: string | null): string | null {
@@ -127,6 +132,8 @@ export function buildChildReport(
       seconds: weekDays.reduce((n, d) => n + d.seconds, 0),
       pagesCompleted: pagesCompletedThisWeek,
       days: weekDays,
+      // The 7 days before this week (the loader fetches 14 days).
+      previousSeconds: daily.filter((d) => d.day < weekStart && d.day >= previousWeekStart(now)).reduce((n, d) => n + d.seconds, 0),
     },
     subjects: subjectReports,
     recent,

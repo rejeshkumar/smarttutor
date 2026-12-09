@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --font-sans: var(--font-lexend), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
   --color-brand-50: #eef6ff;
   --color-brand-100: #d9eaff;
   --color-brand-600: #2563eb;
@@ -37,3 +37,150 @@
 @media (prefers-reduced-motion: reduce) { .st-lit { transform: none; } }
 /* Headings that get focus when a new lesson page opens don't need a focus box. */
 [tabindex="-1"]:focus { outline: none; }
+
+/* ---------------------------------------------------------------------------------------------
+   Dark mode for night study, following the device setting. Tailwind utilities read colour
+   variables, so remapping the variables turns the whole app dark: the slate scale flips, light
+   tints (-50 to -300) become dark tints, and the -700 to -900 shades used for text become light.
+   Rules here are unlayered, so they win over Tailwind's utilities.
+   Lesson animations are drawn with fixed light colours, so .st-anim stays a light card.
+   --------------------------------------------------------------------------------------------- */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --surface: #111a2b;
+    /* Key word highlight band (components/lesson/KeyTerms.tsx). */
+    --st-highlight: #6b4f10;
+    --color-slate-50: #0b1220;
+    --color-slate-100: #172133;
+    --color-slate-200: #233048;
+    --color-slate-300: #34425a;
+    --color-slate-400: #66758c;
+    --color-slate-500: #94a3b8;
+    --color-slate-600: #aab6c7;
+    --color-slate-700: #cbd5e1;
+    --color-slate-800: #e2e8f0;
+    --color-slate-900: #f1f5f9;
+
+    --color-brand-50: #14223f;
+    --color-brand-100: #1e3363;
+    --color-brand-600: #3b74f2;
+    --color-brand-700: #2f62d8;
+    --color-science-50: #0f2b2b;
+    --color-science-600: #14a596;
+    --color-maths-50: #211b42;
+    --color-maths-600: #7c62f7;
+  }
+  /* Tailwind's own families: tints from the -500 shade, text shades from the -300/-400 shades. */
+  :root {
+    --tint-base: #111a2b;
+  }
+  :root {
+    --color-amber-50: color-mix(in oklab, var(--color-amber-500) 12%, var(--tint-base));
+    --color-amber-100: color-mix(in oklab, var(--color-amber-500) 20%, var(--tint-base));
+    --color-amber-200: color-mix(in oklab, var(--color-amber-500) 32%, var(--tint-base));
+    --color-amber-300: color-mix(in oklab, var(--color-amber-500) 45%, var(--tint-base));
+    --color-amber-700: color-mix(in oklab, var(--color-amber-400) 80%, white);
+    --color-amber-800: color-mix(in oklab, var(--color-amber-400) 65%, white);
+    --color-amber-900: color-mix(in oklab, var(--color-amber-400) 50%, white);
+    --color-emerald-50: color-mix(in oklab, var(--color-emerald-500) 12%, var(--tint-base));
+    --color-emerald-100: color-mix(in oklab, var(--color-emerald-500) 20%, var(--tint-base));
+    --color-emerald-200: color-mix(in oklab, var(--color-emerald-500) 32%, var(--tint-base));
+    --color-emerald-300: color-mix(in oklab, var(--color-emerald-500) 45%, var(--tint-base));
+    --color-emerald-700: color-mix(in oklab, var(--color-emerald-400) 80%, white);
+    --color-emerald-800: color-mix(in oklab, var(--color-emerald-400) 65%, white);
+    --color-emerald-900: color-mix(in oklab, var(--color-emerald-400) 50%, white);
+    --color-green-50: color-mix(in oklab, var(--color-green-500) 12%, var(--tint-base));
+    --color-green-100: color-mix(in oklab, var(--color-green-500) 20%, var(--tint-base));
+    --color-green-200: color-mix(in oklab, var(--color-green-500) 32%, var(--tint-base));
+    --color-green-300: color-mix(in oklab, var(--color-green-500) 45%, var(--tint-base));
+    --color-green-700: color-mix(in oklab, var(--color-green-400) 80%, white);
+    --color-green-800: color-mix(in oklab, var(--color-green-400) 65%, white);
+    --color-green-900: color-mix(in oklab, var(--color-green-400) 50%, white);
+    --color-orange-50: color-mix(in oklab, var(--color-orange-500) 12%, var(--tint-base));
+    --color-orange-100: color-mix(in oklab, var(--color-orange-500) 20%, var(--tint-base));
+    --color-orange-200: color-mix(in oklab, var(--color-orange-500) 32%, var(--tint-base));
+    --color-orange-300: color-mix(in oklab, var(--color-orange-500) 45%, var(--tint-base));
+    --color-orange-700: color-mix(in oklab, var(--color-orange-400) 80%, white);
+    --color-orange-800: color-mix(in oklab, var(--color-orange-400) 65%, white);
+    --color-orange-900: color-mix(in oklab, var(--color-orange-400) 50%, white);
+    --color-red-50: color-mix(in oklab, var(--color-red-500) 12%, var(--tint-base));
+    --color-red-100: color-mix(in oklab, var(--color-red-500) 20%, var(--tint-base));
+    --color-red-200: color-mix(in oklab, var(--color-red-500) 32%, var(--tint-base));
+    --color-red-300: color-mix(in oklab, var(--color-red-500) 45%, var(--tint-base));
+    --color-red-700: color-mix(in oklab, var(--color-red-400) 80%, white);
+    --color-red-800: color-mix(in oklab, var(--color-red-400) 65%, white);
+    --color-red-900: color-mix(in oklab, var(--color-red-400) 50%, white);
+    --color-rose-50: color-mix(in oklab, var(--color-rose-500) 12%, var(--tint-base));
+    --color-rose-100: color-mix(in oklab, var(--color-rose-500) 20%, var(--tint-base));
+    --color-rose-200: color-mix(in oklab, var(--color-rose-500) 32%, var(--tint-base));
+    --color-rose-300: color-mix(in oklab, var(--color-rose-500) 45%, var(--tint-base));
+    --color-rose-700: color-mix(in oklab, var(--color-rose-400) 80%, white);
+    --color-rose-800: color-mix(in oklab, var(--color-rose-400) 65%, white);
+    --color-rose-900: color-mix(in oklab, var(--color-rose-400) 50%, white);
+    --color-violet-50: color-mix(in oklab, var(--color-violet-500) 12%, var(--tint-base));
+    --color-violet-100: color-mix(in oklab, var(--color-violet-500) 20%, var(--tint-base));
+    --color-violet-200: color-mix(in oklab, var(--color-violet-500) 32%, var(--tint-base));
+    --color-violet-300: color-mix(in oklab, var(--color-violet-500) 45%, var(--tint-base));
+    --color-violet-700: color-mix(in oklab, var(--color-violet-400) 80%, white);
+    --color-violet-800: color-mix(in oklab, var(--color-violet-400) 65%, white);
+    --color-violet-900: color-mix(in oklab, var(--color-violet-400) 50%, white);
+    --color-sky-50: color-mix(in oklab, var(--color-sky-500) 12%, var(--tint-base));
+    --color-sky-100: color-mix(in oklab, var(--color-sky-500) 20%, var(--tint-base));
+    --color-sky-200: color-mix(in oklab, var(--color-sky-500) 32%, var(--tint-base));
+    --color-sky-300: color-mix(in oklab, var(--color-sky-500) 45%, var(--tint-base));
+    --color-sky-700: color-mix(in oklab, var(--color-sky-400) 80%, white);
+    --color-sky-800: color-mix(in oklab, var(--color-sky-400) 65%, white);
+    --color-sky-900: color-mix(in oklab, var(--color-sky-400) 50%, white);
+    --color-teal-50: color-mix(in oklab, var(--color-teal-500) 12%, var(--tint-base));
+    --color-teal-100: color-mix(in oklab, var(--color-teal-500) 20%, var(--tint-base));
+    --color-teal-200: color-mix(in oklab, var(--color-teal-500) 32%, var(--tint-base));
+    --color-teal-300: color-mix(in oklab, var(--color-teal-500) 45%, var(--tint-base));
+    --color-teal-700: color-mix(in oklab, var(--color-teal-400) 80%, white);
+    --color-teal-800: color-mix(in oklab, var(--color-teal-400) 65%, white);
+    --color-teal-900: color-mix(in oklab, var(--color-teal-400) 50%, white);
+    --color-lime-50: color-mix(in oklab, var(--color-lime-500) 12%, var(--tint-base));
+    --color-lime-100: color-mix(in oklab, var(--color-lime-500) 20%, var(--tint-base));
+    --color-lime-200: color-mix(in oklab, var(--color-lime-500) 32%, var(--tint-base));
+    --color-lime-300: color-mix(in oklab, var(--color-lime-500) 45%, var(--tint-base));
+    --color-lime-700: color-mix(in oklab, var(--color-lime-400) 80%, white);
+    --color-lime-800: color-mix(in oklab, var(--color-lime-400) 65%, white);
+    --color-lime-900: color-mix(in oklab, var(--color-lime-400) 50%, white);
+  }
+
+  /* White cards become dark surfaces; white text on coloured buttons stays white. */
+  .bg-white:not(.st-anim *) { background-color: var(--surface); }
+  .bg-white\/95, .bg-white\/80 { background-color: color-mix(in oklab, var(--surface) 92%, transparent); }
+  .hover\:bg-white\/90:hover { background-color: var(--color-slate-100); }
+  /* Brand, Science and Maths -700 are card and hover backgrounds as well as text, so text gets its own shade. */
+  .text-brand-700:not(.st-anim *) { color: #9cbcff; }
+  .text-science-700 { color: #6fd8ca; }
+  .text-maths-700 { color: #bcaaff; }
+  /* The one dark-on-light control (Parent tabs): flip it. */
+  .bg-slate-900 { color: #0b1220; }
+  /* Dim backdrop behind phone sheets. */
+  .bg-slate-900\/40 { background-color: rgb(0 0 0 / 0.6); }
+
+  /* Lesson animations keep their light drawing colours on a light card. */
+  .st-anim {
+    background: #f8fafc;
+    border-radius: 0.75rem;
+    color: #0f172a;
+    --color-slate-50: #f8fafc;
+    --color-slate-100: #f1f5f9;
+    --color-slate-200: #e2e8f0;
+    --color-slate-300: #cbd5e1;
+    --color-slate-400: #94a3b8;
+    --color-slate-500: #64748b;
+    --color-slate-600: #475569;
+    --color-slate-700: #334155;
+    --color-slate-800: #1e293b;
+    --color-slate-900: #0f172a;
+    --color-sky-50: #f0f9ff;
+    --color-sky-100: #e0f2fe;
+    --color-sky-200: #bae6fd;
+    --color-sky-300: #7dd3fc;
+    --color-sky-800: #075985;
+    --color-sky-900: #0c4a6e;
+  }
+}

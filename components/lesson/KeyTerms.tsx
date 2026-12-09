@@ -93,7 +93,7 @@ export function HighlightedParagraphs({
           >
             <div aria-hidden className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-slate-200" />
             <p className="text-2xl font-bold">
-              <span className="bg-[linear-gradient(transparent_60%,#fde68a_60%)]">{openTerm.term}</span>
+              <span className="bg-[linear-gradient(transparent_60%,var(--st-highlight,#fde68a)_60%)]">{openTerm.term}</span>
             </p>
             <p className="mt-2 text-lg text-slate-800">{openTerm.meaning}</p>
             {others.length > 0 && (
@@ -130,7 +130,7 @@ function KeyWord({ text, term, open, onToggle }: { text: string; term: KeyTerm; 
         aria-expanded={open}
         aria-describedby={open ? id : undefined}
         className={`cursor-pointer rounded-sm border-b-2 border-dotted border-amber-500 px-0.5 font-semibold text-inherit ${
-          open ? "relative z-50 bg-amber-200 sm:z-auto" : "bg-[linear-gradient(transparent_55%,#fde68a_55%)]"
+          open ? "relative z-50 bg-amber-200 sm:z-auto" : "bg-[linear-gradient(transparent_55%,var(--st-highlight,#fde68a)_55%)]"
         }`}
       >
         {text}

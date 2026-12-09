@@ -22,6 +22,8 @@ import { ANIMATION_KEYS, parseVisual } from "@/lib/lesson/visual";
 import { adminPageSupabase, NoAdminAccess } from "@/lib/admin/page";
 import { parseKeyTerms } from "@/lib/lesson/key-terms";
 import { QUIZ_POOL_TARGET } from "@/lib/admin/validation";
+import { Icon } from "@/components/ui/Icon";
+import { sectionsOutOfOrder } from "@/lib/admin/section-order";
 import {
   addChapterAnimations,
   addChapterKeyTerms,
@@ -32,6 +34,7 @@ import {
   draftChapterFromPdf,
   moveLessonPage,
   moveSection,
+  sortSectionsByNumber,
   publishChapterPages,
   updateChapter,
   updateSection,
@@ -263,6 +266,20 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
             </span>
           </ActionForm>
         )}
+        {sectionsOutOfOrder(chapter.sections.map((x) => x.section_code)) && (
+          <ActionForm
+            action={sortSectionsByNumber}
+            className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4"
+          >
+            <input type="hidden" name="chapterId" value={chapter.id} />
+            <span className="flex-1 text-sm text-amber-900">
+              Sections aren&apos;t in book order, so learners see them in this order too.
+            </span>
+            <button type="submit" className={secondaryButton}>
+              Sort by section number
+            </button>
+          </ActionForm>
+        )}
         <ol className="flex flex-col gap-4">
           {chapter.sections.map((s, si) => (
             <li
@@ -270,8 +287,55 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
               id={`section-${s.id}`}
               className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5"
             >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <ActionForm action={updateSection} successMessage="Saved." className="flex flex-1 flex-wrap items-end gap-3">
+              {/* Read mode: the section at a glance; editing and deleting sit behind a tap. */}
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <h3 className="font-semibold text-slate-900">
+                    <span className="text-slate-500">{s.section_code}</span> {s.title}
+                  </h3>
+                  <p className="text-sm text-slate-500">
+                    {s.lesson_pages.length} {s.lesson_pages.length === 1 ? "page" : "pages"}
+                    {s.source_page_start != null &&
+                      ` · book p. ${s.source_page_start}${s.source_page_end != null && s.source_page_end !== s.source_page_start ? `–${s.source_page_end}` : ""}`}
+                    {` · ${questionsPerSection[si].published} of ${questionsPerSection[si].all} quiz questions live`}
+                  </p>
+                </div>
+                <details className="relative shrink-0">
+                  <summary
+                    aria-label={`More for section ${s.section_code}`}
+                    className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-slate-100"
+                  >
+                    <Icon name="more" className="h-5 w-5" />
+                  </summary>
+                  <div className="absolute right-0 z-10 mt-2 flex w-48 flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
+                    <div className="flex items-center justify-between gap-2 text-sm text-slate-600">
+                      Move
+                      <MoveButtons
+                        id={s.id}
+                        action={moveSection}
+                        isFirst={si === 0}
+                        isLast={si === chapter.sections.length - 1}
+                        label={`section ${s.section_code}`}
+                      />
+                    </div>
+                    <ActionForm
+                      action={deleteSection}
+                      confirmMessage={`Delete section ${s.section_code} and its ${s.lesson_pages.length} lesson pages?`}
+                    >
+                      <input type="hidden" name="id" value={s.id} />
+                      <button type="submit" className={`${dangerButton} w-full`}>
+                        Delete section
+                      </button>
+                    </ActionForm>
+                  </div>
+                </details>
+              </div>
+              <details className="group">
+                <summary className="cursor-pointer list-none text-sm font-semibold text-brand-700 group-open:mb-3">
+                  <Icon name="pencil" className="mr-1 inline h-4 w-4 -translate-y-px" />
+                  Edit section
+                </summary>
+                <ActionForm action={updateSection} successMessage="Saved." className="flex flex-wrap items-end gap-3">
                   <input type="hidden" name="id" value={s.id} />
                   <Field label="Section">
                     <input name="code" required maxLength={12} defaultValue={s.section_code} className={`${inputClass} w-20`} />
@@ -304,25 +368,7 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
                     Save
                   </button>
                 </ActionForm>
-                <div className="flex items-center gap-2">
-                  <MoveButtons
-                    id={s.id}
-                    action={moveSection}
-                    isFirst={si === 0}
-                    isLast={si === chapter.sections.length - 1}
-                    label={`section ${s.section_code}`}
-                  />
-                  <ActionForm
-                    action={deleteSection}
-                    confirmMessage={`Delete section ${s.section_code} and its ${s.lesson_pages.length} lesson pages?`}
-                  >
-                    <input type="hidden" name="id" value={s.id} />
-                    <button type="submit" className={dangerButton}>
-                      Delete
-                    </button>
-                  </ActionForm>
-                </div>
-              </div>
+              </details>
 
               {s.lesson_pages.length > 0 && (
                 <ol className="flex flex-col divide-y divide-slate-100 rounded-lg border border-slate-100">
@@ -334,8 +380,8 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
                       </Link>
                       {p.source === "ai_draft" && <AiBadge />}
                       {p.visual !== null && (
-                        <span title="Has a picture" className="text-sm">
-                          📊
+                        <span title="Has a picture" className="text-slate-500">
+                          <Icon name="chart" className="h-4 w-4" />
                         </span>
                       )}
                       <StatusBadge status={p.content_status} />

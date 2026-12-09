@@ -7,7 +7,7 @@ import type { StudentSummary } from "@/lib/students/active";
 import { removeChildLogin, setWeeklyEmail, withdrawConsent } from "../actions";
 import { loadParentContext } from "../context";
 import { CreateLoginForm, ResetPasswordForm, TestEmailButton } from "../forms";
-import { ConsentBanner, ParentTabs } from "../ui";
+import { ParentTabs, SetupCard } from "../ui";
 
 export default function ParentSettingsPage() {
   return (
@@ -30,7 +30,7 @@ async function ParentSettings() {
       <AppHeader showAdmin={admin} />
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
         <ParentTabs current="settings" />
-        {family && !consentCurrent && <ConsentBanner again={consent === "granted"} />}
+        {family && !consentCurrent && <SetupCard again={consent === "granted"} hasChild={children.length > 0} />}
         {children.length > 0 && (
           <section aria-labelledby="logins" className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-6">
             <h2 id="logins" className="text-lg font-semibold">

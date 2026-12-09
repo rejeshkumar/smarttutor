@@ -102,7 +102,60 @@ async function Students({ searchParams }: { searchParams: Promise<Record<string,
       {shown.length === 0 ? (
         <p className="text-slate-600">No students yet.</p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <>
+          {/* Phones: one card per student, with Nudge only when one is due. */}
+          <ul className="flex flex-col gap-3 sm:hidden">
+            {shown.map(({ a, s }) => {
+              const q = quiz?.get(a.student_id);
+              return (
+                <li key={a.student_id} className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <Link href={`/admin/students/${a.student_id}`} className="flex min-w-0 flex-col">
+                      <span className="truncate font-semibold text-slate-900">{a.display_name}</span>
+                      <span className="text-[13px] text-slate-500">Grade {a.grade_level}</span>
+                    </Link>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${
+                        s.need ? "bg-orange-100 text-orange-800" : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {s.need ? s.need.label : s.note}
+                    </span>
+                  </div>
+                  <dl className="grid grid-cols-3 gap-2 text-sm">
+                    <div>
+                      <dt className="text-[12px] text-slate-500">Last active</dt>
+                      <dd className="text-slate-800">{a.last_seen_at ? formatLastActive(a.last_seen_at, now) : "Never"}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-[12px] text-slate-500">This week</dt>
+                      <dd className="text-slate-800">{a.week_seconds > 0 ? formatDuration(a.week_seconds) : "—"}</dd>
+                    </div>
+                    {quiz && (
+                      <div>
+                        <dt className="text-[12px] text-slate-500">Quick checks</dt>
+                        <dd className="text-slate-800">{q ? `${q.sectionsPassed}/${q.sectionsTried} · ${percentRight(q)}` : "—"}</dd>
+                      </div>
+                    )}
+                  </dl>
+                  <p className="text-[13px] text-slate-500">{s.blocked ?? lastNudgeText(a, now)}</p>
+                  {s.need && !s.blocked ? (
+                    <Link
+                      href={`/admin/students/${a.student_id}?nudge=1`}
+                      className="flex h-11 items-center justify-center rounded-xl bg-brand-600 text-sm font-semibold text-white hover:bg-brand-700"
+                    >
+                      Nudge {a.display_name.split(" ")[0]}
+                    </Link>
+                  ) : (
+                    <Link href={`/admin/students/${a.student_id}`} className="text-sm font-semibold text-brand-700">
+                      See progress
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white sm:block">
           <table className="w-full min-w-[820px] text-left text-[15px]">
             <thead className="text-[13px] text-slate-500">
               <tr>
@@ -168,6 +221,7 @@ async function Students({ searchParams }: { searchParams: Promise<Record<string,
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       <p className="text-sm text-slate-500">

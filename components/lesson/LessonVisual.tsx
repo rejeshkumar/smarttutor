@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Diagram, LessonVisual } from "@/lib/lesson/visual";
 import { ANIMATION_COMPONENTS } from "./animations";
+import { Icon } from "@/components/ui/Icon";
 
 /** A lesson page's animation and diagram, drawn in the app's own style from stored data. */
 export function LessonVisualBlock({ visual, part }: { visual: LessonVisual | null; part?: "animation" | "diagram" }) {
@@ -76,7 +77,7 @@ export function DiagramView({ diagram }: { diagram: Diagram }) {
   return (
     <figure ref={ref} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
       <div className="flex items-center justify-between gap-3">
-        <figcaption className="text-xs font-semibold uppercase tracking-wide text-slate-600">📊 {diagram.title}</figcaption>
+        <figcaption className="text-xs font-semibold uppercase tracking-wide text-slate-600"><Icon name="chart" className="mr-1.5 inline h-4 w-4 -translate-y-px" />{diagram.title}</figcaption>
         {process && (
           <button
             type="button"
@@ -154,7 +155,7 @@ function Cycle({ diagram, active }: { diagram: Diagram; active: number | null })
         ))}
       </ol>
       <p className="text-center text-sm text-slate-600" aria-label="Then it starts again">
-        🔄 After step {diagram.items.length}, it goes back to step 1 and repeats.
+        <Icon name="repeat" className="mr-1 inline h-4 w-4" />After step {diagram.items.length}, it goes back to step 1 and repeats.
       </p>
     </div>
   );
