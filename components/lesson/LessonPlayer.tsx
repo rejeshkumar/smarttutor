@@ -21,11 +21,13 @@ type Props = {
   quizStatus: SectionQuizState[];
   /** Sections the learner has opened a page in; they never lock. */
   startedSectionIds: string[];
+  /** The chapter has a chapter test (published written questions). */
+  hasExam?: boolean;
 };
 
 type View = { kind: "page" } | { kind: "quiz"; sectionId: string } | { kind: "keywords" };
 
-export function LessonPlayer({ chapter, studentId, initialPageId, completedPageIds, quizStatus, startedSectionIds }: Props) {
+export function LessonPlayer({ chapter, studentId, initialPageId, completedPageIds, quizStatus, startedSectionIds, hasExam = false }: Props) {
   const router = useRouter();
   const pages = useMemo(
     () => chapter.sections.flatMap((s) => s.pages.map((p) => ({ ...p, sectionCode: s.code, sectionTitle: s.title }))),
@@ -127,6 +129,8 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
       return;
     }
     if (next) goTo(index + 1);
+    // The end of the chapter leads into the chapter test once the last page is done.
+    else if (hasExam && completed.has(page.id)) router.push(`/exam/${chapter.slug}`);
   }
 
   function quizPassed(sectionId: string) {
@@ -259,6 +263,18 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
             <span className="flex-1">Key words</span>
             <span className="text-xs font-normal text-slate-500">{keyWords.length}</span>
           </button>
+        </li>
+      )}
+      {hasExam && (
+        <li>
+          <Link
+            href={`/exam/${chapter.slug}`}
+            className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left font-semibold hover:bg-slate-100"
+          >
+            <Icon name="file" className="h-4 w-4 shrink-0 text-slate-500" />
+            <span className="flex-1">Chapter test</span>
+            <span className="text-xs font-normal text-slate-500">MCQ + written</span>
+          </Link>
         </li>
       )}
     </ol>
@@ -484,7 +500,9 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
               ? "Quick check →"
               : isLast
                 ? completed.has(page.id)
-                  ? "Chapter complete ✓"
+                  ? hasExam
+                    ? "Take the chapter test →"
+                    : "Chapter complete ✓"
                   : "Finish chapter"
                 : "Got it, next page"}
           </button>

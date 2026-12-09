@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/layout/AppHeader";
-import { loadChildReport, loadQuizAttempts } from "@/lib/parent/load";
+import { loadChildReport, loadExamAttempts, loadQuizAttempts, type ExamAttemptRow } from "@/lib/parent/load";
 import { buildQuizReport, type QuizReport } from "@/lib/parent/quiz";
 import { type ChildReport, formatDuration, formatLastActive } from "@/lib/parent/report";
 import { chaptersInProgress, weekDetail, weekHeadline } from "@/lib/parent/summary";
 import { talkingPoints, weekChange } from "@/lib/parent/talk";
 import type { StudentSummary } from "@/lib/students/active";
 import { loadParentContext } from "./context";
-import { ParentTabs, ProgressBar, QuickChecks, SetupCard, TalkPoints, WeekStrip } from "./ui";
+import { ChapterTests, ParentTabs, ProgressBar, QuickChecks, SetupCard, TalkPoints, WeekStrip } from "./ui";
 
 type SearchParams = Promise<{ child?: string }>;
 
@@ -25,12 +25,19 @@ async function ParentProgress({ searchParams }: { searchParams: SearchParams }) 
   const { supabase, admin, children, family, consent, consentCurrent } = ctx;
   const child = children.find((c) => c.id === picked) ?? children[0];
   const now = new Date();
-  const [report, attempts] = child
-    ? await Promise.all([loadChildReport(supabase, child, now), loadQuizAttempts(supabase, [child.id]).catch((error: unknown) => {
-        console.error("parent view: quick-check scores failed to load", error);
-        return [];
-      })])
-    : [null, []];
+  const [report, attempts, tests] = child
+    ? await Promise.all([
+        loadChildReport(supabase, child, now),
+        loadQuizAttempts(supabase, [child.id]).catch((error: unknown) => {
+          console.error("parent view: quick-check scores failed to load", error);
+          return [];
+        }),
+        loadExamAttempts(supabase, [child.id]).catch((error: unknown) => {
+          console.error("parent view: chapter tests failed to load", error);
+          return [];
+        }),
+      ])
+    : [null, [], []];
   const quiz = report ? buildQuizReport(report, attempts) : null;
 
   return (
@@ -52,7 +59,7 @@ async function ParentProgress({ searchParams }: { searchParams: SearchParams }) 
           <ChildPicker kids={children} selected={child.id} />
         )}
 
-        {child && report && quiz && <ChildProgress child={child} report={report} quiz={quiz} now={now} />}
+        {child && report && quiz && <ChildProgress child={child} report={report} quiz={quiz} tests={tests} now={now} />}
 
         {family && (
           <p className="text-sm text-slate-600">
@@ -93,7 +100,19 @@ function ChildPicker({ kids, selected }: { kids: StudentSummary[]; selected: str
   );
 }
 
-function ChildProgress({ child, report, quiz, now }: { child: StudentSummary; report: ChildReport; quiz: QuizReport; now: Date }) {
+function ChildProgress({
+  child,
+  report,
+  quiz,
+  tests,
+  now,
+}: {
+  child: StudentSummary;
+  report: ChildReport;
+  quiz: QuizReport;
+  tests: ExamAttemptRow[];
+  now: Date;
+}) {
   const inProgress = chaptersInProgress(report);
   const detail = weekDetail(report);
   const lastActive = formatLastActive(report.lastActiveAt, now);
@@ -151,6 +170,8 @@ function ChildProgress({ child, report, quiz, now }: { child: StudentSummary; re
           </ul>
         </section>
       )}
+
+      <ChapterTests tests={tests} now={now} />
 
       <QuickChecks quiz={quiz} now={now} />
 
