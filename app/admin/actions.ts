@@ -14,6 +14,7 @@ import {
   pickAnimations,
 } from "@/lib/ai/draft";
 import { parseKeyTerms } from "@/lib/lesson/key-terms";
+import { compareSectionCodes } from "@/lib/admin/section-order";
 import { AiProviderError, aiProvider } from "@/lib/ai/provider";
 import {
   ChapterInput,
@@ -592,6 +593,27 @@ export async function moveSection(_prev: ActionState, form: FormData): Promise<A
     .order("sequence");
   if (error) return friendly(error, "section");
   return swapSequence(supabase, "sections", siblings, parsed.data.id, parsed.data.direction);
+}
+
+/** Put a chapter's sections in book order (7.1, 7.2 ... 7.10), for learners and the editor alike. */
+export async function sortSectionsByNumber(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const chapterId = z.uuid().safeParse(idFrom(form, "chapterId"));
+  if (!chapterId.success) return { error: "That chapter no longer exists." };
+  const { data: sections, error } = await supabase
+    .from("sections")
+    .select("id, section_code, sequence")
+    .eq("chapter_id", chapterId.data)
+    .order("sequence");
+  if (error) return friendly(error, "section");
+  const sorted = [...sections].sort((a, b) => compareSectionCodes(a.section_code, b.section_code));
+  for (const [i, s] of sorted.entries()) {
+    if (s.sequence === i + 1) continue;
+    const { error: updateError } = await supabase.from("sections").update({ sequence: i + 1 }).eq("id", s.id);
+    if (updateError) return friendly(updateError, "section");
+  }
+  return saved();
 }
 
 // ---------------------------------------------------------------------------
