@@ -2,13 +2,21 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-/** Curriculum / Students switch at the top of every admin page. */
+type Section = "curriculum" | "students" | "usage";
+
+/** Curriculum / Students / Usage switch at the top of every admin page. */
 export function AdminTabs() {
-  return <Tabs students={usePathname().startsWith("/admin/students")} />;
+  const path = usePathname();
+  const current: Section = path.startsWith("/admin/students")
+    ? "students"
+    : path.startsWith("/admin/usage")
+      ? "usage"
+      : "curriculum";
+  return <Tabs current={current} />;
 }
 
-/** The tabs themselves; with students undefined (while loading) neither tab is marked. */
-export function Tabs({ students }: { students?: boolean }) {
+/** The tabs themselves; with current undefined (while loading) no tab is marked. */
+export function Tabs({ current }: { current?: Section }) {
   const tab = (active: boolean, href: string, label: string) => (
     <Link
       href={href}
@@ -22,8 +30,9 @@ export function Tabs({ students }: { students?: boolean }) {
   );
   return (
     <nav aria-label="Admin pages" className="-mb-2 flex gap-1">
-      {tab(students === false, "/admin", "Curriculum")}
-      {tab(students === true, "/admin/students", "Students")}
+      {tab(current === "curriculum", "/admin", "Curriculum")}
+      {tab(current === "students", "/admin/students", "Students")}
+      {tab(current === "usage", "/admin/usage", "Usage")}
     </nav>
   );
 }
