@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 
@@ -68,12 +69,10 @@ export function SectionQuiz({ studentId, section, nextLabel, onPassed, onNext, o
     headingRef.current?.focus({ preventScroll: true });
   }, [index, result, attempt?.id]);
 
-  // On a phone the reason can sit below the screen; bring it into view after each answer.
+  // The feedback panel is pinned to the bottom; move focus to its button for keyboard users.
   const answered = Boolean(feedback[index]);
   useEffect(() => {
-    if (!answered) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    feedbackRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest" });
+    if (answered) feedbackRef.current?.querySelector("button")?.focus({ preventScroll: true });
   }, [answered, index]);
 
   async function choose(option: number) {
@@ -112,14 +111,27 @@ export function SectionQuiz({ studentId, section, nextLabel, onPassed, onNext, o
     }
   }
 
+  // Focus mode: a slim bar with a way out, the section and one dash per question replace the
+  // chapter card, so on a phone the question starts at the top of the screen.
   const header = (
-    <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
-      <span>
-        {section.code} {section.title}
+    <div className="mx-auto flex w-full max-w-2xl items-center gap-3">
+      <Link
+        href="/dashboard"
+        aria-label="Leave the quick check"
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50 lg:hidden"
+      >
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </Link>
+      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-700">
+        Quick check · {section.code} {section.title}
       </span>
       {attempt && !showResult() && (
-        <span>
-          Question {index + 1} of {attempt.questions.length}
+        <span className="flex shrink-0 gap-1.5" aria-label={`Question ${index + 1} of ${attempt.questions.length}`}>
+          {attempt.questions.map((x, i) => (
+            <span key={x.id} className={`h-1.5 w-6 rounded-full ${i <= index ? "bg-brand-600" : "bg-slate-200"}`} />
+          ))}
         </span>
       )}
     </div>
@@ -227,18 +239,15 @@ export function SectionQuiz({ studentId, section, nextLabel, onPassed, onNext, o
   return (
     <div className="flex flex-col gap-4">
       {header}
-      <section className="mx-auto flex w-full max-w-2xl flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <div className="flex items-center gap-3">
-          <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">Quick check</span>
-          <span className="flex gap-1.5" aria-hidden>
-            {attempt.questions.map((x, i) => (
-              <span key={x.id} className={`h-1.5 w-7 rounded-full ${i <= index ? "bg-brand-600" : "bg-slate-200"}`} />
-            ))}
-          </span>
+      <section className="mx-auto flex w-full max-w-2xl flex-col gap-4 pt-2 sm:rounded-2xl sm:border sm:border-slate-200 sm:bg-white sm:p-8 sm:shadow-sm">
+        <div className="flex flex-col gap-1.5">
+          <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold leading-snug outline-none">
+            {q.prompt}
+          </h1>
+          <p className="text-sm text-slate-500">
+            Question {index + 1} of {attempt.questions.length} · get {attempt.passMark} right to open the next section
+          </p>
         </div>
-        <h1 ref={headingRef} tabIndex={-1} className="text-xl font-bold leading-snug outline-none">
-          {q.prompt}
-        </h1>
         <div className="flex flex-col gap-2.5" role="group" aria-label="Answers">
           {q.options.map((opt, i) => {
             const right = f && i === f.correctOption;
@@ -249,48 +258,58 @@ export function SectionQuiz({ studentId, section, nextLabel, onPassed, onNext, o
                 type="button"
                 disabled={Boolean(f) || busy}
                 onClick={() => choose(i)}
-                className={`flex items-start gap-3 rounded-xl border-2 px-4 py-3 text-left text-base transition ${
+                className={`flex min-h-14 items-center gap-3 rounded-2xl border-2 px-3 py-2.5 text-left text-base font-medium transition ${
                   right
-                    ? "border-emerald-500 bg-emerald-50"
+                    ? "border-emerald-400 bg-emerald-50"
                     : wrong
-                      ? "border-rose-400 bg-rose-50"
+                      ? "border-orange-300 bg-orange-50"
                       : "border-slate-200 bg-white enabled:hover:border-brand-600 enabled:hover:bg-brand-50"
                 } ${f && !right && !wrong ? "opacity-60" : ""}`}
               >
-                <span className="font-semibold text-slate-500">{LETTERS[i]}</span>
+                <span
+                  aria-hidden
+                  className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm font-semibold ${
+                    right ? "bg-emerald-600 text-white" : wrong ? "bg-orange-600 text-white" : "bg-slate-100 text-slate-500"
+                  }`}
+                >
+                  {LETTERS[i]}
+                </span>
                 <span className="flex-1">{opt}</span>
-                {right && <span aria-label="right answer">✓</span>}
-                {wrong && <span aria-label="your answer, wrong">✗</span>}
+                {right && <span className="shrink-0 text-xs font-semibold text-emerald-700">Correct</span>}
+                {wrong && <span className="shrink-0 text-xs font-semibold text-orange-700">Your answer</span>}
               </button>
             );
           })}
         </div>
-        <div ref={feedbackRef} aria-live="polite" className="scroll-mb-24">
-          {f && (
-            <p className="rounded-xl bg-slate-100 px-4 py-3 text-sm leading-6 text-slate-700">
-              <strong className={f.correct ? "text-emerald-700" : "text-rose-700"}>{f.correct ? "Right! " : "Not quite. "}</strong>
-              {f.explanation}
-            </p>
-          )}
-          {loadError && (
-            <p role="alert" className="text-sm text-rose-700">
-              {loadError}
-            </p>
-          )}
-        </div>
+        {loadError && (
+          <p role="alert" className="text-sm text-rose-700">
+            {loadError}
+          </p>
+        )}
+        {/* Room for the feedback panel so it never covers the last answer. */}
+        {f && <div aria-hidden className="h-40" />}
       </section>
-      {bar(
-        <>
-          <span className="text-sm text-slate-500">Get {attempt.passMark} right to open the next section</span>
-          <button
-            type="button"
-            disabled={!f}
-            onClick={() => setIndex((i) => i + 1)}
-            className="rounded-lg bg-brand-600 px-5 py-2 font-semibold text-white hover:bg-brand-700 disabled:opacity-40"
+      {f && (
+        <div ref={feedbackRef} className="fixed inset-x-0 bottom-0 z-10 rounded-t-3xl bg-white shadow-[0_-8px_24px_rgba(15,23,42,0.1)]">
+          <div
+            aria-live="polite"
+            className="mx-auto flex max-w-7xl flex-col gap-3 px-4 pt-4 pb-5 sm:flex-row sm:items-center sm:gap-6 sm:px-6 lg:pl-[calc(17rem+3.5rem)]"
           >
-            {isLastQuestion ? "See my score" : "Next question"}
-          </button>
-        </>,
+            <div className="flex-1">
+              <p className={`font-semibold ${f.correct ? "text-emerald-700" : "text-orange-700"}`}>
+                {f.correct ? "Right!" : "Not quite"}
+              </p>
+              {f.explanation && <p className="mt-1 text-sm leading-6 text-slate-700">{f.explanation}</p>}
+            </div>
+            <button
+              type="button"
+              onClick={() => setIndex((i) => i + 1)}
+              className="h-12 shrink-0 rounded-2xl bg-brand-600 px-6 font-semibold text-white hover:bg-brand-700"
+            >
+              {isLastQuestion ? "See my score" : "Next question"}
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

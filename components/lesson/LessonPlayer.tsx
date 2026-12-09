@@ -299,8 +299,8 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
       </nav>
 
       <div className="flex min-w-0 flex-col gap-4">
-        {/* Phones and tablets: contents fold away above the lesson. */}
-        <div className="flex flex-col gap-3 lg:hidden">
+        {/* Phones and tablets: contents fold away above the lesson. A quick check hides them (focus mode). */}
+        <div className={`flex flex-col gap-3 lg:hidden ${view.kind === "quiz" ? "hidden" : ""}`}>
           <Link href="/dashboard" className="text-sm text-brand-700 underline">
             ← Dashboard
           </Link>
