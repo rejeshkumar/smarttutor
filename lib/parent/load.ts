@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { listChapterTrees, listCurriculum } from "@/lib/curriculum/repository";
+import type { QuizAttemptRow } from "@/lib/parent/quiz";
 import { buildChildReport, type ChildReport, lastSevenDays } from "@/lib/parent/report";
 import type { Database } from "@/lib/supabase/database.types";
 import type { ServerSupabase } from "@/lib/supabase/server";
@@ -45,4 +46,29 @@ export async function loadChildReport(
     daily.data,
     now,
   );
+}
+
+/**
+ * A learner's finished quick checks. Parents read them through Row Level Security; the admin
+ * pages pass the secret-key client after checking the admin role. Pass no ids for every learner.
+ */
+export async function loadQuizAttempts(client: SupabaseClient<Database>, studentIds?: string[]): Promise<QuizAttemptRow[]> {
+  let query = client
+    .from("quiz_attempts")
+    .select("student_id, section_id, chapter_id, score, total, passed, completed_at")
+    .not("completed_at", "is", null)
+    .order("completed_at", { ascending: false })
+    .limit(5000);
+  if (studentIds) query = query.in("student_id", studentIds);
+  const { data, error } = await query;
+  if (error) throw error;
+  return data.map((a) => ({
+    studentId: a.student_id,
+    sectionId: a.section_id,
+    chapterId: a.chapter_id,
+    score: a.score ?? 0,
+    total: a.total,
+    passed: Boolean(a.passed),
+    completedAt: a.completed_at!,
+  }));
 }

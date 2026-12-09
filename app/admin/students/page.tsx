@@ -5,6 +5,9 @@ import { Suspense } from "react";
 import { isFullAdmin } from "@/lib/admin/auth";
 import { lastNudgeText, NEVER_STARTED_AFTER_DAYS, NUDGE_AFTER_DAYS, studentStatus } from "@/lib/admin/students";
 import { listStudentActivity } from "@/lib/admin/students-data";
+import { loadQuizAttempts } from "@/lib/parent/load";
+import { percentRight, quizTotalsByStudent } from "@/lib/parent/quiz";
+import { createAdminSupabase } from "@/lib/supabase/admin";
 import { formatDuration, formatLastActive } from "@/lib/parent/report";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { NoStudentsAccess } from "./ui";
@@ -27,6 +30,9 @@ async function Students({ searchParams }: { searchParams: Promise<Record<string,
   await io();
   const now = new Date();
   const rows = (await listStudentActivity(supabase)).map((a) => ({ a, s: studentStatus(a, now) }));
+  // Quick-check scores are read with the server secret key, now that we know this is an admin.
+  const adminDb = createAdminSupabase();
+  const quiz = adminDb ? quizTotalsByStudent(await loadQuizAttempts(adminDb)) : null;
   const grades = [...new Set(rows.map((r) => r.a.grade_level))].sort((x, y) => Number(x) - Number(y));
   const grade = typeof params.grade === "string" && grades.includes(params.grade) ? params.grade : null;
   const inGrade = rows.filter((r) => !grade || r.a.grade_level === grade);
@@ -78,12 +84,13 @@ async function Students({ searchParams }: { searchParams: Promise<Record<string,
         <p className="text-slate-600">No students yet.</p>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-          <table className="w-full min-w-[720px] text-left text-[15px]">
+          <table className="w-full min-w-[820px] text-left text-[15px]">
             <thead className="text-[13px] text-slate-500">
               <tr>
                 <th className="px-5 py-3 font-semibold">Student</th>
                 <th className="px-3 py-3 font-semibold">Last active</th>
                 <th className="px-3 py-3 font-semibold">This week</th>
+                {quiz && <th className="px-3 py-3 font-semibold">Quick checks</th>}
                 <th className="px-3 py-3 font-semibold">Why</th>
                 <th className="px-5 py-3">
                   <span className="sr-only">Action</span>
@@ -101,6 +108,18 @@ async function Students({ searchParams }: { searchParams: Promise<Record<string,
                   </td>
                   <td className="px-3 py-3.5 text-slate-700">{a.last_seen_at ? formatLastActive(a.last_seen_at, now) : "Never"}</td>
                   <td className="px-3 py-3.5 text-slate-700">{a.week_seconds > 0 ? formatDuration(a.week_seconds) : "—"}</td>
+                  {quiz && (
+                    <td className="px-3 py-3.5 text-slate-700">
+                      {quiz.get(a.student_id) ? (
+                        <>
+                          {quiz.get(a.student_id)!.sectionsPassed} of {quiz.get(a.student_id)!.sectionsTried} passed
+                          <div className="text-[13px] text-slate-500">{percentRight(quiz.get(a.student_id)!)} right</div>
+                        </>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                  )}
                   <td className="px-3 py-3.5">
                     <span
                       className={`inline-block rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${

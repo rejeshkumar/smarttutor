@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/layout/AppHeader";
-import { loadChildReport } from "@/lib/parent/load";
+import { loadChildReport, loadQuizAttempts } from "@/lib/parent/load";
+import { buildQuizReport, type QuizReport } from "@/lib/parent/quiz";
 import { type ChildReport, formatDuration, formatLastActive } from "@/lib/parent/report";
 import { chaptersInProgress, weekDetail, weekHeadline } from "@/lib/parent/summary";
 import type { StudentSummary } from "@/lib/students/active";
 import { loadParentContext } from "./context";
-import { ConsentBanner, ParentTabs, ProgressBar, WeekStrip } from "./ui";
+import { ConsentBanner, ParentTabs, ProgressBar, QuickChecks, WeekStrip } from "./ui";
 
 type SearchParams = Promise<{ child?: string }>;
 
@@ -23,7 +24,10 @@ async function ParentProgress({ searchParams }: { searchParams: SearchParams }) 
   const { supabase, admin, children, family, consent, consentCurrent } = ctx;
   const child = children.find((c) => c.id === picked) ?? children[0];
   const now = new Date();
-  const report = child ? await loadChildReport(supabase, child, now) : null;
+  const [report, attempts] = child
+    ? await Promise.all([loadChildReport(supabase, child, now), loadQuizAttempts(supabase, [child.id])])
+    : [null, []];
+  const quiz = report ? buildQuizReport(report, attempts) : null;
 
   return (
     <>
@@ -44,7 +48,7 @@ async function ParentProgress({ searchParams }: { searchParams: SearchParams }) 
           <ChildPicker kids={children} selected={child.id} />
         )}
 
-        {child && report && <ChildProgress child={child} report={report} now={now} />}
+        {child && report && quiz && <ChildProgress child={child} report={report} quiz={quiz} now={now} />}
 
         {family && (
           <p className="text-sm text-slate-600">
@@ -85,7 +89,7 @@ function ChildPicker({ kids, selected }: { kids: StudentSummary[]; selected: str
   );
 }
 
-function ChildProgress({ child, report, now }: { child: StudentSummary; report: ChildReport; now: Date }) {
+function ChildProgress({ child, report, quiz, now }: { child: StudentSummary; report: ChildReport; quiz: QuizReport; now: Date }) {
   const inProgress = chaptersInProgress(report);
   const detail = weekDetail(report);
   const lastActive = formatLastActive(report.lastActiveAt, now);
@@ -120,6 +124,8 @@ function ChildProgress({ child, report, now }: { child: StudentSummary; report: 
                   </span>
                   <span className="text-sm text-slate-500">
                     Last opened {formatLastActive(ch.lastSeenAt, now)} · {formatDuration(ch.seconds)} spent
+                    {quiz.byChapter[ch.id] &&
+                      ` · ${quiz.byChapter[ch.id].passed} of ${quiz.byChapter[ch.id].tried} quick checks passed`}
                   </span>
                 </div>
                 <div className="flex w-full flex-col gap-1.5 sm:w-44">
@@ -133,6 +139,8 @@ function ChildProgress({ child, report, now }: { child: StudentSummary; report: 
           </ul>
         </section>
       )}
+
+      <QuickChecks quiz={quiz} now={now} />
 
       {report.subjects.length === 0 && (
         <p className="text-sm text-slate-600">No subjects are published for Grade {child.gradeLevel} yet.</p>
