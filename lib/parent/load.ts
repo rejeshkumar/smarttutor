@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { listChapterTrees, listCurriculum } from "@/lib/curriculum/repository";
 import type { QuizAttemptRow } from "@/lib/parent/quiz";
-import { buildChildReport, type ChildReport, lastSevenDays } from "@/lib/parent/report";
+import { buildChildReport, type ChildReport, previousWeekStart } from "@/lib/parent/report";
 import type { Database } from "@/lib/supabase/database.types";
 import type { ServerSupabase } from "@/lib/supabase/server";
 
@@ -13,7 +13,8 @@ export async function loadChildReport(
   now: Date,
 ): Promise<ChildReport> {
   const supabase = client as unknown as ServerSupabase;
-  const weekStart = lastSevenDays(now)[0];
+  // Two weeks, so the Parent view can compare with the week before.
+  const weekStart = previousWeekStart(now);
   const [curriculum, progress, daily] = await Promise.all([
     listCurriculum(supabase, { grade: child.gradeLevel }),
     supabase

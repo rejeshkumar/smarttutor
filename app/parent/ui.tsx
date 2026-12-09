@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { type QuizReport, quizHeadline, triesText } from "@/lib/parent/quiz";
 import { type ChildReport, formatDuration, formatLastActive, INDIA_TZ } from "@/lib/parent/report";
+import type { TalkPoint } from "@/lib/parent/talk";
+import { Icon } from "@/components/ui/Icon";
 
 /** Progress / Settings switch shown at the top of both Parent pages. */
 export function ParentTabs({ current }: { current: "progress" | "settings" }) {
@@ -23,18 +25,92 @@ export function ParentTabs({ current }: { current: "progress" | "settings" }) {
   );
 }
 
-export function ConsentBanner({ again }: { again: boolean }) {
+/** Consent shown as the last step of setting up, not as a warning. */
+export function SetupCard({ again, hasChild }: { again: boolean; hasChild: boolean }) {
+  if (again) {
+    return (
+      <section aria-label="Consent update" className="flex flex-col gap-3 rounded-2xl border border-brand-100 bg-brand-50 p-5">
+        <h2 className="font-semibold text-slate-900">We&apos;ve updated how we use children&apos;s data</h2>
+        <p className="text-slate-700">Please read the change and give consent again. Child logins and the weekly email wait until you do.</p>
+        <Link href="/parent/consent" className="self-start rounded-xl bg-brand-600 px-4 py-2.5 font-semibold text-white hover:bg-brand-700">
+          Review the change
+        </Link>
+      </section>
+    );
+  }
+  const steps = [
+    { label: "Create your parent account", done: true },
+    { label: "Add your child", done: hasChild },
+    { label: "Give parent consent", done: false, note: "Needed for your child's own login and the weekly email." },
+  ];
+  const left = steps.filter((s) => !s.done).length;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4">
-      <p className="text-amber-900">
-        {again
-          ? "We've updated how we use children's data. Please review and give consent again."
-          : "Please give parent consent. It's needed for your children's own logins and the weekly email."}
-      </p>
-      <Link href="/parent/consent" className="rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-700">
-        Review and give consent
+    <section aria-labelledby="setup" className="flex flex-col gap-4 rounded-2xl border border-brand-100 bg-brand-50 p-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="setup" className="font-semibold text-slate-900">
+          Finish setup
+        </h2>
+        <span className="text-sm font-medium text-brand-700">
+          {left} {left === 1 ? "step" : "steps"} left
+        </span>
+      </div>
+      <ol className="flex flex-col gap-3">
+        {steps.map((s) => (
+          <li key={s.label} className="flex items-start gap-3">
+            <span
+              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                s.done ? "bg-brand-600 text-white" : "border-2 border-brand-600 bg-white"
+              }`}
+            >
+              {s.done && <Icon name="check" className="h-4 w-4" />}
+            </span>
+            <span className="flex flex-col">
+              <span className={s.done ? "text-slate-500 line-through decoration-slate-300" : "font-medium text-slate-900"}>{s.label}</span>
+              {!s.done && s.note && <span className="text-sm text-slate-600">{s.note}</span>}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <Link
+        href={hasChild ? "/parent/consent" : "/dashboard"}
+        className="flex h-12 items-center justify-center rounded-xl bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700 sm:self-start"
+      >
+        {hasChild ? "Give consent" : "Add your child"}
       </Link>
-    </div>
+    </section>
+  );
+}
+
+/** "Praise" and "Ask about": what to say to the child tonight. */
+export function TalkPoints({ name, points }: { name: string; points: TalkPoint[] }) {
+  if (points.length === 0) return null;
+  return (
+    <section aria-labelledby="talk" className="flex flex-col gap-3">
+      <h2 id="talk" className="text-lg font-semibold">
+        Talk with {name} tonight
+      </h2>
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {points.map((p) => (
+          <li
+            key={p.kind}
+            className={`flex flex-col gap-2 rounded-2xl border p-5 ${
+              p.kind === "praise" ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50"
+            }`}
+          >
+            <span
+              className={`flex items-center gap-2 text-sm font-semibold uppercase tracking-wide ${
+                p.kind === "praise" ? "text-emerald-800" : "text-amber-900"
+              }`}
+            >
+              <Icon name={p.kind === "praise" ? "star" : "chat"} className="h-4 w-4" />
+              {p.kind === "praise" ? "Praise" : "Ask about"}
+            </span>
+            <p className="text-slate-700">{p.what}</p>
+            <p className="font-medium text-slate-900">{p.say}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

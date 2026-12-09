@@ -53,6 +53,7 @@ describe("buildChildReport", () => {
     expect(report.week.seconds).toBe(420);
     expect(report.week.pagesCompleted).toBe(1);
     expect(report.week.days).toHaveLength(7);
+    expect(report.week.previousSeconds).toBe(999); // 30 Nov is in the week before
     const ch = report.subjects[0].chapters[0];
     expect(ch.pagesDone).toBe(2);
     expect(ch.seconds).toBe(480);
