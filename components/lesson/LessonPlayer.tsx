@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ChapterWithLessons } from "@/lib/curriculum/repository";
+import { parseFormula } from "@/lib/lesson/formula";
 import { chapterKeyTerms, lockedSections, type SectionQuizState } from "@/lib/lesson/key-terms";
 import { HighlightedParagraphs, KeyWordsList } from "./KeyTerms";
 import { LessonVisualBlock } from "./LessonVisual";
@@ -51,6 +52,18 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
     [chapter.sections, quiz, started],
   );
   const keyWords = useMemo(() => chapterKeyTerms(chapter.sections.flatMap((s) => s.pages)), [chapter.sections]);
+  // Which sections use each key word, so its sheet can say "Also in 6.1, 7.2".
+  const termSections = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const s of chapter.sections)
+      for (const p of s.pages)
+        for (const t of p.keyTerms) {
+          const list = map.get(t.term.toLowerCase()) ?? [];
+          if (!list.includes(s.code)) list.push(s.code);
+          map.set(t.term.toLowerCase(), list);
+        }
+    return map;
+  }, [chapter.sections]);
   const { state: saveState, save } = useProgressSync();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
@@ -259,31 +272,45 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
     </div>
   );
 
+  // One accent per page: the formula is typeset, Remember is a quiet note with a coloured edge,
+  // and the rest read as short lines with an icon, so the page is one story, not a stack of boxes.
   const callouts: ReactNode[] = [];
+  if (page.formula) callouts.push(<FormulaCard key="formula" text={page.formula} />);
   if (page.keyPoint)
     callouts.push(
-      <Callout key="key" tone="violet" label="Remember" emoji="💡">
-        <span className="font-medium">{page.keyPoint}</span>
-      </Callout>,
-    );
-  if (page.formula)
-    callouts.push(
-      <Callout key="formula" tone="brand" label="Formula" emoji="🧮">
-        <span className="font-mono text-lg">{page.formula}</span>
-      </Callout>,
+      <div key="key" className="border-l-4 border-violet-500 py-0.5 pl-4">
+        <p className="text-xs font-semibold text-violet-700">Remember</p>
+        <p className="font-medium text-slate-800">{page.keyPoint}</p>
+      </div>,
     );
   if (page.practicalExample)
     callouts.push(
-      <Callout key="real" tone="amber" label="In real life" emoji="🏠">
+      <IconLine key="real" icon="pin" label="In real life">
         {page.practicalExample}
-      </Callout>,
+      </IconLine>,
     );
   if (page.activity)
     callouts.push(
-      <Callout key="try" tone="emerald" label="Try this" emoji="🧪">
+      <IconLine key="try" icon="flask" label="Try this">
         {page.activity}
-      </Callout>,
+      </IconLine>,
     );
+
+  const sectionPages = pages.filter((p) => p.sectionId === page.sectionId);
+  const posInSection = sectionPages.findIndex((p) => p.id === page.id);
+  const segments = (
+    <div className="flex gap-1" aria-hidden>
+      {sectionPages.map((p, i) => (
+        <span
+          key={p.id}
+          className={`h-1.5 flex-1 rounded-full ${
+            i === posInSection ? "bg-brand-600/60" : completed.has(p.id) || i < posInSection ? "bg-brand-600" : "bg-slate-200"
+          }`}
+        />
+      ))}
+    </div>
+  );
+  const saveText = saveState === "saving" ? "saving…" : saveState === "saved" ? "saved" : saveState === "offline" ? "not saved, check your connection" : null;
 
   return (
     <div className="mx-auto w-full max-w-7xl flex-1 px-4 pt-4 pb-24 sm:px-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8 lg:pt-6">
@@ -299,23 +326,49 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
       </nav>
 
       <div className="flex min-w-0 flex-col gap-4">
-        {/* Phones and tablets: contents fold away above the lesson. A quick check hides them (focus mode). */}
-        <div className={`flex flex-col gap-3 lg:hidden ${view.kind === "quiz" ? "hidden" : ""}`}>
-          <Link href="/dashboard" className="text-sm text-brand-700 underline">
-            ← Dashboard
-          </Link>
-          <details ref={menuRef} className="rounded-xl border border-slate-200 bg-white text-sm shadow-sm">
-            <summary className="flex cursor-pointer list-none items-center gap-3 p-3">
-              <span className="flex-1">{chapterSummary}</span>
-              <span className="shrink-0 rounded-md border border-slate-300 px-2 py-1 text-xs font-medium">Contents</span>
-            </summary>
-            <nav aria-label="Chapter contents" className="max-h-[60vh] overflow-y-auto border-t border-slate-100 p-2">
-              {contents}
-            </nav>
-          </details>
+        {/* Phones and tablets: a slim bar that stays at the top: close, where you are, and the
+            chapter contents behind it. A quick check hides it (focus mode). */}
+        <div
+          className={`sticky top-0 z-20 -mx-4 -mt-4 flex flex-col gap-2 border-b border-slate-200/70 bg-slate-50/95 px-4 pt-3 pb-2.5 backdrop-blur sm:-mx-6 sm:px-6 lg:hidden ${
+            view.kind === "quiz" ? "hidden" : ""
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            <Link
+              href="/dashboard"
+              aria-label="Close the lesson and go Home"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-slate-700 shadow-sm ring-1 ring-slate-200"
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </Link>
+            <details ref={menuRef} className="min-w-0 flex-1">
+              <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-1 py-0.5">
+                <span className="min-w-0 flex-1 text-center">
+                  <span className="block truncate text-sm font-semibold">
+                    {view.kind === "keywords" ? "Key words" : `${page.sectionCode} ${page.sectionTitle}`}
+                  </span>
+                  <span className="block truncate text-xs text-slate-500" aria-live="polite">
+                    Ch {chapter.chapterNumber} · page {index + 1} of {pages.length}
+                    {saveText && ` · ${saveText}`}
+                  </span>
+                </span>
+                <span className="shrink-0 rounded-lg bg-white px-2.5 py-2 text-xs font-medium shadow-sm ring-1 ring-slate-200">
+                  Contents
+                </span>
+              </summary>
+              <div className="absolute inset-x-4 top-full z-30 mt-1 flex max-h-[70vh] flex-col gap-3 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 text-sm shadow-xl sm:inset-x-6">
+                {chapterSummary}
+                <nav aria-label="Chapter contents">{contents}</nav>
+              </div>
+            </details>
+          </div>
+          {view.kind === "page" && segments}
         </div>
 
-        <div ref={topRef} className="scroll-mt-4" />
+        {/* Cancels its own gap; the scroll margin keeps a new page clear of the sticky bar. */}
+        <div ref={topRef} className="-mt-4 scroll-mt-28 lg:scroll-mt-4" />
         {quizSection && (
           <SectionQuiz
             key={quizSection.id}
@@ -336,6 +389,7 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
         {view.kind === "keywords" && <KeyWordsList chapterNumber={chapter.chapterNumber} terms={keyWords} />}
         {view.kind === "page" && (
         <>
+        <div className="hidden flex-col gap-2 lg:flex">
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
           <span>
             {page.sectionCode} {page.sectionTitle} · Page {index + 1} of {pages.length}
@@ -346,22 +400,18 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
             {saveState === "offline" && "Not saved. Check your connection."}
           </span>
         </div>
+        {segments}
+        </div>
 
         <article className="flex flex-col gap-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
-          <h1
-            ref={headingRef}
-            tabIndex={-1}
-            className="flex items-center gap-3 text-2xl font-bold leading-tight outline-none sm:text-3xl"
-          >
-            {page.visual?.icon && (
-              <span
-                aria-hidden
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-3xl sm:h-14 sm:w-14"
-              >
-                {page.visual.icon}
-              </span>
-            )}
-            <span>{page.title}</span>
+          {/* Picture first: the animation explains best, so it opens the page. */}
+          {page.visual?.animation && (
+            <div className="mx-auto w-full max-w-xl">
+              <LessonVisualBlock visual={page.visual} part="animation" />
+            </div>
+          )}
+          <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold leading-tight outline-none sm:text-3xl">
+            {page.title}
           </h1>
 
           <div className={callouts.length > 0 ? "grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]" : ""}>
@@ -372,12 +422,14 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
                 .map((para) => para.trim())
                 .filter(Boolean)}
               terms={page.keyTerms}
+              alsoIn={termSections}
+              sectionCode={page.sectionCode}
             />
-            {callouts.length > 0 && <aside className="flex flex-col gap-3 self-start">{callouts}</aside>}
+            {callouts.length > 0 && <aside className="flex flex-col gap-5 self-start">{callouts}</aside>}
           </div>
 
           <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-            <LessonVisualBlock visual={page.visual} />
+            <LessonVisualBlock visual={page.visual} part="diagram" />
           </div>
         </article>
         </>
@@ -405,9 +457,13 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
             type="button"
             onClick={() => goTo(index - 1)}
             disabled={index === 0}
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 font-medium disabled:opacity-40"
+            aria-label="Previous page"
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-slate-300 bg-white text-slate-700 disabled:opacity-40 sm:w-auto sm:px-4"
           >
-            Previous
+            <span aria-hidden className="sm:hidden">
+              ‹
+            </span>
+            <span className="hidden font-medium sm:inline">Previous</span>
           </button>
           <span className="hidden text-sm text-slate-500 sm:inline">
             Page {index + 1} of {pages.length}
@@ -415,7 +471,7 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
           <button
             type="button"
             onClick={markDoneAndContinue}
-            className="rounded-lg bg-brand-600 px-5 py-2 font-semibold text-white hover:bg-brand-700"
+            className="h-12 flex-1 rounded-2xl bg-brand-600 px-5 font-semibold text-white shadow-md shadow-brand-600/30 hover:bg-brand-700 sm:flex-none"
           >
             {quizNext
               ? "Quick check →"
@@ -432,23 +488,59 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
   );
 }
 
-const TONES = {
-  violet: "border-violet-200 bg-violet-50 text-violet-800",
-  brand: "border-brand-100 bg-brand-50 text-brand-700",
-  amber: "border-amber-200 bg-amber-50 text-amber-800",
-  emerald: "border-emerald-200 bg-emerald-50 text-emerald-800",
+/** The formula typeset large, with each symbol named underneath when the text says what it is. */
+function FormulaCard({ text }: { text: string }) {
+  const f = parseFormula(text);
+  return (
+    <figure className="rounded-2xl bg-slate-50 px-4 py-4 ring-1 ring-slate-200">
+      <figcaption className="text-xs font-semibold text-brand-700">Formula</figcaption>
+      <p className="py-2 text-center font-serif text-2xl tracking-wide text-slate-900 sm:text-3xl">{f.equation}</p>
+      {f.symbols.length > 0 && (
+        <dl
+          className="grid gap-2 text-center text-xs text-slate-600"
+          style={{ gridTemplateColumns: `repeat(${Math.min(f.symbols.length, 3)}, minmax(0, 1fr))` }}
+        >
+          {f.symbols.map((s) => (
+            <div key={s.symbol}>
+              <dt className="font-serif text-lg font-semibold italic text-slate-900">{s.symbol}</dt>
+              <dd>{s.meaning}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {f.note && <p className="text-center text-sm text-slate-600">{f.note}</p>}
+    </figure>
+  );
+}
+
+const ICONS = {
+  pin: (
+    <>
+      <path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z" />
+      <circle cx="12" cy="10" r="2.5" />
+    </>
+  ),
+  flask: <path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3" />,
 } as const;
 
-function Callout({ tone, label, emoji, children }: { tone: keyof typeof TONES; label: string; emoji: string; children: ReactNode }) {
+function IconLine({ icon, label, children }: { icon: keyof typeof ICONS; label: string; children: ReactNode }) {
   return (
-    <div className={`rounded-xl border px-4 py-3 ${TONES[tone]}`}>
-      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide">
-        <span aria-hidden className="text-base">
-          {emoji}
-        </span>
-        {label}
+    <div className="flex gap-3">
+      <svg
+        viewBox="0 0 24 24"
+        className="mt-0.5 h-5 w-5 shrink-0 text-amber-600"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+      >
+        {ICONS[icon]}
+      </svg>
+      <p className="text-slate-700">
+        <span className="font-semibold text-slate-900">{label}.</span> {children}
       </p>
-      <div className="mt-1 text-slate-800">{children}</div>
     </div>
   );
 }

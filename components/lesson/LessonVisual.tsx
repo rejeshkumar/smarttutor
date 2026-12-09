@@ -4,13 +4,13 @@ import type { Diagram, LessonVisual } from "@/lib/lesson/visual";
 import { ANIMATION_COMPONENTS } from "./animations";
 
 /** A lesson page's animation and diagram, drawn in the app's own style from stored data. */
-export function LessonVisualBlock({ visual }: { visual: LessonVisual | null }) {
+export function LessonVisualBlock({ visual, part }: { visual: LessonVisual | null; part?: "animation" | "diagram" }) {
   if (!visual) return null;
   const Animation = visual.animation ? ANIMATION_COMPONENTS[visual.animation] : null;
   return (
     <>
-      {Animation && <Animation />}
-      {visual.diagram && <DiagramView diagram={visual.diagram} />}
+      {Animation && part !== "diagram" && <Animation />}
+      {visual.diagram && part !== "animation" && <DiagramView diagram={visual.diagram} />}
     </>
   );
 }
