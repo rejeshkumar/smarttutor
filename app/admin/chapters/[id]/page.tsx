@@ -22,6 +22,7 @@ import { ANIMATION_KEYS, parseVisual } from "@/lib/lesson/visual";
 import { adminPageSupabase, NoAdminAccess } from "@/lib/admin/page";
 import { parseKeyTerms } from "@/lib/lesson/key-terms";
 import { QUIZ_POOL_TARGET } from "@/lib/admin/validation";
+import { Icon } from "@/components/ui/Icon";
 import {
   addChapterAnimations,
   addChapterKeyTerms,
@@ -334,8 +335,8 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
                       </Link>
                       {p.source === "ai_draft" && <AiBadge />}
                       {p.visual !== null && (
-                        <span title="Has a picture" className="text-sm">
-                          📊
+                        <span title="Has a picture" className="text-slate-500">
+                          <Icon name="chart" className="h-4 w-4" />
                         </span>
                       )}
                       <StatusBadge status={p.content_status} />

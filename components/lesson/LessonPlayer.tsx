@@ -10,6 +10,7 @@ import { LessonVisualBlock } from "./LessonVisual";
 import { SectionQuiz } from "./SectionQuiz";
 import { useActiveTime } from "./useActiveTime";
 import { useProgressSync } from "./useProgressSync";
+import { Icon } from "@/components/ui/Icon";
 
 type Props = {
   chapter: ChapterWithLessons;
@@ -171,12 +172,18 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
           <li key={s.id}>
             <details open={here} className="group rounded-lg">
               <summary className="flex cursor-pointer list-none items-start gap-2 rounded-lg px-2 py-2 font-semibold hover:bg-slate-100">
-                <span aria-hidden className="mt-0.5 text-xs text-slate-400 transition group-open:rotate-90">▶</span>
+                <Icon name="chevronRight" className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 transition group-open:rotate-90" />
                 <span className={`flex-1 ${isLocked ? "text-slate-400" : ""}`}>
                   {s.code} {s.title}
                 </span>
                 <span className="shrink-0 text-xs font-normal text-slate-500">
-                  {isLocked ? <span aria-label="locked">🔒</span> : `${sectionDone}/${s.pages.length}`}
+                  {isLocked ? (
+                    <span aria-label="locked">
+                      <Icon name="lock" className="h-4 w-4 text-slate-400" />
+                    </span>
+                  ) : (
+                    `${sectionDone}/${s.pages.length}`
+                  )}
                 </span>
               </summary>
               <ol className="mb-2 ml-4 flex flex-col border-l border-slate-200">
@@ -200,7 +207,7 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
                         }`}
                       >
                         <span aria-hidden className="w-4 shrink-0 text-emerald-600">
-                          {completed.has(p.id) ? "✓" : ""}
+                          {completed.has(p.id) && <Icon name="check" className="mt-0.5 h-4 w-4" />}
                         </span>
                         <span>
                           {p.title}
@@ -224,7 +231,7 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
                       }`}
                     >
                       <span aria-hidden className="w-4 shrink-0 text-emerald-600">
-                        {q.passed ? "✓" : ""}
+                        {q.passed && <Icon name="check" className="mt-0.5 h-4 w-4" />}
                       </span>
                       <span>
                         Quick check
@@ -513,31 +520,10 @@ function FormulaCard({ text }: { text: string }) {
   );
 }
 
-const ICONS = {
-  pin: (
-    <>
-      <path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z" />
-      <circle cx="12" cy="10" r="2.5" />
-    </>
-  ),
-  flask: <path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3" />,
-} as const;
-
-function IconLine({ icon, label, children }: { icon: keyof typeof ICONS; label: string; children: ReactNode }) {
+function IconLine({ icon, label, children }: { icon: "pin" | "flask"; label: string; children: ReactNode }) {
   return (
     <div className="flex gap-3">
-      <svg
-        viewBox="0 0 24 24"
-        className="mt-0.5 h-5 w-5 shrink-0 text-amber-600"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden
-      >
-        {ICONS[icon]}
-      </svg>
+      <Icon name={icon} className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
       <p className="text-slate-700">
         <span className="font-semibold text-slate-900">{label}.</span> {children}
       </p>
