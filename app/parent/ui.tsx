@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { formatMarks, gradeBand, percent } from "@/lib/exam/paper";
+import type { ExamAttemptRow } from "@/lib/parent/load";
 import { type QuizReport, quizHeadline, triesText } from "@/lib/parent/quiz";
 import { type ChildReport, formatDuration, formatLastActive, INDIA_TZ } from "@/lib/parent/report";
 import type { TalkPoint } from "@/lib/parent/talk";
@@ -202,6 +204,53 @@ export function QuickChecks({ quiz, now, limit = 4 }: { quiz: QuizReport; now: D
           Showing the latest {shown.length} of {quiz.sections.length} sections tried.
         </p>
       )}
+    </section>
+  );
+}
+
+/** Chapter tests (exam mode): the latest papers with marks; parents can open each one. */
+export function ChapterTests({ tests, now, limit = 4, linkToPaper = true }: { tests: ExamAttemptRow[]; now: Date; limit?: number; linkToPaper?: boolean }) {
+  if (tests.length === 0) return null;
+  const shown = tests.slice(0, limit);
+  return (
+    <section aria-labelledby="chapter-tests" className="flex flex-col gap-3">
+      <h2 id="chapter-tests" className="text-lg font-semibold">
+        Chapter tests
+      </h2>
+      <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        {shown.map((t) => {
+          const pct = t.score === null ? null : percent(t.score, t.total);
+          const body = (
+            <>
+              <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-0.5">
+                <span className="font-semibold">
+                  {t.chapterNumber != null && <span className="text-slate-500">Ch {t.chapterNumber} · </span>}
+                  {t.chapterTitle ?? "A chapter"}
+                </span>
+                <span className="text-sm text-slate-500">Handed in {formatLastActive(t.submittedAt, now)}</span>
+              </div>
+              <span
+                className={`rounded-full px-3 py-1 text-sm font-semibold ${
+                  pct === null ? "bg-slate-100 text-slate-700" : pct >= 60 ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-900"
+                }`}
+              >
+                {t.score === null || pct === null ? "Being marked" : `${formatMarks(t.score)} / ${t.total} · ${gradeBand(pct)}`}
+              </span>
+            </>
+          );
+          return (
+            <li key={t.id}>
+              {linkToPaper ? (
+                <Link href={`/exam/result/${t.id}`} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3.5 hover:bg-slate-50">
+                  {body}
+                </Link>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3.5">{body}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

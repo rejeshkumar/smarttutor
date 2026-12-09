@@ -73,3 +73,36 @@ export async function loadQuizAttempts(client: SupabaseClient<Database>, student
     completedAt: a.completed_at!,
   }));
 }
+
+/** One handed-in chapter test, newest first. */
+export type ExamAttemptRow = {
+  id: string;
+  chapterNumber: number | null;
+  chapterTitle: string | null;
+  score: number | null;
+  total: number;
+  submittedAt: string;
+};
+
+/**
+ * A learner's handed-in chapter tests. Parents read them through Row Level Security; the admin
+ * pages pass the secret-key client after checking the admin role.
+ */
+export async function loadExamAttempts(client: SupabaseClient<Database>, studentIds: string[]): Promise<ExamAttemptRow[]> {
+  const { data, error } = await client
+    .from("exam_attempts")
+    .select("id, score, total_marks, submitted_at, chapters(chapter_number, title)")
+    .in("student_id", studentIds)
+    .not("submitted_at", "is", null)
+    .order("submitted_at", { ascending: false })
+    .limit(50);
+  if (error) throw error;
+  return data.map((a) => ({
+    id: a.id,
+    chapterNumber: a.chapters?.chapter_number ?? null,
+    chapterTitle: a.chapters?.title ?? null,
+    score: a.score === null ? null : Number(a.score),
+    total: a.total_marks,
+    submittedAt: a.submitted_at!,
+  }));
+}

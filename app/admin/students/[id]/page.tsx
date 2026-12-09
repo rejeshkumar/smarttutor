@@ -7,13 +7,13 @@ import { NudgeForm } from "@/components/admin/NudgeForm";
 import { isFullAdmin } from "@/lib/admin/auth";
 import { cameBackOn, studentStatus, suggestedMessage } from "@/lib/admin/students";
 import { listStudentActivity, type NudgeRecord } from "@/lib/admin/students-data";
-import { loadChildReport, loadQuizAttempts } from "@/lib/parent/load";
+import { loadChildReport, loadExamAttempts, loadQuizAttempts, type ExamAttemptRow } from "@/lib/parent/load";
 import { buildQuizReport, type QuizReport } from "@/lib/parent/quiz";
 import { type ChildReport, formatDuration, formatLastActive, INDIA_TZ } from "@/lib/parent/report";
 import { chaptersInProgress, weekDetail, weekHeadline } from "@/lib/parent/summary";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { ProgressBar, QuickChecks, WeekStrip } from "../../../parent/ui";
+import { ChapterTests, ProgressBar, QuickChecks, WeekStrip } from "../../../parent/ui";
 import { NoStudentsAccess } from "../ui";
 
 export default function StudentPage({ params, searchParams }: PageProps<"/admin/students/[id]">) {
@@ -52,10 +52,11 @@ async function Student({
   const admin = createAdminSupabase();
   let report: ChildReport | null = null;
   let quiz: QuizReport | null = null;
+  let tests: ExamAttemptRow[] = [];
   let nudges: NudgeRecord[] = [];
   let days: Array<{ day: string; seconds: number }> = [];
   if (admin) {
-    const [r, n, d, q] = await Promise.all([
+    const [r, n, d, q, t] = await Promise.all([
       loadChildReport(admin, { id, gradeLevel: activity.grade_level }, now),
       admin
         .from("student_nudges")
@@ -68,7 +69,12 @@ async function Student({
         console.error("admin student: quick-check scores failed to load", error);
         return null;
       }),
+      loadExamAttempts(admin, [id]).catch((error: unknown) => {
+        console.error("admin student: chapter tests failed to load", error);
+        return [];
+      }),
     ]);
+    tests = t;
     report = r;
     quiz = q ? buildQuizReport(r, q) : null;
     nudges = n.data ?? [];
@@ -166,6 +172,8 @@ async function Student({
           </ul>
         </section>
       )}
+
+      <ChapterTests tests={tests} now={now} limit={8} linkToPaper={false} />
 
       {quiz && <QuickChecks quiz={quiz} now={now} limit={8} />}
 
