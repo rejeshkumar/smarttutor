@@ -455,6 +455,9 @@ isOneToOne: false
               "chapter_number": number,"chapter_title": string,"consent_status": string,"display_name": string,"first_seen_at": string,"grade_level": string,"has_own_login": boolean,"joined_at": string,"last_completed_at": string,"last_nudge_at": string,"last_seen_at": string,"nudge_email": boolean,"student_id": string,"week_seconds": number
             }[]
                            },
+"admin_usage":
+{ Args: { "p_days"?: number }; Returns: Json
+                           },
 "answer_section_quiz":
 { Args: { "p_attempt_id": string,"p_option": number,"p_question_id": string }; Returns: Json
                            },

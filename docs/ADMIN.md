@@ -147,3 +147,16 @@ Click a name for their week, progress per subject and past nudges (with the day 
 - Every email has a "Stop these reminders" link (`families.nudge_email`); after that, only in-app notes can be sent.
 
 The email needs `SUPABASE_SECRET_KEY`, `RESEND_API_KEY` and `EMAIL_FROM`, the same as the weekly summary.
+
+## Usage
+
+Admin > Usage (`/admin/usage`) shows how the app is used, for the `admin` role only:
+
+- All time: parent accounts (including staff), learners, pages finished and learning time, parent consent.
+- Active: learners who learned today, in the last 7 and 30 days, and accounts signed in in the last 7 days.
+- Day by day for 7, 30 or 90 days (India time), each compared with the period before: sign-ups, logins,
+  active learners, learning time, pages finished and quick checks passed, plus a table of the numbers.
+
+The numbers come from `admin_usage()` (migration 0012), which refuses anyone who is not an admin and
+returns counts only. Logins come from Supabase Auth's audit log (`auth.audit_log_entries`); if a project
+stops writing that log, the page says so and keeps the "signed in" counts.
