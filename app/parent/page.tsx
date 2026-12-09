@@ -25,7 +25,10 @@ async function ParentProgress({ searchParams }: { searchParams: SearchParams }) 
   const child = children.find((c) => c.id === picked) ?? children[0];
   const now = new Date();
   const [report, attempts] = child
-    ? await Promise.all([loadChildReport(supabase, child, now), loadQuizAttempts(supabase, [child.id])])
+    ? await Promise.all([loadChildReport(supabase, child, now), loadQuizAttempts(supabase, [child.id]).catch((error: unknown) => {
+        console.error("parent view: quick-check scores failed to load", error);
+        return [];
+      })])
     : [null, []];
   const quiz = report ? buildQuizReport(report, attempts) : null;
 
