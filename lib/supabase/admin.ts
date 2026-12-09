@@ -9,8 +9,9 @@ import type { Database } from "./database.types";
  * Returns null when SUPABASE_SECRET_KEY is not configured.
  */
 export function createAdminSupabase() {
-  // Trim: a key pasted with a trailing space or newline makes every request fail before it is sent.
-  const secret = process.env.SUPABASE_SECRET_KEY?.trim();
+  // Keys never contain whitespace. A key pasted with a space or line break (even in the middle,
+  // when it wrapped while copying) makes every request fail before it is sent, so strip it all.
+  const secret = process.env.SUPABASE_SECRET_KEY?.replace(/\s+/g, "");
   if (!secret) return null;
   const { url } = supabaseEnv();
   return createClient<Database>(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
