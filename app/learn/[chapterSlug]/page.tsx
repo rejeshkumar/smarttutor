@@ -5,6 +5,7 @@ import { LessonPlayer } from "@/components/lesson/LessonPlayer";
 import { flattenPages, getChapterBySlug } from "@/lib/curriculum/repository";
 import { parseMarkingPoints } from "@/lib/exam/paper";
 import { pickResumePage } from "@/lib/progress/resume";
+import { featureRule, studentOnPaidPlan } from "@/lib/billing/access";
 import { getActiveStudent, isLearnerAccount } from "@/lib/students/active";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -35,6 +36,9 @@ async function Learn({ params }: { params: Promise<{ chapterSlug: string }> }) {
     supabase.rpc("chapter_exam_info", { p_chapter_id: chapter.id }),
     supabase.rpc("chapter_board_questions", { p_chapter_id: chapter.id }),
   ]);
+  // Past board model answers are paid-only when the owner switches it on (/admin/plans).
+  const boardRule = await featureRule(supabase, "board_questions");
+  const boardLocked = boardRule.mode === "paid" && !(await studentOnPaidPlan(supabase, active.id));
   const written = (exam as { written?: Record<string, number> } | null)?.written ?? {};
   const hasExam = Object.values(written).some((n) => n > 0);
 
@@ -66,10 +70,11 @@ async function Learn({ params }: { params: Promise<{ chapterSlug: string }> }) {
           kind: q.kind,
           prompt: q.prompt,
           options: Array.isArray(q.options) ? q.options.filter((o): o is string => typeof o === "string") : [],
-          answer: q.answer,
-          markingPoints: parseMarkingPoints(q.marking_points),
+          answer: boardLocked ? null : q.answer,
+          markingPoints: boardLocked ? [] : parseMarkingPoints(q.marking_points),
           hasFigure: q.has_figure,
         }))}
+        boardAnswersLocked={boardLocked}
         startedSectionIds={[...new Set((progress ?? []).map((p) => p.section_id))]}
       />
     </>

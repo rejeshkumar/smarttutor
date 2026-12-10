@@ -112,9 +112,12 @@ function QuestionCard({ group }: { group: BoardGroup }) {
 export function BoardQuestionsView({
   title,
   sections,
+  answersLocked = false,
 }: {
   title: string;
   sections: Array<{ key: string; title: string | null; groups: BoardGroup[] }>;
+  /** Model answers are part of the paid plan (the questions stay visible). */
+  answersLocked?: boolean;
 }) {
   const total = sections.reduce((n, s) => n + s.groups.length, 0);
   const allYears = useMemo(
@@ -132,8 +135,16 @@ export function BoardQuestionsView({
         </h1>
         <p className="text-sm text-slate-600">
           {total} {total === 1 ? "question" : "questions"} from CBSE board exams
-          {allYears.length > 0 && ` (${allYears[0] === allYears[allYears.length - 1] ? allYears[0] : `${allYears[0]} to ${allYears[allYears.length - 1]}`})`}.
-          Try each one before you open the answer.
+          {allYears.length > 0 && ` (${allYears[0] === allYears[allYears.length - 1] ? allYears[0] : `${allYears[0]} to ${allYears[allYears.length - 1]}`})`}.          {answersLocked ? (
+            <>
+              {" "}Model answers are part of the SmartTutor plan.{" "}
+              <a href="/pricing" className="font-semibold text-brand-700 underline">
+                See the plan
+              </a>
+            </>
+          ) : (
+            " Try each one before you open the answer."
+          )}
         </p>
       </div>
       {sections.map((s) => (

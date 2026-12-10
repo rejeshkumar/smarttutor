@@ -86,6 +86,7 @@ export const geminiProvider: AiProvider = {
         if (e.status === 402) {
           throw new AiProviderError(
             "Gemini's prepaid credits are used up. Top up the project's billing in Google AI Studio (ai.studio/projects), then try again.",
+            "out_of_credit",
           );
         }
         if (e.status === 429) {

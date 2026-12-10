@@ -1,4 +1,5 @@
 import "server-only";
+import { featureRule } from "@/lib/billing/access";
 import { sendEmail } from "@/lib/email/resend";
 import { unsubscribeUrl } from "@/lib/email/unsubscribe";
 import { renderWeeklyEmail } from "@/lib/email/weekly";
@@ -18,6 +19,12 @@ export async function sendWeeklySummary(
   siteUrl: string,
   now: Date,
 ): Promise<{ ok: true } | { ok: false; error: string } | { ok: false; skipped: string }> {
+  // The weekly email is a parent extra: paid-only when the owner switches it on (/admin/plans).
+  const rule = await featureRule(admin, "parent_extras");
+  if (rule.mode === "paid") {
+    const { data: plan } = await admin.from("families").select("plan").eq("id", family.id).maybeSingle();
+    if (plan?.plan !== "paid") return { ok: false, skipped: "The weekly email is part of the SmartTutor plan." };
+  }
   const [{ data: owner, error: ownerError }, { data: profile }, { data: students, error: studentsError }] = await Promise.all([
     admin.auth.admin.getUserById(family.owner_user_id),
     admin.from("profiles").select("display_name").eq("id", family.owner_user_id).maybeSingle(),
