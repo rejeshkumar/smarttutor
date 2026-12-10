@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { ExamPaper, type PastAttempt } from "@/components/exam/ExamPaper";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { previewIncludesDrafts } from "@/lib/curriculum/preview";
+import { featureRule, mayUse, studentOnPaidPlan } from "@/lib/billing/access";
 import { getActiveStudent, isLearnerAccount } from "@/lib/students/active";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -52,10 +53,18 @@ async function Exam({ params }: { params: Promise<{ chapterSlug: string }> }) {
       .order("started_at", { ascending: false })
       .limit(10),
   ]);
-  const counts = (info ?? { mcq: 0, written: {} }) as {
-    mcq: number;
-    written: Record<string, number>;
-  };
+  // Paid-only when the owner switches it on (/admin/plans): a free family gets a few marked tests.
+  const rule = await featureRule(supabase, "chapter_tests");
+  let locked = false;
+  if (rule.mode === "paid" && !(await studentOnPaidPlan(supabase, active.id))) {
+    const { count: marked } = await supabase
+      .from("exam_attempts")
+      .select("id", { count: "exact", head: true })
+      .eq("student_id", active.id)
+      .not("marked_at", "is", null);
+    locked = !mayUse(rule, false, marked ?? 0);
+  }
+  const counts = (info ?? { mcq: 0, written: {} }) as { mcq: number; written: Record<string, number> };
 
   const past: PastAttempt[] = (attempts ?? [])
     .filter((a) => a.submitted_at)
@@ -90,6 +99,8 @@ async function Exam({ params }: { params: Promise<{ chapterSlug: string }> }) {
         }}
         past={past}
         hasOpenPaper={Boolean(open)}
+        locked={locked && !open}
+        freeTests={rule.freeAllowance}
       />
     </>
   );

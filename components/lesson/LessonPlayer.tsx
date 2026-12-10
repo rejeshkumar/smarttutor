@@ -28,6 +28,8 @@ type Props = {
   hasExam?: boolean;
   /** Published past board exam questions of the chapter. */
   boardQuestions?: BoardQuestion[];
+  /** Past board model answers are paid-only for this family. */
+  boardAnswersLocked?: boolean;
 };
 
 type View = { kind: "page" } | { kind: "quiz"; sectionId: string } | { kind: "keywords" } | { kind: "board"; sectionId: string | null };
@@ -41,6 +43,7 @@ export function LessonPlayer({
   startedSectionIds,
   hasExam = false,
   boardQuestions = [],
+  boardAnswersLocked = false,
 }: Props) {
   const router = useRouter();
   const pages = useMemo(
@@ -476,6 +479,7 @@ export function LessonPlayer({
         {view.kind === "board" && (
           <BoardQuestionsView
             key={view.sectionId ?? "all"}
+            answersLocked={boardAnswersLocked}
             title={
               view.sectionId === null
                 ? `Chapter ${chapter.chapterNumber}: ${chapter.title}`

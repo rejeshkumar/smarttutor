@@ -1,7 +1,10 @@
 "use server";
+import { after } from "next/server";
 import { z } from "zod";
+import { alertOutOfCredit, isOutOfCredit } from "@/lib/ai/credit-alert";
 import { answerPageQuestion } from "@/lib/ai/ask";
 import { AiProviderError, aiProvider } from "@/lib/ai/provider";
+import { featureRule, mayUse, studentOnPaidPlan } from "@/lib/billing/access";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -58,6 +61,18 @@ export async function askAboutPage(input: z.input<typeof Input>): Promise<AskRes
     .eq("student_id", studentId)
     .gte("created_at", since.toISOString());
   const used = count ?? 0;
+
+  // Paid-only when the owner switches it on (/admin/plans), with a few free questions a day.
+  const rule = await featureRule(admin, "ask");
+  if (rule.mode === "paid" && !mayUse(rule, await studentOnPaidPlan(admin, studentId), used)) {
+    return {
+      ok: false,
+      error:
+        rule.freeAllowance > 0
+          ? `That's your ${rule.freeAllowance} free question${rule.freeAllowance === 1 ? "" : "s"} for today. Asking more is part of the SmartTutor plan: ask a parent to look at the Pricing page.`
+          : "Asking the tutor is part of the SmartTutor plan. Ask a parent to look at the Pricing page to switch it on.",
+    };
+  }
   if (used >= DAILY_QUESTION_LIMIT) {
     return {
       ok: false,
@@ -98,6 +113,14 @@ export async function askAboutPage(input: z.input<typeof Input>): Promise<AskRes
       earlier,
     );
   } catch (e) {
+    if (isOutOfCredit(e)) {
+      console.error("ask about page: AI out of credit", e.message);
+      after(() => alertOutOfCredit(e, "asking a question about a lesson page"));
+      return {
+        ok: false,
+        error: "The tutor is taking a short break, so it can't answer questions just now. We've let SmartTutor know. Please try again later today.",
+      };
+    }
     if (e instanceof AiProviderError) {
       console.error("ask about page: AI failed", e.message);
       return { ok: false, error: "The tutor is busy right now. Please try again in a minute." };

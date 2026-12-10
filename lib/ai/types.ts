@@ -30,7 +30,15 @@ export interface AiProvider {
 }
 
 /** Thrown with a message that is safe to show to an admin. */
-export class AiProviderError extends Error {}
+export class AiProviderError extends Error {
+  /** "out_of_credit": the AI account has no money left, so every request fails until it is topped up. */
+  constructor(
+    message: string,
+    readonly reason?: "out_of_credit",
+  ) {
+    super(message);
+  }
+}
 
 /** Every PDF of a request, in order. */
 export function requestPdfs(request: Pick<JsonRequest, "pdf" | "morePdfs">): Array<{ fileName: string; bytes: Uint8Array }> {

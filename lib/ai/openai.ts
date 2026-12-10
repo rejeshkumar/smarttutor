@@ -69,6 +69,9 @@ export const openAiProvider: AiProvider = {
     if (!response.ok) {
       console.error("OpenAI draft failed", response.status, body.error?.message);
       if (response.status === 401) throw new AiProviderError("The OpenAI API key was rejected. Check OPENAI_API_KEY.");
+      if (response.status === 429 && /quota|billing|credit/i.test(`${body.error?.code ?? ""} ${body.error?.message ?? ""}`)) {
+        throw new AiProviderError("The OpenAI account is out of credit. Add credit at platform.openai.com (Billing).", "out_of_credit");
+      }
       if (response.status === 429) {
         throw new AiProviderError("OpenAI is rate limiting or the account is out of credit. Try again later.");
       }

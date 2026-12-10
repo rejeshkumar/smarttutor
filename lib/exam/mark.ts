@@ -1,6 +1,9 @@
 import "server-only";
+import { after } from "next/server";
+import { alertOutOfCredit, isOutOfCredit } from "@/lib/ai/credit-alert";
 import { AiProviderError, aiProvider } from "@/lib/ai/provider";
 import { markWrittenAnswers, type AnswerToMark } from "@/lib/ai/exam";
+import { PAID_NOTE, featureRule, mayUse, studentOnPaidPlan } from "@/lib/billing/access";
 import { downloadPhotos, parseAnswerPhotos } from "@/lib/exam/photos";
 import { blankMark, isBlankAnswer, parseMarkingPoints, type Marking } from "@/lib/exam/paper";
 import { createAdminSupabase } from "@/lib/supabase/admin";
@@ -25,7 +28,7 @@ export async function markExamAttempt(supabase: ServerSupabase, attemptId: strin
 
   const { data: attempt, error } = await admin
     .from("exam_attempts")
-    .select("id, chapter_id, written_ids, answers, answer_photos, submitted_at, marked_at, mcq_score")
+    .select("id, student_id, chapter_id, written_ids, answers, answer_photos, submitted_at, marked_at, mcq_score")
     .eq("id", attemptId)
     .maybeSingle();
   if (error || !attempt) {
@@ -34,6 +37,17 @@ export async function markExamAttempt(supabase: ServerSupabase, attemptId: strin
   }
   if (!attempt.submitted_at) return { ok: false, error: "Hand in the test first." };
   if (attempt.marked_at) return { ok: true };
+
+  // Paid-only when the owner switches it on (/admin/plans), after the free tests.
+  const rule = await featureRule(admin, "chapter_tests");
+  if (rule.mode === "paid" && !(await studentOnPaidPlan(admin, attempt.student_id))) {
+    const { count: marked } = await admin
+      .from("exam_attempts")
+      .select("id", { count: "exact", head: true })
+      .eq("student_id", attempt.student_id)
+      .not("marked_at", "is", null);
+    if (!mayUse(rule, false, marked ?? 0)) return { ok: false, error: `Marking written answers: ${PAID_NOTE}` };
+  }
 
   const [{ data: questions, error: qError }, { data: chapter, error: cError }] = await Promise.all([
     admin.from("exam_questions").select("id, marks, prompt, model_answer, marking_points").in("id", attempt.written_ids),
@@ -89,6 +103,14 @@ export async function markExamAttempt(supabase: ServerSupabase, attemptId: strin
       );
       for (const [id, m] of marks) marking[id] = m;
     } catch (e) {
+      if (isOutOfCredit(e)) {
+        console.error("exam marking: AI out of credit", e.message);
+        after(() => alertOutOfCredit(e, "handing in a chapter test"));
+        return {
+          ok: false,
+          error: "Marking is taking a short break. Your answers are saved: come back later today and press \"Mark my answers\".",
+        };
+      }
       if (e instanceof AiProviderError) return { ok: false, error: e.message };
       console.error("exam marking: AI failed", e);
       return { ok: false, error: "Marking failed. Please try again." };
