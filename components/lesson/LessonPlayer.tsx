@@ -3,9 +3,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ChapterWithLessons } from "@/lib/curriculum/repository";
+import { yearsText } from "@/lib/board/papers";
 import { parseFormula } from "@/lib/lesson/formula";
 import { chapterKeyTerms, lockedSections, type SectionQuizState } from "@/lib/lesson/key-terms";
 import { AskTutor } from "./AskTutor";
+import { BoardQuestionsView, boardGroups, type BoardQuestion } from "./BoardQuestions";
 import { HighlightedParagraphs, KeyWordsList } from "./KeyTerms";
 import { LessonVisualBlock } from "./LessonVisual";
 import { SectionQuiz } from "./SectionQuiz";
@@ -24,11 +26,22 @@ type Props = {
   startedSectionIds: string[];
   /** The chapter has a chapter test (published written questions). */
   hasExam?: boolean;
+  /** Published past board exam questions of the chapter. */
+  boardQuestions?: BoardQuestion[];
 };
 
-type View = { kind: "page" } | { kind: "quiz"; sectionId: string } | { kind: "keywords" };
+type View = { kind: "page" } | { kind: "quiz"; sectionId: string } | { kind: "keywords" } | { kind: "board"; sectionId: string | null };
 
-export function LessonPlayer({ chapter, studentId, initialPageId, completedPageIds, quizStatus, startedSectionIds, hasExam = false }: Props) {
+export function LessonPlayer({
+  chapter,
+  studentId,
+  initialPageId,
+  completedPageIds,
+  quizStatus,
+  startedSectionIds,
+  hasExam = false,
+  boardQuestions = [],
+}: Props) {
   const router = useRouter();
   const pages = useMemo(
     () => chapter.sections.flatMap((s) => s.pages.map((p) => ({ ...p, sectionCode: s.code, sectionTitle: s.title }))),
@@ -68,6 +81,18 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
         }
     return map;
   }, [chapter.sections]);
+  // Past board questions per section; questions matched only to the chapter sit under null.
+  const board = useMemo(() => {
+    const bySection = new Map<string | null, ReturnType<typeof boardGroups>>();
+    const known = new Set(chapter.sections.map((s) => s.id));
+    const keys: Array<string | null> = [...chapter.sections.map((s) => s.id), null];
+    for (const key of keys) {
+      const list = boardQuestions.filter((q) => (key === null ? !q.sectionId || !known.has(q.sectionId) : q.sectionId === key));
+      if (list.length) bySection.set(key, boardGroups(list));
+    }
+    return bySection;
+  }, [boardQuestions, chapter.sections]);
+  const boardTotal = [...board.values()].reduce((n, g) => n + g.length, 0);
   const { state: saveState, save } = useProgressSync();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
@@ -222,6 +247,27 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
                     </li>
                   );
                 })}
+                {(board.get(s.id)?.length ?? 0) > 0 && (
+                  <li>
+                    <button
+                      type="button"
+                      disabled={isLocked}
+                      onClick={() => openView({ kind: "board", sectionId: s.id })}
+                      aria-current={view.kind === "board" && view.sectionId === s.id ? "page" : undefined}
+                      className={`-ml-px flex w-full items-start gap-2 border-l-2 py-1.5 pr-2 pl-3 text-left ${
+                        view.kind === "board" && view.sectionId === s.id
+                          ? "border-brand-600 bg-brand-50 font-semibold text-brand-700"
+                          : "border-transparent text-slate-600 enabled:hover:bg-slate-50 disabled:text-slate-400"
+                      }`}
+                    >
+                      <span aria-hidden className="w-4 shrink-0 text-amber-600">
+                        <Icon name="star" className="mt-0.5 h-4 w-4" />
+                      </span>
+                      <span className="flex-1">Board exam questions</span>
+                      <span className="text-xs font-normal text-slate-500">{board.get(s.id)?.length}</span>
+                    </button>
+                  </li>
+                )}
                 {q && q.questionCount > 0 && (
                   <li>
                     <button
@@ -263,6 +309,22 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
             <span className="w-3 text-xs" aria-hidden />
             <span className="flex-1">Key words</span>
             <span className="text-xs font-normal text-slate-500">{keyWords.length}</span>
+          </button>
+        </li>
+      )}
+      {boardTotal > 0 && (
+        <li>
+          <button
+            type="button"
+            onClick={() => openView({ kind: "board", sectionId: null })}
+            aria-current={view.kind === "board" && view.sectionId === null ? "page" : undefined}
+            className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left font-semibold ${
+              view.kind === "board" && view.sectionId === null ? "bg-brand-50 text-brand-700" : "hover:bg-slate-100"
+            }`}
+          >
+            <Icon name="star" className="h-4 w-4 shrink-0 text-amber-600" />
+            <span className="flex-1">Past board questions</span>
+            <span className="text-xs font-normal text-slate-500">{boardTotal}</span>
           </button>
         </li>
       )}
@@ -371,7 +433,7 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
               <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-1 py-0.5">
                 <span className="min-w-0 flex-1 text-center">
                   <span className="block truncate text-sm font-semibold">
-                    {view.kind === "keywords" ? "Key words" : `${page.sectionCode} ${page.sectionTitle}`}
+                    {view.kind === "keywords" ? "Key words" : view.kind === "board" ? "Past board questions" : `${page.sectionCode} ${page.sectionTitle}`}
                   </span>
                   <span className="block truncate text-xs text-slate-500" aria-live="polite">
                     Ch {chapter.chapterNumber} · page {index + 1} of {pages.length}
@@ -411,6 +473,26 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
           />
         )}
         {view.kind === "keywords" && <KeyWordsList chapterNumber={chapter.chapterNumber} terms={keyWords} />}
+        {view.kind === "board" && (
+          <BoardQuestionsView
+            key={view.sectionId ?? "all"}
+            title={
+              view.sectionId === null
+                ? `Chapter ${chapter.chapterNumber}: ${chapter.title}`
+                : (() => {
+                    const s = chapter.sections.find((x) => x.id === view.sectionId);
+                    return s ? `${s.code} ${s.title}` : chapter.title;
+                  })()
+            }
+            sections={
+              view.sectionId === null
+                ? [...chapter.sections.map((s) => ({ key: s.id, title: `${s.code} ${s.title}` as string | null })), { key: null, title: "Whole chapter" }]
+                    .filter((s) => board.has(s.key))
+                    .map((s) => ({ key: s.key ?? "chapter", title: s.title, groups: board.get(s.key)! }))
+                : [{ key: view.sectionId, title: null, groups: board.get(view.sectionId) ?? [] }]
+            }
+          />
+        )}
         {view.kind === "page" && (
         <>
         <div className="hidden flex-col gap-2 lg:flex">
@@ -458,12 +540,33 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
 
           <AskTutor key={page.id} studentId={studentId} pageId={page.id} pageTitle={page.title} />
         </article>
+        {endOfSection && (board.get(page.sectionId)?.length ?? 0) > 0 && (
+          <button
+            type="button"
+            onClick={() => openView({ kind: "board", sectionId: page.sectionId })}
+            className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left hover:bg-amber-100"
+          >
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-amber-600 ring-1 ring-amber-200">
+              <Icon name="star" className="h-5 w-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-slate-900">
+                {board.get(page.sectionId)!.length} board exam{" "}
+                {board.get(page.sectionId)!.length === 1 ? "question" : "questions"} came from this section
+              </span>
+              <span className="block text-sm text-slate-600">
+                Asked in {yearsText(board.get(page.sectionId)!.flatMap((g) => g.asked))}. See them with their answers.
+              </span>
+            </span>
+            <Icon name="chevronRight" className="h-5 w-5 shrink-0 text-slate-400" />
+          </button>
+        )}
         </>
         )}
       </div>
 
       {/* Previous / next stay within reach at the bottom of the screen. */}
-      {view.kind === "keywords" && (
+      {(view.kind === "keywords" || view.kind === "board") && (
         <div className="fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white/95 backdrop-blur">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:pl-[calc(17rem+3.5rem)]">
             <button

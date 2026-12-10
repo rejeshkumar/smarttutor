@@ -123,6 +123,12 @@ async function Subject({ params }: { params: Promise<{ id: string }> }) {
         <Link href={`/admin/subjects/${subject.id}/exam-questions`} className="font-medium text-brand-700 underline">
           Chapter test questions →
         </Link>
+        <span className="mx-3 text-slate-300" aria-hidden>
+          |
+        </span>
+        <Link href={`/admin/subjects/${subject.id}/board-papers`} className="font-medium text-brand-700 underline">
+          Past board exam papers →
+        </Link>
       </p>
       {ncert && ncertMissing > 0 && (
         <section aria-labelledby="ncert" className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5">

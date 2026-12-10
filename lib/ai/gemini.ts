@@ -1,7 +1,7 @@
 import "server-only";
 import { ApiError, GoogleGenAI } from "@google/genai";
 import { geminiOutputText } from "./gemini-response";
-import { AiProviderError, type AiProvider, type JsonRequest } from "./types";
+import { AiProviderError, requestPdfs, type AiProvider, type JsonRequest } from "./types";
 
 /** Default model (on Google's free tier); override with GEMINI_MODEL. */
 export const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
@@ -20,7 +20,8 @@ export const geminiProvider: AiProvider = {
   label: "Google Gemini",
   configured: () => Boolean(process.env.GEMINI_API_KEY),
 
-  async generateJson({ system, prompt, pdf, images, schema, maxOutputTokens }: JsonRequest): Promise<unknown> {
+  async generateJson(req: JsonRequest): Promise<unknown> {
+    const { system, prompt, images, schema, maxOutputTokens } = req;
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) throw new AiProviderError("AI drafting isn't set up yet: GEMINI_API_KEY is missing.");
     const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
@@ -39,16 +40,9 @@ export const geminiProvider: AiProvider = {
           {
             role: "user",
             parts: [
-              ...(pdf
-                ? [
-                    {
-                      inlineData: {
-                        mimeType: "application/pdf",
-                        data: Buffer.from(pdf.bytes.buffer, pdf.bytes.byteOffset, pdf.bytes.byteLength).toString("base64"),
-                      },
-                    },
-                  ]
-                : []),
+              ...requestPdfs(req).map((pdf) => ({
+                inlineData: { mimeType: "application/pdf", data: toBase64(pdf.bytes) },
+              })),
               ...(images ?? []).map((img) => ({
                 inlineData: { mimeType: img.mimeType, data: toBase64(img.bytes) },
               })),

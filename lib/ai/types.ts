@@ -4,6 +4,8 @@ export type JsonRequest = {
   prompt: string;
   /** Left out for text-only requests (e.g. picking animations from page titles). */
   pdf?: { fileName: string; bytes: Uint8Array };
+  /** More PDFs sent after the first, in order (e.g. a question paper and its marking scheme). */
+  morePdfs?: Array<{ fileName: string; bytes: Uint8Array }>;
   /** Pictures sent before the prompt, in order (e.g. photos of handwritten answers). */
   images?: Array<{ mimeType: "image/jpeg" | "image/png" | "image/webp"; bytes: Uint8Array }>;
   /** Cap on the reply's length, for short answers (providers have a large default). */
@@ -29,3 +31,8 @@ export interface AiProvider {
 
 /** Thrown with a message that is safe to show to an admin. */
 export class AiProviderError extends Error {}
+
+/** Every PDF of a request, in order. */
+export function requestPdfs(request: Pick<JsonRequest, "pdf" | "morePdfs">): Array<{ fileName: string; bytes: Uint8Array }> {
+  return [...(request.pdf ? [request.pdf] : []), ...(request.morePdfs ?? [])];
+}
