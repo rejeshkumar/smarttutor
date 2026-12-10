@@ -247,20 +247,40 @@ isOneToOne: false
                   ]
                 },"families": {
                   Row: {
-                    "city": string | null,"consent_at": string | null,"consent_status": string,"consent_version": string | null,"created_at": string,"id": string,"nudge_email": boolean,"owner_user_id": string,"place_asked_at": string | null,"updated_at": string,"weekly_email": boolean
+                    "city": string | null,"consent_at": string | null,"consent_status": string,"consent_version": string | null,"created_at": string,"id": string,"nudge_email": boolean,"owner_user_id": string,"place_asked_at": string | null,"plan": string,"updated_at": string,"weekly_email": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "city"?: string | null,"consent_at"?: string | null,"consent_status"?: string,"consent_version"?: string | null,"created_at"?: string,"id"?: string,"nudge_email"?: boolean,"owner_user_id": string,"place_asked_at"?: string | null,"updated_at"?: string,"weekly_email"?: boolean
+                    "city"?: string | null,"consent_at"?: string | null,"consent_status"?: string,"consent_version"?: string | null,"created_at"?: string,"id"?: string,"nudge_email"?: boolean,"owner_user_id": string,"place_asked_at"?: string | null,"plan"?: string,"updated_at"?: string,"weekly_email"?: boolean
                   }
                   Update: {
-                    "city"?: string | null,"consent_at"?: string | null,"consent_status"?: string,"consent_version"?: string | null,"created_at"?: string,"id"?: string,"nudge_email"?: boolean,"owner_user_id"?: string,"place_asked_at"?: string | null,"updated_at"?: string,"weekly_email"?: boolean
+                    "city"?: string | null,"consent_at"?: string | null,"consent_status"?: string,"consent_version"?: string | null,"created_at"?: string,"id"?: string,"nudge_email"?: boolean,"owner_user_id"?: string,"place_asked_at"?: string | null,"plan"?: string,"updated_at"?: string,"weekly_email"?: boolean
                   }
                   Relationships: [
                     {
       foreignKeyName: "families_owner_user_id_fkey"
       columns: ["owner_user_id"]
 isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"feature_access": {
+                  Row: {
+                    "feature": string,"free_allowance": number,"mode": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "feature": string,"free_allowance"?: number,"mode"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "feature"?: string,"free_allowance"?: number,"mode"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "feature_access_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }

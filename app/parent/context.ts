@@ -16,7 +16,7 @@ export async function loadParentContext() {
     listAccessibleStudents(supabase),
     supabase.from("student_guardians").select("student_id").eq("guardian_profile_id", userId),
     isAdmin(supabase),
-    supabase.from("families").select("consent_status, consent_version, consent_at, weekly_email, city").eq("owner_user_id", userId).maybeSingle(),
+    supabase.from("families").select("consent_status, consent_version, consent_at, weekly_email, plan, city").eq("owner_user_id", userId).maybeSingle(),
   ]);
   if (links.error) throw links.error;
   const mine = new Set(links.data.map((l) => l.student_id));

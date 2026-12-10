@@ -2,7 +2,7 @@ import { AiProviderError } from "./types";
 
 export type ResponsesBody = {
   status?: string;
-  error?: { message?: string } | null;
+  error?: { message?: string; code?: string } | null;
   incomplete_details?: { reason?: string } | null;
   output?: Array<{
     type: string;
