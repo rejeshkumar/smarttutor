@@ -193,6 +193,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"daily_challenge_answers": {
+                  Row: {
+                    "answered_at": string | null,"chosen_option": number | null,"correct": boolean | null,"day": string,"grade": string,"question_id": string,"seconds": number | null,"started_at": string,"student_id": string,"xp": number,"daily_challenge_view": Json | null
+                  }
+                  ComputedFields: "daily_challenge_view"
+                  Insert: {
+                    "answered_at"?: string | null,"chosen_option"?: number | null,"correct"?: boolean | null,"day": string,"grade": string,"question_id": string,"seconds"?: number | null,"started_at"?: string,"student_id": string,"xp"?: number
+                  }
+                  Update: {
+                    "answered_at"?: string | null,"chosen_option"?: number | null,"correct"?: boolean | null,"day"?: string,"grade"?: string,"question_id"?: string,"seconds"?: number | null,"started_at"?: string,"student_id"?: string,"xp"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "daily_challenge_answers_question_id_fkey"
+      columns: ["question_id"]
+isOneToOne: false
+      referencedRelation: "quiz_questions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "daily_challenge_answers_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"exam_attempts": {
                   Row: {
                     "answer_photos": NonNullable<Json>,"answers": NonNullable<Json>,"chapter_id": string,"duration_minutes": number,"id": string,"marked_at": string | null,"marking": Json | null,"mcq_ids": (string)[],"mcq_score": number | null,"score": number | null,"started_at": string,"student_id": string,"submitted_at": string | null,"total_marks": number,"written_ids": (string)[],"written_score": number | null,"exam_paper": Json | null
@@ -501,6 +527,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"student_badges": {
+                  Row: {
+                    "badge": string,"earned_at": string,"student_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "badge": string,"earned_at"?: string,"student_id": string
+                  }
+                  Update: {
+                    "badge"?: string,"earned_at"?: string,"student_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "student_badges_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"student_guardians": {
                   Row: {
                     "created_at": string,"guardian_profile_id": string,"permissions": NonNullable<Json>,"relationship": string,"student_id": string
@@ -523,6 +569,26 @@ isOneToOne: false
       foreignKeyName: "student_guardians_student_id_fkey"
       columns: ["student_id"]
 isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"student_motivation": {
+                  Row: {
+                    "seen_at": string,"seen_level": number,"student_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "seen_at"?: string,"seen_level"?: number,"student_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "seen_at"?: string,"seen_level"?: number,"student_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "student_motivation_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: true
       referencedRelation: "students"
       referencedColumns: ["id"]
     }
@@ -628,11 +694,17 @@ isOneToOne: false
 "admin_usage":
 { Args: { "p_days"?: number }; Returns: Json
                            },
+"answer_daily_challenge":
+{ Args: { "p_option": number,"p_student_id": string }; Returns: Json
+                           },
 "answer_section_quiz":
 { Args: { "p_attempt_id": string,"p_option": number,"p_question_id": string }; Returns: Json
                            },
 "can_create_learner_login":
 { Args: { "p_student_id": string }; Returns: boolean
+                           },
+"can_preview_version":
+{ Args: { "p_version_id": string }; Returns: boolean
                            },
 "can_read_student":
 { Args: { "p_student_id": string }; Returns: boolean
@@ -703,6 +775,15 @@ isOneToOne: false
 "current_app_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["app_role"]
                            },
+"daily_challenge_question":
+{ Args: { "p_day": string,"p_grade": string }; Returns: string
+                           },
+"daily_challenge_status":
+{ Args: { "p_student_id": string }; Returns: Json
+                           },
+"daily_challenge_view":
+{ Args: { "p_row": Omit<Database["public"]['Tables']["daily_challenge_answers"]['Row'], Database["public"]['Tables']["daily_challenge_answers"]['ComputedFields']> }; Returns: Json
+                           },
 "exam_answer_key":
 { Args: { "p_attempt_id": string }; Returns: Json
                            },
@@ -729,6 +810,9 @@ isOneToOne: false
 "import_chapter_draft":
 { Args: { "p_chapter_id": string,"p_draft": Json }; Returns: Json
                            },
+"india_today":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "is_assigned_teacher":
 { Args: { "p_student_id": string }; Returns: boolean
                            },
@@ -741,11 +825,23 @@ isOneToOne: false
 "is_published_version":
 { Args: { "p_version_id": string }; Returns: boolean
                            },
+"is_service_role":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "is_student_self":
 { Args: { "p_student_id": string }; Returns: boolean
                            },
+"level_for_xp":
+{ Args: { "p_xp": number }; Returns: number
+                           },
 "link_learner_login":
 { Args: { "p_auth_user_id": string,"p_created_by": string,"p_student_id": string,"p_username": string }; Returns: undefined
+                           },
+"mark_motivation_seen":
+{ Args: { "p_level": number,"p_student_id": string }; Returns: undefined
+                           },
+"motivation_summary":
+{ Args: { "p_student_id": string }; Returns: Json
                            },
 "quiz_pass_mark":
 { Args: { "p_total": number }; Returns: number
@@ -782,8 +878,16 @@ isOneToOne: false
 "start_chapter_exam":
 { Args: { "p_chapter_id": string,"p_student_id": string }; Returns: Json
                            },
+"start_daily_challenge":
+{ Args: { "p_student_id": string }; Returns: Json
+                           },
 "start_section_quiz":
 { Args: { "p_section_id": string,"p_student_id": string }; Returns: Json
+                           },
+"student_xp_events":
+{ Args: { "p_student_id": string }; Returns: {
+              "at": string,"kind": string,"xp": number
+            }[]
                            },
 "submit_chapter_exam":
 { Args: { "p_answers": Json,"p_attempt_id": string }; Returns: Json

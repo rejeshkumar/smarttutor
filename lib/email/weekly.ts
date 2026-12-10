@@ -1,6 +1,21 @@
 import { type ChildReport, formatDuration, formatLastActive } from "@/lib/parent/report";
 
-export type WeeklyChild = { name: string; grade: string; report: ChildReport };
+export type WeeklyChild = {
+  name: string;
+  grade: string;
+  report: ChildReport;
+  /** Reasons the child is this week's star (lib/motivation/summary.ts), or null. */
+  star?: string[] | null;
+  /** Current learning streak in days. */
+  streak?: number;
+};
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** "a, b and c" */
+function listText(items: string[]) {
+  return items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
 
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -28,10 +43,13 @@ export function renderWeeklyEmail(input: {
 
   const textParts = [`Hello ${input.parentName},`, "", "Here is what happened on SmartTutor in the last 7 days.", ""];
   const htmlChildren = input.children
-    .map(({ name, grade, report }) => {
+    .map(({ name, grade, report, star, streak = 0 }) => {
       const chapters = activeChapters(report);
+      const first = name.trim().split(/\s+/)[0] ?? name;
+      const starText = star?.length ? `Star of the week: ${first}! ${listText(star)}.` : null;
       textParts.push(
         `${name} (Grade ${grade})`,
+        ...(starText ? [`  ${starText} Tell ${first} you noticed.`] : streak > 1 ? [`  Learning streak: ${streak} days`] : []),
         `  Time learning: ${formatDuration(report.week.seconds)}`,
         `  Pages finished: ${report.week.pagesCompleted}`,
         `  Last active: ${formatLastActive(report.lastActiveAt, input.now)}`,
@@ -41,6 +59,17 @@ export function renderWeeklyEmail(input: {
       const quiet = report.week.seconds === 0 && report.week.pagesCompleted === 0;
       return `
 <tr><td style="padding:16px 0 4px;font-size:18px;font-weight:700;color:#0f172a">${esc(name)} <span style="font-weight:400;color:#64748b">· Grade ${esc(grade)}</span></td></tr>
+${
+  star?.length
+    ? `<tr><td style="padding:6px 0 10px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:14px 16px;border-radius:12px;background:#fff7e6;border:1px solid #fcd34d">
+  <div style="font-size:12px;font-weight:700;letter-spacing:1px;color:#b45309;text-transform:uppercase">&#11088; Star of the week</div>
+  <div style="padding-top:4px;font-size:16px;font-weight:700;color:#0f172a">Well done, ${esc(first)}!</div>
+  <div style="padding-top:4px;font-size:14px;color:#334155">${esc(cap(listText(star)))}. Tell ${esc(first)} you noticed: a little praise keeps the streak going.</div>
+</td></tr></table></td></tr>`
+    : streak > 1
+      ? `<tr><td style="padding:2px 0 8px;font-size:14px;color:#c2410c">&#128293; ${streak}-day learning streak</td></tr>`
+      : ""
+}
 <tr><td>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
     <td style="padding:8px 12px;background:#f8fafc;border-radius:8px;width:33%"><div style="font-size:12px;color:#64748b">Time learning</div><div style="font-size:18px;font-weight:600;color:#0f172a">${formatDuration(report.week.seconds)}</div></td>

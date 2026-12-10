@@ -13,6 +13,11 @@ import { getActiveStudent, isLearnerAccount, listAccessibleStudents } from "@/li
 import { getAdminPreview } from "@/lib/curriculum/preview";
 import { SUBJECT_COOKIE, pickSubject } from "@/lib/curriculum/subject-choice";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { ChallengeCard } from "@/components/motivation/ChallengeCard";
+import { Celebration } from "@/components/motivation/Celebration";
+import { MotivationCard } from "@/components/motivation/MotivationCard";
+import { loadChallengeStatus, loadMotivation, type ChallengeStatus } from "@/lib/motivation/load";
+import { celebration, type Motivation } from "@/lib/motivation/summary";
 import { AddStudentForm } from "./AddStudentForm";
 import { ContinueCard } from "./ContinueCard";
 import { SubjectChapters, type SubjectGroup } from "./SubjectChapters";
@@ -35,6 +40,7 @@ function PageLoading() {
 }
 
 async function Dashboard() {
+  await io(); // streaks, sign-in checks and the challenge clock depend on the current time
   const supabase = await createServerSupabase();
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims?.sub) redirect("/login");
@@ -60,13 +66,14 @@ async function Dashboard() {
   let note: { message: string; href: string | null } | null = null;
   let resume: ContinueTarget | null = null;
   let week: { day: string; seconds: number }[] = [];
-  await io(); // the note window and the week strip depend on the current time
+  let motivation: Motivation | null = null;
+  let challenge: ChallengeStatus | null = null;
   const now = new Date();
   const noteSince = new Date(now);
   noteSince.setDate(noteSince.getDate() - NOTE_DAYS);
   if (active) {
     const days = lastSevenDays(now);
-    const [{ data: progress }, { data: nudge }, { data: daily }, trees] = await Promise.all([
+    const [{ data: progress }, { data: nudge }, { data: daily }, trees, m, c] = await Promise.all([
       supabase
         .from("lesson_progress")
         .select("lesson_page_id, completion_status, last_seen_at, chapter_id")
@@ -86,7 +93,11 @@ async function Dashboard() {
         curriculum.map((v) => v.id),
         { includeDrafts },
       ),
+      loadMotivation(supabase, active.id),
+      loadChallengeStatus(supabase, active.id),
     ]);
+    motivation = m;
+    challenge = c;
     const seconds = new Map((daily ?? []).map((d) => [d.day, d.seconds]));
     week = days.map((day) => ({ day, seconds: seconds.get(day) ?? 0 }));
 
@@ -272,7 +283,9 @@ async function Dashboard() {
           </>
         )}
 
+        {active && motivation && <MotivationCard m={motivation} />}
         {active && resume && <ContinueCard target={resume} />}
+        {active && challenge && <ChallengeCard status={challenge} />}
 
         {active && (
           <section aria-labelledby="chapters" className="flex flex-col gap-4">
@@ -296,6 +309,12 @@ async function Dashboard() {
           </section>
         )}
       </main>
+      {active && motivation && !previewing && <CelebrateOnce studentId={active.id} m={motivation} />}
     </>
   );
+}
+
+function CelebrateOnce({ studentId, m }: { studentId: string; m: Motivation }) {
+  const c = celebration(m);
+  return c ? <Celebration studentId={studentId} level={m.level} levelUp={c.levelUp} badges={c.badges} /> : null;
 }

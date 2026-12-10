@@ -4,6 +4,8 @@ import { sendEmail } from "@/lib/email/resend";
 import { unsubscribeUrl } from "@/lib/email/unsubscribe";
 import { renderWeeklyEmail } from "@/lib/email/weekly";
 import { loadChildReport } from "@/lib/parent/load";
+import { loadMotivation } from "@/lib/motivation/load";
+import { starOfWeek } from "@/lib/motivation/summary";
 import type { AdminSupabase } from "@/lib/supabase/admin";
 
 export type FamilyRow = { id: string; owner_user_id: string };
@@ -35,11 +37,19 @@ export async function sendWeeklySummary(
   if (!students || students.length === 0) return { ok: false, skipped: "no children" };
 
   const children = await Promise.all(
-    students.map(async (s) => ({
-      name: s.display_name,
-      grade: s.grade_level,
-      report: await loadChildReport(admin, { id: s.id, gradeLevel: s.grade_level }, now),
-    })),
+    students.map(async (s) => {
+      const [report, motivation] = await Promise.all([
+        loadChildReport(admin, { id: s.id, gradeLevel: s.grade_level }, now),
+        loadMotivation(admin, s.id),
+      ]);
+      return {
+        name: s.display_name,
+        grade: s.grade_level,
+        report,
+        star: motivation ? starOfWeek(motivation, now) : null,
+        streak: motivation?.streak ?? 0,
+      };
+    }),
   );
   const email = renderWeeklyEmail({
     parentName: profile?.display_name ?? "there",
