@@ -19,6 +19,8 @@ export type SubjectGroup = {
   textbook: string;
   board: string;
   grade: string;
+  /** Not published yet: only an admin previewing drafts gets these. */
+  draft?: boolean;
   chapters: SubjectChapter[];
 };
 
@@ -61,6 +63,7 @@ export function SubjectChapters({ groups, initialId }: { groups: SubjectGroup[];
               >
                 <span className={`h-2 w-2 shrink-0 rounded-full ${subjectTheme(g.subject).fill}`} aria-hidden />
                 {g.subject}
+                {g.draft && <DraftBadge />}
                 {done > 0 && <span className="sr-only">, {done} chapters done</span>}
               </button>
             );
@@ -78,10 +81,20 @@ export function SubjectChapters({ groups, initialId }: { groups: SubjectGroup[];
           {groups.length > 1
             ? `${selected.textbook} · ${selected.board} Grade ${selected.grade}`
             : `${selected.board} · Grade ${selected.grade} · ${selected.subject} (${selected.textbook})`}
+          {selected.draft && (
+            <>
+              {" "}
+              <DraftBadge />{" "}
+              <span className="text-amber-800">Not published: learners can&apos;t see this subject yet.</span>
+            </>
+          )}
         </p>
         <ul className="grid overflow-hidden rounded-2xl border border-slate-200 bg-white sm:grid-cols-2">
           {selected.chapters.map((ch) => (
-            <li key={ch.id} className="border-t border-slate-100 first:border-t-0 sm:[&:nth-child(2)]:border-t-0 sm:odd:border-r">
+            <li
+              key={ch.id}
+              className="border-t border-slate-100 first:border-t-0 sm:[&:nth-child(2)]:border-t-0 sm:odd:border-r"
+            >
               <Link
                 href={`/learn/${ch.slug}`}
                 className="grid min-h-16 grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 hover:bg-slate-50"
@@ -94,7 +107,9 @@ export function SubjectChapters({ groups, initialId }: { groups: SubjectGroup[];
                   </span>
                 </span>
                 {ch.current ? (
-                  <span className={`rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold ${theme.text}`}>Now</span>
+                  <span className={`rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold ${theme.text}`}>
+                    Now
+                  </span>
                 ) : (
                   <span aria-hidden className="text-slate-300">
                     ›
@@ -109,6 +124,14 @@ export function SubjectChapters({ groups, initialId }: { groups: SubjectGroup[];
   );
 }
 
+function DraftBadge() {
+  return (
+    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-amber-800 uppercase">
+      Draft
+    </span>
+  );
+}
+
 /** A ring that fills with progress: a tick when done, otherwise the chapter number. */
 function ProgressRing({ pct, label, color }: { pct: number; label: string; color: string }) {
   const done = pct === 100;
@@ -116,7 +139,9 @@ function ProgressRing({ pct, label, color }: { pct: number; label: string; color
     <span
       aria-hidden
       className="grid h-10 w-10 place-items-center rounded-full"
-      style={{ background: `conic-gradient(${color} ${pct}%, var(--color-slate-200) 0)` }}
+      style={{
+        background: `conic-gradient(${color} ${pct}%, var(--color-slate-200) 0)`,
+      }}
     >
       <span
         className="grid h-8 w-8 place-items-center rounded-full text-xs font-semibold"

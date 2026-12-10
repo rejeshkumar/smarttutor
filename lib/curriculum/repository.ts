@@ -33,13 +33,23 @@ export type ChapterWithLessons = {
   sections: Section[];
 };
 
-/** Published curriculum tree (RLS hides anything unpublished). */
-export async function listCurriculum(supabase: ServerSupabase, filters: { grade?: string; subject?: string } = {}) {
+/**
+ * Published curriculum tree (RLS hides anything unpublished from learners).
+ * `includeDrafts` also lists draft and review subjects, for an admin previewing them; RLS only
+ * returns those to admins and content editors.
+ */
+export async function listCurriculum(
+  supabase: ServerSupabase,
+  filters: { grade?: string; subject?: string; includeDrafts?: boolean } = {},
+) {
   let query = supabase
     .from("curriculum_versions")
-    .select("id, board, grade, subject, textbook, version, chapters(id, chapter_number, title, slug, sequence)")
-    .eq("status", "published")
+    .select("id, board, grade, subject, textbook, version, status, chapters(id, chapter_number, title, slug, sequence)")
+    .order("status", { ascending: false }) // published before review before draft
     .order("sequence", { referencedTable: "chapters" });
+  query = filters.includeDrafts
+    ? query.in("status", ["published", "review", "draft"])
+    : query.eq("status", "published");
   if (filters.grade) query = query.eq("grade", filters.grade);
   if (filters.subject) query = query.ilike("subject", filters.subject);
   const { data, error } = await query;
@@ -110,18 +120,32 @@ function mapChapter(row: ChapterRow): ChapterWithLessons {
   };
 }
 
-function publishedOnly<Q extends { eq(column: string, value: string): Q }>(query: Q): Q {
-  return query.eq("curriculum_versions.status", "published").eq("sections.lesson_pages.content_status", "published");
+/** Pages are always published-only. `includeDrafts` lets an admin open chapters of an unpublished subject. */
+function publishedOnly<
+  Q extends {
+    eq(column: string, value: string): Q;
+    neq(column: string, value: string): Q;
+  },
+>(query: Q, includeDrafts = false): Q {
+  const pages = query.eq("sections.lesson_pages.content_status", "published");
+  return includeDrafts
+    ? pages.neq("curriculum_versions.status", "retired")
+    : pages.eq("curriculum_versions.status", "published");
 }
 
 export async function getChapterById(supabase: ServerSupabase, id: string) {
-  const { data, error } = await publishedOnly(supabase.from("chapters").select(CHAPTER_SELECT).eq("id", id)).maybeSingle();
+  const { data, error } = await publishedOnly(
+    supabase.from("chapters").select(CHAPTER_SELECT).eq("id", id),
+  ).maybeSingle();
   if (error) throw error;
   return data ? mapChapter(data as unknown as ChapterRow) : null;
 }
 
-export async function getChapterBySlug(supabase: ServerSupabase, slug: string) {
-  const { data, error } = await publishedOnly(supabase.from("chapters").select(CHAPTER_SELECT).eq("slug", slug))
+export async function getChapterBySlug(supabase: ServerSupabase, slug: string, opts: { includeDrafts?: boolean } = {}) {
+  const { data, error } = await publishedOnly(
+    supabase.from("chapters").select(CHAPTER_SELECT).eq("slug", slug),
+    opts.includeDrafts,
+  )
     .limit(1)
     .maybeSingle();
   if (error) throw error;
@@ -135,10 +159,18 @@ export function flattenPages(chapter: ChapterWithLessons) {
 }
 
 /** Published chapters with their published pages, for several subjects at once, in reading order. */
-export async function listChapterTrees(supabase: ServerSupabase, versionIds: string[]) {
+export async function listChapterTrees(
+  supabase: ServerSupabase,
+  versionIds: string[],
+  opts: { includeDrafts?: boolean } = {},
+) {
   if (versionIds.length === 0) return [];
   const { data, error } = await publishedOnly(
-    supabase.from("chapters").select(`curriculum_version_id, sequence, ${CHAPTER_SELECT}`).in("curriculum_version_id", versionIds),
+    supabase
+      .from("chapters")
+      .select(`curriculum_version_id, sequence, ${CHAPTER_SELECT}`)
+      .in("curriculum_version_id", versionIds),
+    opts.includeDrafts,
   ).order("sequence");
   if (error) throw error;
   return (data as unknown as Array<ChapterRow & { curriculum_version_id: string }>).map((row) => ({

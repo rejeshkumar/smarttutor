@@ -10,6 +10,7 @@ import { lastSevenDays } from "@/lib/parent/report";
 import { pickContinue, type ContinueChapter, type ContinueTarget } from "@/lib/progress/continue";
 import { completionRatio } from "@/lib/progress/resume";
 import { getActiveStudent, isLearnerAccount, listAccessibleStudents } from "@/lib/students/active";
+import { getAdminPreview } from "@/lib/curriculum/preview";
 import { SUBJECT_COOKIE, pickSubject } from "@/lib/curriculum/subject-choice";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { AddStudentForm } from "./AddStudentForm";
@@ -17,7 +18,7 @@ import { PlacesPrompt } from "./PlacesPrompt";
 import { ContinueCard } from "./ContinueCard";
 import { SubjectChapters, type SubjectGroup } from "./SubjectChapters";
 import { WeekStrip } from "./WeekStrip";
-import { selectStudent } from "./actions";
+import { clearClassPreview, selectStudent } from "./actions";
 
 /** How long a note from the SmartTutor team can show on the dashboard. */
 const NOTE_DAYS = 14;
@@ -46,8 +47,13 @@ async function Dashboard() {
     isAdmin(supabase),
     isLearnerAccount(supabase),
   ]);
-  // Each learner sees only the subjects configured for their own class.
-  const curriculum = active ? await listCurriculum(supabase, { grade: active.gradeLevel }) : [];
+  // Each learner sees only the subjects configured for their own class. An admin can preview
+  // another class, and subjects that are not published yet (see the profile menu).
+  const preview = admin ? await getAdminPreview(supabase, true) : null;
+  const grade = preview?.grade ?? active?.gradeLevel ?? null;
+  const includeDrafts = preview?.drafts ?? false;
+  const previewing = Boolean(active && preview && (grade !== active.gradeLevel || includeDrafts));
+  const curriculum = active && grade ? await listCurriculum(supabase, { grade, includeDrafts }) : [];
 
   // Progress per chapter for the active learner
   const chapterProgress = new Map<string, number>();
@@ -79,16 +85,17 @@ async function Dashboard() {
       listChapterTrees(
         supabase,
         curriculum.map((v) => v.id),
+        { includeDrafts },
       ),
     ]);
     const seconds = new Map((daily ?? []).map((d) => [d.day, d.seconds]));
     week = days.map((day) => ({ day, seconds: seconds.get(day) ?? 0 }));
 
     // A note from the SmartTutor team shows until the learner opens a lesson after it.
-    const latest = (progress ?? []).reduce<{ last_seen_at: string; chapter_id: string } | null>(
-      (acc, p) => (!acc || p.last_seen_at > acc.last_seen_at ? p : acc),
-      null,
-    );
+    const latest = (progress ?? []).reduce<{
+      last_seen_at: string;
+      chapter_id: string;
+    } | null>((acc, p) => (!acc || p.last_seen_at > acc.last_seen_at ? p : acc), null);
     if (nudge && (!latest || Date.parse(latest.last_seen_at) < Date.parse(nudge.created_at))) {
       const slug = latest && curriculum.flatMap((v) => v.chapters).find((c) => c.id === latest.chapter_id)?.slug;
       note = { message: nudge.message, href: slug ? `/learn/${slug}` : null };
@@ -122,7 +129,12 @@ async function Dashboard() {
           title: chapter.title,
           subjectId: version.id,
           subject: version.subject,
-          sections: chapter.sections.map((s) => ({ id: s.id, code: s.code, title: s.title, pages: s.pages })),
+          sections: chapter.sections.map((s) => ({
+            id: s.id,
+            code: s.code,
+            title: s.title,
+            pages: s.pages,
+          })),
         });
       }
     }
@@ -135,6 +147,7 @@ async function Dashboard() {
     textbook: version.textbook,
     board: version.board,
     grade: version.grade,
+    draft: version.status !== "published",
     chapters: version.chapters.map((ch) => ({
       id: ch.id,
       slug: ch.slug,
@@ -146,7 +159,11 @@ async function Dashboard() {
   }));
   const remembered = (await cookies()).get(SUBJECT_COOKIE)?.value;
   const initialSubjectId = pickSubject(
-    groups.map((g) => ({ id: g.id, subject: g.subject, lastActivity: lastActivity.get(g.id) ?? null })),
+    groups.map((g) => ({
+      id: g.id,
+      subject: g.subject,
+      lastActivity: lastActivity.get(g.id) ?? null,
+    })),
     remembered ? decodeURIComponent(remembered) : undefined,
   );
 
@@ -156,8 +173,35 @@ async function Dashboard() {
 
   return (
     <>
-      <AppHeader studentName={active?.displayName} showAdmin={admin} showParent={!learner} />
+      <AppHeader
+        studentName={active?.displayName}
+        showAdmin={admin}
+        showParent={!learner}
+        classPreview={
+          admin && active && grade ? { grade, ownGrade: active.gradeLevel, drafts: includeDrafts } : undefined
+        }
+      />
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:gap-8 sm:px-6 sm:py-10">
+        {previewing && grade && (
+          <aside
+            aria-label="Admin preview"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4"
+          >
+            <p className="min-w-0 flex-[1_1_20rem] text-amber-900">
+              <strong>Admin preview:</strong> you&apos;re seeing Grade {grade} as a learner
+              {includeDrafts ? ", including subjects that aren't published yet" : ""}. Learners don&apos;t see this.
+            </p>
+            <form action={clearClassPreview}>
+              <button
+                type="submit"
+                className="rounded-lg border border-amber-400 bg-white px-4 py-2 font-semibold text-amber-900 hover:bg-amber-100"
+              >
+                Back to Grade {active?.gradeLevel}
+              </button>
+            </form>
+          </aside>
+        )}
+
         {note && (
           <aside
             aria-label="A note from the SmartTutor team"
@@ -165,7 +209,10 @@ async function Dashboard() {
           >
             <p className="min-w-0 flex-[1_1_20rem] text-brand-700">{note.message}</p>
             {note.href && (
-              <Link href={note.href} className="rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-700">
+              <Link
+                href={note.href}
+                className="rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-700"
+              >
                 Continue
               </Link>
             )}
@@ -239,11 +286,17 @@ async function Dashboard() {
             </h2>
             {curriculum.length === 0 && (
               <p className="text-slate-600">
-                No subjects are published for Grade {active.gradeLevel} yet. Check back soon.
+                {includeDrafts
+                  ? `There are no subjects for Grade ${grade} yet, published or draft.`
+                  : `No subjects are published for Grade ${grade} yet. Check back soon.`}
               </p>
             )}
             {initialSubjectId && (
-              <SubjectChapters key={active.id} groups={groups} initialId={initialSubjectId} />
+              <SubjectChapters
+                key={`${active.id}-${grade}-${includeDrafts}`}
+                groups={groups}
+                initialId={initialSubjectId}
+              />
             )}
           </section>
         )}

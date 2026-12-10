@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ExamPaper, type PastAttempt } from "@/components/exam/ExamPaper";
 import { AppHeader } from "@/components/layout/AppHeader";
+import { previewIncludesDrafts } from "@/lib/curriculum/preview";
 import { featureRule, mayUse, studentOnPaidPlan } from "@/lib/billing/access";
 import { getActiveStudent, isLearnerAccount } from "@/lib/students/active";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -21,14 +22,23 @@ export default function ExamPage({ params }: PageProps<"/exam/[chapterSlug]">) {
 async function Exam({ params }: { params: Promise<{ chapterSlug: string }> }) {
   const { chapterSlug } = await params;
   const supabase = await createServerSupabase();
-  const [active, learner] = await Promise.all([getActiveStudent(supabase), isLearnerAccount(supabase)]);
+  const [active, learner, includeDrafts] = await Promise.all([
+    getActiveStudent(supabase),
+    isLearnerAccount(supabase),
+    previewIncludesDrafts(supabase),
+  ]);
   if (!active) redirect("/dashboard");
 
-  const { data: chapter } = await supabase
+  // An admin previewing drafts can also open tests of subjects that are not published yet.
+  const query = supabase
     .from("chapters")
     .select("id, slug, title, chapter_number, curriculum_versions!inner(status, subject)")
-    .eq("slug", chapterSlug)
-    .eq("curriculum_versions.status", "published")
+    .eq("slug", chapterSlug);
+  const { data: chapter } = await (
+    includeDrafts
+      ? query.neq("curriculum_versions.status", "retired")
+      : query.eq("curriculum_versions.status", "published")
+  )
     .limit(1)
     .maybeSingle();
   if (!chapter) notFound();
@@ -75,7 +85,12 @@ async function Exam({ params }: { params: Promise<{ chapterSlug: string }> }) {
       <AppHeader studentName={active.displayName} showParent={!learner} />
       <ExamPaper
         studentId={active.id}
-        chapter={{ id: chapter.id, slug: chapter.slug, title: chapter.title, number: chapter.chapter_number }}
+        chapter={{
+          id: chapter.id,
+          slug: chapter.slug,
+          title: chapter.title,
+          number: chapter.chapter_number,
+        }}
         counts={{
           1: counts.mcq ?? 0,
           2: counts.written?.["2"] ?? 0,

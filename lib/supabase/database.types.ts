@@ -640,6 +640,9 @@ isOneToOne: false
 "can_create_learner_login":
 { Args: { "p_student_id": string }; Returns: boolean
                            },
+"can_preview_version":
+{ Args: { "p_version_id": string }; Returns: boolean
+                           },
 "can_read_student":
 { Args: { "p_student_id": string }; Returns: boolean
                            },
