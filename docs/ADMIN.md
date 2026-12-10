@@ -161,3 +161,13 @@ The numbers come from `admin_usage()` (migration 0012), which refuses anyone who
 returns counts only. Live Supabase doesn't keep the Auth audit log in the database, so migration 0013
 counts sign-ins itself: a trigger on `auth.sessions` copies each new sign-in (user and time) into
 `public.sign_in_events`. Counting starts from the oldest session open when 0013 was applied.
+
+## Past board exam papers
+
+Subject page → **Past board exam papers** (`/admin/subjects/<id>/board-papers`).
+
+1. Download a year's zip for the subject from CBSE's [question papers page](https://www.cbse.gov.in/cbsenew/question-paper.html) and the same year's zip from the [marking schemes page](https://www.cbse.gov.in/cbsenew/marking-scheme.html). Class 10 Maths: Mathematics Standard. Our servers can't download from cbse.gov.in, so this is done in a browser.
+2. Set the year, choose both zips. The page finds the English sets (other languages and papers for visually impaired candidates are skipped), ticks the first set of each region, and pairs each set with its region's marking scheme.
+3. **Read with AI** splits each paper into questions with the marking-scheme answer and matches each to a chapter and section. Everything is a draft.
+4. Review on **Board exam questions**, then publish. Learners see published questions at the end of their section and under "Past board questions" in the chapter contents, with the year, marks and a CBSE credit. Repeats (same question in several sets or years) show once, with every year.
+5. Chapters without sections get chapter-level matches. Once a chapter is drafted, **Match to sections** places those questions (questions already in a section are left alone).

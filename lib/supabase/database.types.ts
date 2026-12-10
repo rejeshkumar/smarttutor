@@ -43,6 +43,64 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"board_papers": {
+                  Row: {
+                    "created_at": string,"curriculum_version_id": string,"exam": string,"id": string,"paper_file_name": string,"paper_path": string,"read_at": string | null,"scheme_file_name": string | null,"scheme_path": string | null,"set_code": string,"uploaded_by": string | null,"year": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"curriculum_version_id": string,"exam"?: string,"id"?: string,"paper_file_name": string,"paper_path": string,"read_at"?: string | null,"scheme_file_name"?: string | null,"scheme_path"?: string | null,"set_code": string,"uploaded_by"?: string | null,"year": number
+                  }
+                  Update: {
+                    "created_at"?: string,"curriculum_version_id"?: string,"exam"?: string,"id"?: string,"paper_file_name"?: string,"paper_path"?: string,"read_at"?: string | null,"scheme_file_name"?: string | null,"scheme_path"?: string | null,"set_code"?: string,"uploaded_by"?: string | null,"year"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "board_papers_curriculum_version_id_fkey"
+      columns: ["curriculum_version_id"]
+isOneToOne: false
+      referencedRelation: "curriculum_versions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "board_papers_uploaded_by_fkey"
+      columns: ["uploaded_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"board_questions": {
+                  Row: {
+                    "answer": string | null,"chapter_id": string | null,"content_status": Database["public"]['Enums']["content_status"],"created_at": string,"has_figure": boolean,"id": string,"kind": string,"marking_points": NonNullable<Json>,"marks": number,"options": NonNullable<Json>,"paper_id": string,"prompt": string,"question_number": string,"review_note": string | null,"section_id": string | null,"sequence": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answer"?: string | null,"chapter_id"?: string | null,"content_status"?: Database["public"]['Enums']["content_status"],"created_at"?: string,"has_figure"?: boolean,"id"?: string,"kind"?: string,"marking_points"?: NonNullable<Json>,"marks": number,"options"?: NonNullable<Json>,"paper_id": string,"prompt": string,"question_number": string,"review_note"?: string | null,"section_id"?: string | null,"sequence"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "answer"?: string | null,"chapter_id"?: string | null,"content_status"?: Database["public"]['Enums']["content_status"],"created_at"?: string,"has_figure"?: boolean,"id"?: string,"kind"?: string,"marking_points"?: NonNullable<Json>,"marks"?: number,"options"?: NonNullable<Json>,"paper_id"?: string,"prompt"?: string,"question_number"?: string,"review_note"?: string | null,"section_id"?: string | null,"sequence"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "board_questions_chapter_id_fkey"
+      columns: ["chapter_id"]
+isOneToOne: false
+      referencedRelation: "chapters"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "board_questions_paper_id_fkey"
+      columns: ["paper_id"]
+isOneToOne: false
+      referencedRelation: "board_papers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "board_questions_section_id_fkey"
+      columns: ["section_id"]
+isOneToOne: false
+      referencedRelation: "sections"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"chapter_source_documents": {
                   Row: {
                     "chapter_id": string,"file_name": string,"size_bytes": number,"storage_path": string,"uploaded_at": string,"uploaded_by": string | null
@@ -561,6 +619,11 @@ isOneToOne: false
                            },
 "can_write_progress":
 { Args: { "p_student_id": string }; Returns: boolean
+                           },
+"chapter_board_questions":
+{ Args: { "p_chapter_id": string }; Returns: {
+              "answer": string,"exam": string,"has_figure": boolean,"id": string,"kind": string,"marking_points": Json,"marks": number,"options": Json,"prompt": string,"question_number": string,"section_id": string,"set_code": string,"year": number
+            }[]
                            },
 "chapter_exam_info":
 { Args: { "p_chapter_id": string }; Returns: Json

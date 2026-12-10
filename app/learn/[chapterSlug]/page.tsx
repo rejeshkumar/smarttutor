@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { LessonPlayer } from "@/components/lesson/LessonPlayer";
 import { flattenPages, getChapterBySlug } from "@/lib/curriculum/repository";
+import { parseMarkingPoints } from "@/lib/exam/paper";
 import { pickResumePage } from "@/lib/progress/resume";
 import { getActiveStudent, isLearnerAccount } from "@/lib/students/active";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -24,7 +25,7 @@ async function Learn({ params }: { params: Promise<{ chapterSlug: string }> }) {
   const chapter = await getChapterBySlug(supabase, chapterSlug);
   if (!chapter) notFound();
 
-  const [{ data: progress }, { data: quiz }, { data: exam }] = await Promise.all([
+  const [{ data: progress }, { data: quiz }, { data: exam }, { data: board }] = await Promise.all([
     supabase
       .from("lesson_progress")
       .select("lesson_page_id, section_id, completion_status, last_seen_at")
@@ -32,6 +33,7 @@ async function Learn({ params }: { params: Promise<{ chapterSlug: string }> }) {
       .eq("chapter_id", chapter.id),
     supabase.rpc("chapter_quiz_status", { p_student_id: active.id, p_chapter_id: chapter.id }),
     supabase.rpc("chapter_exam_info", { p_chapter_id: chapter.id }),
+    supabase.rpc("chapter_board_questions", { p_chapter_id: chapter.id }),
   ]);
   const written = (exam as { written?: Record<string, number> } | null)?.written ?? {};
   const hasExam = Object.values(written).some((n) => n > 0);
@@ -53,6 +55,21 @@ async function Learn({ params }: { params: Promise<{ chapterSlug: string }> }) {
         completedPageIds={progressRefs.filter((p) => p.completionStatus === "completed").map((p) => p.lessonPageId)}
         quizStatus={(quiz ?? []).map((q) => ({ sectionId: q.section_id, questionCount: q.question_count, passed: q.passed }))}
         hasExam={hasExam}
+        boardQuestions={(board ?? []).map((q) => ({
+          id: q.id,
+          sectionId: q.section_id,
+          year: q.year,
+          exam: q.exam,
+          setCode: q.set_code,
+          questionNumber: q.question_number,
+          marks: Number(q.marks),
+          kind: q.kind,
+          prompt: q.prompt,
+          options: Array.isArray(q.options) ? q.options.filter((o): o is string => typeof o === "string") : [],
+          answer: q.answer,
+          markingPoints: parseMarkingPoints(q.marking_points),
+          hasFigure: q.has_figure,
+        }))}
         startedSectionIds={[...new Set((progress ?? []).map((p) => p.section_id))]}
       />
     </>

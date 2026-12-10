@@ -1,7 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { claudeOutputText } from "./anthropic-response";
-import { AiProviderError, type AiProvider, type JsonRequest } from "./types";
+import { AiProviderError, requestPdfs, type AiProvider, type JsonRequest } from "./types";
 
 /** Default model; override with ANTHROPIC_MODEL (e.g. claude-sonnet-5-5 to spend less). */
 export const DEFAULT_CLAUDE_MODEL = "claude-opus-5-5";
@@ -14,7 +14,8 @@ export const anthropicProvider: AiProvider = {
   label: "Claude",
   configured: () => Boolean(process.env.ANTHROPIC_API_KEY),
 
-  async generateJson({ system, prompt, pdf, images, schema, maxOutputTokens }: JsonRequest): Promise<unknown> {
+  async generateJson(req: JsonRequest): Promise<unknown> {
+    const { system, prompt, images, schema, maxOutputTokens } = req;
     if (!process.env.ANTHROPIC_API_KEY) {
       throw new AiProviderError("AI drafting isn't set up yet: ANTHROPIC_API_KEY is missing.");
     }
@@ -39,19 +40,15 @@ export const anthropicProvider: AiProvider = {
             {
               role: "user",
               content: [
-                ...(pdf
-                  ? [
-                      {
-                        type: "document" as const,
-                        title: pdf.fileName,
-                        source: {
-                          type: "base64" as const,
-                          media_type: "application/pdf" as const,
-                          data: Buffer.from(pdf.bytes.buffer, pdf.bytes.byteOffset, pdf.bytes.byteLength).toString("base64"),
-                        },
-                      },
-                    ]
-                  : []),
+                ...requestPdfs(req).map((pdf) => ({
+                  type: "document" as const,
+                  title: pdf.fileName,
+                  source: {
+                    type: "base64" as const,
+                    media_type: "application/pdf" as const,
+                    data: Buffer.from(pdf.bytes.buffer, pdf.bytes.byteOffset, pdf.bytes.byteLength).toString("base64"),
+                  },
+                })),
                 ...(images ?? []).map((img) => ({
                   type: "image" as const,
                   source: {
