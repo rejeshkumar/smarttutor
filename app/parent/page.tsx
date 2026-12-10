@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { featureRule } from "@/lib/billing/access";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { loadChildReport, loadExamAttempts, loadQuizAttempts, type ExamAttemptRow } from "@/lib/parent/load";
@@ -39,6 +40,9 @@ async function ParentProgress({ searchParams }: { searchParams: SearchParams }) 
       ])
     : [null, [], []];
   const quiz = report ? buildQuizReport(report, attempts) : null;
+  // Scores and "Talk with your child tonight" are parent extras: paid-only when switched on.
+  const extrasRule = await featureRule(supabase, "parent_extras");
+  const extrasLocked = extrasRule.mode === "paid" && family?.plan !== "paid";
 
   return (
     <>
@@ -59,7 +63,7 @@ async function ParentProgress({ searchParams }: { searchParams: SearchParams }) 
           <ChildPicker kids={children} selected={child.id} />
         )}
 
-        {child && report && quiz && <ChildProgress child={child} report={report} quiz={quiz} tests={tests} now={now} />}
+        {child && report && quiz && <ChildProgress child={child} report={report} quiz={quiz} tests={tests} now={now} extrasLocked={extrasLocked} />}
 
         {family && (
           <p className="text-sm text-slate-600">
@@ -106,12 +110,14 @@ function ChildProgress({
   quiz,
   tests,
   now,
+  extrasLocked,
 }: {
   child: StudentSummary;
   report: ChildReport;
   quiz: QuizReport;
   tests: ExamAttemptRow[];
   now: Date;
+  extrasLocked: boolean;
 }) {
   const inProgress = chaptersInProgress(report);
   const detail = weekDetail(report);
@@ -139,7 +145,7 @@ function ChildProgress({
         <WeekStrip days={report.week.days} />
       </section>
 
-      <TalkPoints name={child.displayName} points={talkingPoints(quiz, report)} />
+      {!extrasLocked && <TalkPoints name={child.displayName} points={talkingPoints(quiz, report)} />}
 
       {inProgress.length > 0 && (
         <section aria-labelledby="working-on" className="flex flex-col gap-3">
@@ -155,7 +161,8 @@ function ChildProgress({
                   </span>
                   <span className="text-sm text-slate-500">
                     Last opened {formatLastActive(ch.lastSeenAt, now)} · {formatDuration(ch.seconds)} spent
-                    {quiz.byChapter[ch.id] &&
+                    {!extrasLocked &&
+                      quiz.byChapter[ch.id] &&
                       ` · ${quiz.byChapter[ch.id].passed} of ${quiz.byChapter[ch.id].tried} quick checks passed`}
                   </span>
                 </div>
@@ -171,9 +178,19 @@ function ChildProgress({
         </section>
       )}
 
-      <ChapterTests tests={tests} now={now} />
-
-      <QuickChecks quiz={quiz} now={now} />
+      {extrasLocked ? (
+        <p className="rounded-2xl bg-brand-50 p-4 text-sm text-slate-700 ring-1 ring-brand-100">
+          Quick check and test scores, and ideas for what to talk about tonight, are part of the SmartTutor plan.{" "}
+          <Link href="/pricing" className="font-semibold text-brand-700 underline">
+            See the plan
+          </Link>
+        </p>
+      ) : (
+        <>
+          <ChapterTests tests={tests} now={now} />
+          <QuickChecks quiz={quiz} now={now} />
+        </>
+      )}
 
       {report.subjects.length === 0 && (
         <p className="text-sm text-slate-600">No subjects are published for Grade {child.gradeLevel} yet.</p>

@@ -2,16 +2,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-type Section = "curriculum" | "students" | "usage";
+type Section = "curriculum" | "students" | "usage" | "plans";
 
-/** Curriculum / Students / Usage switch at the top of every admin page. */
+/** Curriculum / Students / Usage / Plans switch at the top of every admin page. */
 export function AdminTabs() {
   const path = usePathname();
   const current: Section = path.startsWith("/admin/students")
     ? "students"
     : path.startsWith("/admin/usage")
       ? "usage"
-      : "curriculum";
+      : path.startsWith("/admin/plans")
+        ? "plans"
+        : "curriculum";
   return <Tabs current={current} />;
 }
 
@@ -33,6 +35,7 @@ export function Tabs({ current }: { current?: Section }) {
       {tab(current === "curriculum", "/admin", "Curriculum")}
       {tab(current === "students", "/admin/students", "Students")}
       {tab(current === "usage", "/admin/usage", "Usage")}
+      {tab(current === "plans", "/admin/plans", "Plans")}
     </nav>
   );
 }

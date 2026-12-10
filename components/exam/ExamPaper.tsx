@@ -26,6 +26,9 @@ type Props = {
   counts: Record<1 | 2 | 3 | 4, number>;
   past: PastAttempt[];
   hasOpenPaper: boolean;
+  /** Chapter tests are paid-only and this family has used its free ones. */
+  locked?: boolean;
+  freeTests?: number;
 };
 
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
@@ -39,7 +42,7 @@ type Stage = "intro" | "loading" | "paper" | "handing-in" | "marking";
  * answers. Answers save as the learner types (to the server, and to this device in case the
  * connection drops). When time runs out the paper is handed in as it stands.
  */
-export function ExamPaper({ studentId, chapter, counts, past, hasOpenPaper }: Props) {
+export function ExamPaper({ studentId, chapter, counts, past, hasOpenPaper, locked = false, freeTests = 0 }: Props) {
   const router = useRouter();
   const [stage, setStage] = useState<Stage>("intro");
   const [paper, setPaper] = useState<Paper | null>(null);
@@ -229,6 +232,19 @@ export function ExamPaper({ studentId, chapter, counts, past, hasOpenPaper }: Pr
                 {error}
               </p>
             )}
+            {locked ? (
+              <div className="flex flex-col gap-2 rounded-xl bg-brand-50 p-4 text-sm text-slate-700 ring-1 ring-brand-100">
+                <p>
+                  {freeTests > 0
+                    ? `You've had your ${freeTests} free chapter test${freeTests === 1 ? "" : "s"}. More tests are part of the SmartTutor plan.`
+                    : "Chapter tests are part of the SmartTutor plan."}{" "}
+                  Ask a parent to look at the plan to switch them on.
+                </p>
+                <Link href="/pricing" className="font-semibold text-brand-700 underline">
+                  See the plan
+                </Link>
+              </div>
+            ) : (
             <button
               type="button"
               onClick={start}
@@ -238,6 +254,7 @@ export function ExamPaper({ studentId, chapter, counts, past, hasOpenPaper }: Pr
               {stage === "loading" ? "Opening…" : hasOpenPaper ? "Continue my test" : "Start the test"}
               <Icon name="arrowRight" className="h-5 w-5" />
             </button>
+            )}
           </section>
         )}
 

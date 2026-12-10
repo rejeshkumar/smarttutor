@@ -247,20 +247,40 @@ isOneToOne: false
                   ]
                 },"families": {
                   Row: {
-                    "consent_at": string | null,"consent_status": string,"consent_version": string | null,"created_at": string,"id": string,"nudge_email": boolean,"owner_user_id": string,"updated_at": string,"weekly_email": boolean
+                    "consent_at": string | null,"consent_status": string,"consent_version": string | null,"created_at": string,"id": string,"nudge_email": boolean,"owner_user_id": string,"plan": string,"updated_at": string,"weekly_email": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "consent_at"?: string | null,"consent_status"?: string,"consent_version"?: string | null,"created_at"?: string,"id"?: string,"nudge_email"?: boolean,"owner_user_id": string,"updated_at"?: string,"weekly_email"?: boolean
+                    "consent_at"?: string | null,"consent_status"?: string,"consent_version"?: string | null,"created_at"?: string,"id"?: string,"nudge_email"?: boolean,"owner_user_id": string,"plan"?: string,"updated_at"?: string,"weekly_email"?: boolean
                   }
                   Update: {
-                    "consent_at"?: string | null,"consent_status"?: string,"consent_version"?: string | null,"created_at"?: string,"id"?: string,"nudge_email"?: boolean,"owner_user_id"?: string,"updated_at"?: string,"weekly_email"?: boolean
+                    "consent_at"?: string | null,"consent_status"?: string,"consent_version"?: string | null,"created_at"?: string,"id"?: string,"nudge_email"?: boolean,"owner_user_id"?: string,"plan"?: string,"updated_at"?: string,"weekly_email"?: boolean
                   }
                   Relationships: [
                     {
       foreignKeyName: "families_owner_user_id_fkey"
       columns: ["owner_user_id"]
 isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"feature_access": {
+                  Row: {
+                    "feature": string,"free_allowance": number,"mode": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "feature": string,"free_allowance"?: number,"mode"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "feature"?: string,"free_allowance"?: number,"mode"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "feature_access_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
