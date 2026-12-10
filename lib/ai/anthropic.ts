@@ -80,6 +80,7 @@ export const anthropicProvider: AiProvider = {
           credit
             ? "The Claude account is out of credit. Add credit at console.anthropic.com (Billing)."
             : `Claude rejected the request (model "${model}"). The PDF may be too large (32 MB / 600 pages max).`,
+          credit ? "out_of_credit" : undefined,
         );
       }
       if (e instanceof Anthropic.APIConnectionTimeoutError) {
