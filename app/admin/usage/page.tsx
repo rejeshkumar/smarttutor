@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { isFullAdmin } from "@/lib/admin/auth";
 import {
   formatMinutes,
@@ -10,8 +10,10 @@ import {
   rate,
   shortDay,
   sumOf,
+  signInPlaceLabel,
   type Usage,
   type UsageDay,
+  type UsagePlaces,
   USAGE_RANGES,
 } from "@/lib/admin/usage";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -34,8 +36,13 @@ async function UsageView({ searchParams }: { searchParams: Promise<Record<string
   const range = parseRange((await searchParams).range);
   await io();
   // Twice the range, so each number can be compared with the period before it.
-  const { data, error } = await supabase.rpc("admin_usage", { p_days: range * 2 });
+  const [{ data, error }, placesResult] = await Promise.all([
+    supabase.rpc("admin_usage", { p_days: range * 2 }),
+    supabase.rpc("admin_usage_places", { p_days: range }),
+  ]);
   if (error) throw error;
+  // The places section is optional: the page still works before its migration is applied.
+  const places = placesResult.error ? null : (placesResult.data as unknown as UsagePlaces);
   const usage = data as unknown as Usage;
   const days = usage.daily.slice(-range);
   const before = usage.daily.slice(0, -range);
@@ -114,6 +121,8 @@ async function UsageView({ searchParams }: { searchParams: Promise<Record<string
         </div>
       </section>
 
+      {places && <Places places={places} period={period} />}
+
       <section aria-labelledby="trend" className="flex flex-col gap-3">
         <h2 id="trend" className="text-lg font-bold">
           Day by day, {period}
@@ -190,6 +199,107 @@ async function UsageView({ searchParams }: { searchParams: Promise<Record<string
         {usage.logins_since ? `, from ${shortDay(usage.logins_since)}` : ""}. Changes compare with the {range} days before.
       </p>
     </>
+  );
+}
+
+function Places({ places, period }: { places: UsagePlaces; period: string }) {
+  const n = (v: number) => v.toLocaleString("en-IN");
+  return (
+    <section aria-labelledby="places" className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <h2 id="places" className="text-lg font-bold">
+          Where
+        </h2>
+        <p className="text-sm text-slate-600">
+          Town and school are what parents typed (optional). Active means learned in the {period}.
+        </p>
+      </div>
+      <div className="grid gap-3 lg:grid-cols-3">
+        <PlaceTable
+          title="By town or city"
+          head={["City", "Families", "Learners", "Active"]}
+          rows={places.cities.map((c) => [c.city ?? "Not given", n(c.families), n(c.learners), n(c.active)])}
+          empty="No families yet."
+        />
+        <PlaceTable
+          title="By school"
+          head={["School", "Learners", "Active"]}
+          rows={places.schools.map((s) => [
+            s.school ? (
+              <span>
+                {s.school}
+                {s.city && <span className="block text-[12px] text-slate-500">{s.city}</span>}
+              </span>
+            ) : (
+              "Not given"
+            ),
+            n(s.learners),
+            n(s.active),
+          ])}
+          empty="No learners yet."
+        />
+        <PlaceTable
+          title={`Sign-ins by place, ${period}`}
+          head={["Place", "Logins", "People"]}
+          rows={places.sign_in_places.map((p) => [signInPlaceLabel(p), n(p.logins), n(p.people)])}
+          empty="No sign-ins in this period."
+          note={
+            places.places_since
+              ? `From the internet connection, so a phone network can show a nearby big city. Noted since ${shortDay(places.places_since)}.`
+              : "From the internet connection. Noted from now on, so older sign-ins show as not known."
+          }
+        />
+      </div>
+    </section>
+  );
+}
+
+function PlaceTable({
+  title,
+  head,
+  rows,
+  empty,
+  note,
+}: {
+  title: string;
+  head: string[];
+  rows: ReactNode[][];
+  empty: string;
+  note?: string;
+}) {
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-4">
+      <h3 className="font-semibold text-slate-800">{title}</h3>
+      {rows.length === 0 ? (
+        <p className="text-sm text-slate-500">{empty}</p>
+      ) : (
+        <div className="max-h-80 overflow-y-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-[13px] text-slate-500">
+              <tr>
+                {head.map((h, i) => (
+                  <th key={h} className={`py-1.5 font-semibold ${i ? "pl-3 text-right" : ""}`}>
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={i} className="border-t border-slate-100 text-slate-700">
+                  {r.map((cell, j) => (
+                    <td key={j} className={`py-1.5 ${j ? "pl-3 text-right tabular-nums" : ""}`}>
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {note && <p className="text-[12px] text-slate-500">{note}</p>}
+    </div>
   );
 }
 

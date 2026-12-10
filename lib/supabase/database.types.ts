@@ -247,14 +247,14 @@ isOneToOne: false
                   ]
                 },"families": {
                   Row: {
-                    "consent_at": string | null,"consent_status": string,"consent_version": string | null,"created_at": string,"id": string,"nudge_email": boolean,"owner_user_id": string,"updated_at": string,"weekly_email": boolean
+                    "city": string | null,"consent_at": string | null,"consent_status": string,"consent_version": string | null,"created_at": string,"id": string,"nudge_email": boolean,"owner_user_id": string,"place_asked_at": string | null,"updated_at": string,"weekly_email": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "consent_at"?: string | null,"consent_status"?: string,"consent_version"?: string | null,"created_at"?: string,"id"?: string,"nudge_email"?: boolean,"owner_user_id": string,"updated_at"?: string,"weekly_email"?: boolean
+                    "city"?: string | null,"consent_at"?: string | null,"consent_status"?: string,"consent_version"?: string | null,"created_at"?: string,"id"?: string,"nudge_email"?: boolean,"owner_user_id": string,"place_asked_at"?: string | null,"updated_at"?: string,"weekly_email"?: boolean
                   }
                   Update: {
-                    "consent_at"?: string | null,"consent_status"?: string,"consent_version"?: string | null,"created_at"?: string,"id"?: string,"nudge_email"?: boolean,"owner_user_id"?: string,"updated_at"?: string,"weekly_email"?: boolean
+                    "city"?: string | null,"consent_at"?: string | null,"consent_status"?: string,"consent_version"?: string | null,"created_at"?: string,"id"?: string,"nudge_email"?: boolean,"owner_user_id"?: string,"place_asked_at"?: string | null,"updated_at"?: string,"weekly_email"?: boolean
                   }
                   Relationships: [
                     {
@@ -469,14 +469,14 @@ isOneToOne: false
                   ]
                 },"sign_in_events": {
                   Row: {
-                    "created_at": string,"id": number,"user_id": string
+                    "city": string | null,"country": string | null,"created_at": string,"id": number,"region": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: never,"user_id": string
+                    "city"?: string | null,"country"?: string | null,"created_at"?: string,"id"?: never,"region"?: string | null,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: never,"user_id"?: string
+                    "city"?: string | null,"country"?: string | null,"created_at"?: string,"id"?: never,"region"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -535,14 +535,14 @@ isOneToOne: false
                   ]
                 },"students": {
                   Row: {
-                    "auth_user_id": string | null,"board": string,"created_at": string,"display_name": string,"family_id": string,"grade_level": string,"id": string,"learning_preferences": NonNullable<Json>,"login_username": string | null,"preferred_language": string,"updated_at": string
+                    "auth_user_id": string | null,"board": string,"created_at": string,"display_name": string,"family_id": string,"grade_level": string,"id": string,"learning_preferences": NonNullable<Json>,"login_username": string | null,"preferred_language": string,"school": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "auth_user_id"?: string | null,"board"?: string,"created_at"?: string,"display_name": string,"family_id": string,"grade_level": string,"id"?: string,"learning_preferences"?: NonNullable<Json>,"login_username"?: string | null,"preferred_language"?: string,"updated_at"?: string
+                    "auth_user_id"?: string | null,"board"?: string,"created_at"?: string,"display_name": string,"family_id": string,"grade_level": string,"id"?: string,"learning_preferences"?: NonNullable<Json>,"login_username"?: string | null,"preferred_language"?: string,"school"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "auth_user_id"?: string | null,"board"?: string,"created_at"?: string,"display_name"?: string,"family_id"?: string,"grade_level"?: string,"id"?: string,"learning_preferences"?: NonNullable<Json>,"login_username"?: string | null,"preferred_language"?: string,"updated_at"?: string
+                    "auth_user_id"?: string | null,"board"?: string,"created_at"?: string,"display_name"?: string,"family_id"?: string,"grade_level"?: string,"id"?: string,"learning_preferences"?: NonNullable<Json>,"login_username"?: string | null,"preferred_language"?: string,"school"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -608,8 +608,14 @@ isOneToOne: false
 "admin_usage":
 { Args: { "p_days"?: number }; Returns: Json
                            },
+"admin_usage_places":
+{ Args: { "p_days"?: number }; Returns: Json
+                           },
 "answer_section_quiz":
 { Args: { "p_attempt_id": string,"p_option": number,"p_question_id": string }; Returns: Json
+                           },
+"best_spelling":
+{ Args: { "p_names": (string)[] }; Returns: string
                            },
 "can_create_learner_login":
 { Args: { "p_student_id": string }; Returns: boolean
@@ -727,6 +733,12 @@ isOneToOne: false
 "link_learner_login":
 { Args: { "p_auth_user_id": string,"p_created_by": string,"p_student_id": string,"p_username": string }; Returns: undefined
                            },
+"note_sign_in_place":
+{ Args: { "p_city": string,"p_country": string,"p_region": string }; Returns: undefined
+                           },
+"place_key":
+{ Args: { "p": string }; Returns: string
+                           },
 "quiz_pass_mark":
 { Args: { "p_total": number }; Returns: number
                            },
@@ -759,6 +771,12 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"set_family_places":
+{ Args: { "p_city"?: string,"p_schools"?: Json }; Returns: undefined
+                           },
+"skip_family_places":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "start_chapter_exam":
 { Args: { "p_chapter_id": string,"p_student_id": string }; Returns: Json
                            },

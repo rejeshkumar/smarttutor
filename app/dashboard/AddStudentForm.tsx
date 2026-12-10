@@ -20,6 +20,12 @@ export function AddStudentForm() {
           ))}
         </select>
       </label>
+      <label className="flex flex-col gap-1 text-sm font-medium">
+        <span>
+          School <span className="font-normal text-slate-500">(optional)</span>
+        </span>
+        <input name="school" maxLength={120} className="rounded-md border border-slate-300 px-3 py-2" />
+      </label>
       <button
         type="submit"
         disabled={pending}

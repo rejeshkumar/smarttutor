@@ -87,3 +87,25 @@ export function shortDay(day: string): string {
     timeZone: "Asia/Kolkata",
   });
 }
+
+/** What admin_usage_places() returns: counts by the city families gave, by school, and by sign-in place. */
+export type PlaceCity = { city: string | null; families: number; learners: number; active: number };
+export type PlaceSchool = { school: string | null; city: string | null; learners: number; active: number };
+export type SignInPlace = { city: string | null; region: string | null; country: string | null; logins: number; people: number };
+export type UsagePlaces = {
+  days: number;
+  cities: PlaceCity[];
+  schools: PlaceSchool[];
+  sign_in_places: SignInPlace[];
+  /** First day a sign-in place was noted (India time), or null before any. */
+  places_since: string | null;
+};
+
+/** "Kochi, KL" for a sign-in place; the country only when it isn't India. */
+export function signInPlaceLabel(p: Pick<SignInPlace, "city" | "region" | "country">): string {
+  if (!p.city) return "Not known";
+  const parts = [p.city];
+  if (p.region && p.region.toUpperCase() !== p.city.toUpperCase()) parts.push(p.region);
+  if (p.country && p.country !== "IN") parts.push(p.country);
+  return parts.join(", ");
+}

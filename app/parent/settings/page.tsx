@@ -7,6 +7,7 @@ import type { StudentSummary } from "@/lib/students/active";
 import { removeChildLogin, setWeeklyEmail, withdrawConsent } from "../actions";
 import { loadParentContext } from "../context";
 import { CreateLoginForm, ResetPasswordForm, TestEmailButton } from "../forms";
+import { PlacesForm } from "../PlacesForm";
 import { ParentTabs, SetupCard } from "../ui";
 
 export default function ParentSettingsPage() {
@@ -20,9 +21,13 @@ export default function ParentSettingsPage() {
 async function ParentSettings() {
   const { supabase, admin, children, family, consent, consentCurrent } = await loadParentContext();
   const usernames = new Map<string, string | null>();
+  const schools = new Map<string, string | null>();
   if (children.length > 0) {
-    const { data } = await supabase.from("students").select("id, login_username").in("id", children.map((c) => c.id));
-    for (const row of data ?? []) usernames.set(row.id, row.login_username);
+    const { data } = await supabase.from("students").select("id, login_username, school").in("id", children.map((c) => c.id));
+    for (const row of data ?? []) {
+      usernames.set(row.id, row.login_username);
+      schools.set(row.id, row.school);
+    }
   }
 
   return (
@@ -39,6 +44,20 @@ async function ParentSettings() {
             {children.map((child) => (
               <ChildLogin key={child.id} child={child} username={usernames.get(child.id) ?? null} consentGranted={consent === "granted"} />
             ))}
+          </section>
+        )}
+        {family && (
+          <section aria-labelledby="places" className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-6">
+            <h2 id="places" className="text-lg font-semibold">
+              Town and school
+            </h2>
+            <p className="text-sm text-slate-600">
+              Optional. We use these only to count how many families and learners use SmartTutor in each town and school.
+            </p>
+            <PlacesForm
+              city={family.city}
+              childList={children.map((c) => ({ id: c.id, name: c.displayName, school: schools.get(c.id) ?? null }))}
+            />
           </section>
         )}
         {family && (

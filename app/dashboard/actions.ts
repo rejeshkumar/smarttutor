@@ -2,6 +2,7 @@
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { cleanPlace } from "@/lib/places/headers";
 import { ACTIVE_STUDENT_COOKIE } from "@/lib/students/active";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { StudentInput } from "@/lib/validation/progress";
@@ -20,6 +21,8 @@ export async function addStudent(_prev: AddStudentState, form: FormData): Promis
     p_grade_level: parsed.data.gradeLevel,
   });
   if (error) return { error: "Could not add the student." };
+  const school = cleanPlace(form.get("school"), 120);
+  if (school) await supabase.rpc("set_family_places", { p_schools: [{ student_id: data, school }] });
   (await cookies()).set(ACTIVE_STUDENT_COOKIE, data, { httpOnly: true, sameSite: "lax", path: "/" });
   revalidatePath("/dashboard");
   return { ok: true };
