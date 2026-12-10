@@ -14,6 +14,12 @@ const NOT_ALLOWED = { error: "You need admin access to change the curriculum." }
 /** One chapter PDF is 1-20 MB; leave room inside the 300 s function limit. */
 const FETCH_TIMEOUT_MS = 120_000;
 
+/** The low-level reason behind a failed fetch (DNS, TLS, reset…), so the admin sees why. */
+function fetchFailureReason(e: unknown): string {
+  const cause = e instanceof Error ? (e.cause as { code?: string; message?: string } | undefined) : undefined;
+  return cause?.code ?? cause?.message ?? (e instanceof Error ? e.message : "unknown error");
+}
+
 export type NcertBookResult = { error?: string; subjectId?: string; created?: boolean; chapters?: number[] };
 export type NcertPdfResult = { error?: string; ok?: boolean; message?: string };
 
@@ -138,7 +144,11 @@ export async function importNcertChapterPdf(subjectId: string, chapterNumber: nu
   } catch (e) {
     const timedOut = e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
     console.error("ncert import: fetch failed", fileName, e);
-    return { error: timedOut ? `NCERT took too long to send ${fileName}. Try again.` : `Could not reach ncert.nic.in for ${fileName}.` };
+    return {
+      error: timedOut
+        ? `NCERT took too long to send ${fileName}. Try again.`
+        : `Could not reach ncert.nic.in for ${fileName} (${fetchFailureReason(e)}).`,
+    };
   }
   if (bytes.length > MAX_PDF_BYTES) return { error: `${fileName} is larger than 50 MB.` };
   if (!looksLikePdf(bytes)) return { error: `NCERT didn't send a PDF for ${fileName}.` };

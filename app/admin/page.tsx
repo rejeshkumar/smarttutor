@@ -107,7 +107,7 @@ async function Classes({ searchParams }: { searchParams: Promise<Record<string, 
                 <span className="font-semibold">{b.subject}</span>
                 <span className="text-slate-600">
                   {" "}
-                  · {b.textbook} ({b.edition}) · {b.chapters.length} chapters · files {b.code}01-
+                  · {b.textbook} ({b.edition}) · {b.chapters.length} chapters · files {b.code}01.pdf to {b.code}
                   {String(b.chapters.length).padStart(2, "0")}.pdf
                 </span>
               </p>
