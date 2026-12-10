@@ -1,6 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
+import { setClassPreview } from "@/app/dashboard/actions";
+import { PREVIEW_GRADES } from "@/lib/curriculum/preview-choice";
+
+/** Admin only: the class the dashboard shows and whether unpublished subjects are listed. */
+export type ClassPreview = { grade: string; ownGrade: string; drafts: boolean };
 
 // One round button in the header instead of a row of underlined links, so Parent view, Admin and
 // Sign out are one deliberate tap away from a child's lesson screen rather than next to it.
@@ -8,10 +13,12 @@ export function ProfileMenu({
   studentName,
   showParent,
   showAdmin,
+  classPreview,
 }: {
   studentName?: string;
   showParent: boolean;
   showAdmin: boolean;
+  classPreview?: ClassPreview;
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -53,7 +60,14 @@ export function ProfileMenu({
           className="grid h-9 w-9 place-items-center rounded-full bg-amber-100 font-semibold text-amber-800 ring-2 ring-amber-300"
         >
           {initial ?? (
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <svg
+              viewBox="0 0 24 24"
+              className="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            >
               <circle cx="12" cy="8" r="4" />
               <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
             </svg>
@@ -64,7 +78,7 @@ export function ProfileMenu({
         <div
           id={menuId}
           role="menu"
-          className="absolute right-0 z-30 mt-2 w-60 rounded-2xl border border-slate-200 bg-white p-2 text-sm shadow-xl"
+          className="absolute right-0 z-30 mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-2 text-sm shadow-xl"
         >
           {studentName && <p className="px-3 pt-1 pb-2 text-xs text-slate-500">Learning as {studentName}</p>}
           <Link role="menuitem" href="/dashboard" className={item} onClick={() => setOpen(false)}>
@@ -79,6 +93,40 @@ export function ProfileMenu({
             <Link role="menuitem" href="/admin" className={item} onClick={() => setOpen(false)}>
               Admin
             </Link>
+          )}
+          {showAdmin && classPreview && (
+            <form
+              action={setClassPreview}
+              onSubmit={() => setOpen(false)}
+              aria-label="View as a learner in another grade"
+              className="mt-1 flex flex-col gap-2 border-t border-slate-100 px-3 pt-2 pb-1"
+            >
+              <label className="flex items-center justify-between gap-2 text-slate-700">
+                <span>View as grade</span>
+                <select
+                  name="grade"
+                  defaultValue={classPreview.grade}
+                  className="rounded-md border border-slate-300 bg-white px-2 py-1"
+                >
+                  {PREVIEW_GRADES.map((g) => (
+                    <option key={g} value={g}>
+                      {g === classPreview.ownGrade ? `${g} (own)` : g}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex items-center gap-2 text-slate-700">
+                <input type="checkbox" name="drafts" defaultChecked={classPreview.drafts} className="h-4 w-4" />
+                Include draft subjects
+              </label>
+              <button
+                type="submit"
+                className="min-h-10 rounded-lg bg-brand-600 px-3 font-semibold text-white hover:bg-brand-700"
+              >
+                Show
+              </button>
+              <p className="text-xs text-slate-500">Admin only. Learners always see their own grade.</p>
+            </form>
           )}
           <form action="/auth/signout" method="post" className="mt-1 border-t border-slate-100 pt-1">
             <button role="menuitem" type="submit" className={`${item} text-slate-600`}>
