@@ -89,6 +89,11 @@ export const geminiProvider: AiProvider = {
         if (e.status === 401 || e.status === 403) {
           throw new AiProviderError("The Gemini API key was rejected. Check GEMINI_API_KEY.");
         }
+        if (e.status === 402) {
+          throw new AiProviderError(
+            "Gemini's prepaid credits are used up. Top up the project's billing in Google AI Studio (ai.studio/projects), then try again.",
+          );
+        }
         if (e.status === 429) {
           throw new AiProviderError(
             "Gemini's free-tier limit was reached. Wait a minute (or until tomorrow for the daily limit) and try again.",
