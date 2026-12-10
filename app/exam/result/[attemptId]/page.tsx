@@ -14,7 +14,9 @@ import {
   percent,
   type PaperQuestion,
 } from "@/lib/exam/paper";
+import { parseAnswerPhotos, signedPhotoUrls } from "@/lib/exam/photos";
 import { isLearnerAccount } from "@/lib/students/active";
+import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 // "Mark again" runs the AI marking in this request.
@@ -47,7 +49,7 @@ async function Result({ params }: { params: Promise<{ attemptId: string }> }) {
     supabase
       .from("exam_attempts")
       .select(
-        "id, student_id, answers, total_marks, mcq_ids, mcq_score, written_score, score, marking, submitted_at, marked_at, students(display_name), chapters(slug, title, chapter_number)",
+        "id, student_id, answers, answer_photos, total_marks, mcq_ids, mcq_score, written_score, score, marking, submitted_at, marked_at, students(display_name), chapters(slug, title, chapter_number)",
       )
       .eq("id", id.data)
       .maybeSingle(),
@@ -65,6 +67,9 @@ async function Result({ params }: { params: Promise<{ attemptId: string }> }) {
   const pct = score === null ? null : percent(score, attempt.total_marks);
   const sections = paperSections(answerKey.questions);
   const chapter = attempt.chapters;
+  // The attempt was readable as this user (RLS), so they may see its photos.
+  const admin = createAdminSupabase();
+  const photoUrls = admin ? await signedPhotoUrls(admin, parseAnswerPhotos(attempt.answer_photos)) : {};
 
   const awarded = (q: PaperQuestion): number | null => {
     if (q.kind === "mcq") return answers[q.id] === answerKey.mcq[q.id]?.correct_option ? 1 : 0;
@@ -149,6 +154,7 @@ async function Result({ params }: { params: Promise<{ attemptId: string }> }) {
                       answer={typeof answers[q.id] === "string" ? (answers[q.id] as string) : ""}
                       keyItem={answerKey.written[q.id]}
                       mark={marking[q.id] ?? null}
+                      photos={photoUrls[q.id] ?? []}
                     />
                   )}
                 </article>
@@ -223,17 +229,46 @@ function WrittenReview({
   answer,
   keyItem,
   mark,
+  photos,
 }: {
   answer: string;
   keyItem: { model_answer: string; marking_points: unknown } | undefined;
-  mark: { awarded: number; points: Array<{ awarded: number; comment: string | null }>; feedback: string | null } | null;
+  mark: {
+    awarded: number;
+    points: Array<{ awarded: number; comment: string | null }>;
+    feedback: string | null;
+    transcript?: string | null;
+  } | null;
+  photos: string[];
 }) {
   const scheme = parseMarkingPoints(keyItem?.marking_points);
   return (
     <div className="flex flex-col gap-3 text-sm sm:pl-7">
-      <div className="rounded-xl bg-slate-50 p-3">
+      <div className="flex flex-col gap-2 rounded-xl bg-slate-50 p-3">
         <p className="text-xs font-semibold text-slate-500">Your answer</p>
-        <p className="mt-1 leading-relaxed whitespace-pre-line text-slate-800">{answer.trim() || "Not answered."}</p>
+        {(answer.trim() || photos.length === 0) && (
+          <p className="leading-relaxed whitespace-pre-line text-slate-800">{answer.trim() || "Not answered."}</p>
+        )}
+        {photos.length > 0 && (
+          <ul className="flex flex-wrap gap-2">
+            {photos.map((url, i) => (
+              <li key={url}>
+                <a href={url} target="_blank" rel="noreferrer">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed link from private storage */}
+                  <img src={url} alt={`Photo ${i + 1} of the handwritten answer`} className="h-28 w-24 rounded-lg object-cover ring-1 ring-slate-200" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+        {mark?.transcript && (
+          <details className="group">
+            <summary className="cursor-pointer list-none text-xs font-semibold text-brand-700">
+              What the marker read from your photo
+            </summary>
+            <p className="mt-1 leading-relaxed whitespace-pre-line text-slate-700">{mark.transcript}</p>
+          </details>
+        )}
       </div>
       {mark?.feedback && (
         <p className="flex gap-2 leading-relaxed text-slate-800">

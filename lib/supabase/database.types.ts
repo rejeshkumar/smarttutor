@@ -137,14 +137,14 @@ isOneToOne: false
                   ]
                 },"exam_attempts": {
                   Row: {
-                    "answers": NonNullable<Json>,"chapter_id": string,"duration_minutes": number,"id": string,"marked_at": string | null,"marking": Json | null,"mcq_ids": (string)[],"mcq_score": number | null,"score": number | null,"started_at": string,"student_id": string,"submitted_at": string | null,"total_marks": number,"written_ids": (string)[],"written_score": number | null,"exam_paper": Json | null
+                    "answer_photos": NonNullable<Json>,"answers": NonNullable<Json>,"chapter_id": string,"duration_minutes": number,"id": string,"marked_at": string | null,"marking": Json | null,"mcq_ids": (string)[],"mcq_score": number | null,"score": number | null,"started_at": string,"student_id": string,"submitted_at": string | null,"total_marks": number,"written_ids": (string)[],"written_score": number | null,"exam_paper": Json | null
                   }
                   ComputedFields: "exam_paper"
                   Insert: {
-                    "answers"?: NonNullable<Json>,"chapter_id": string,"duration_minutes": number,"id"?: string,"marked_at"?: string | null,"marking"?: Json | null,"mcq_ids"?: (string)[],"mcq_score"?: number | null,"score"?: number | null,"started_at"?: string,"student_id": string,"submitted_at"?: string | null,"total_marks": number,"written_ids"?: (string)[],"written_score"?: number | null
+                    "answer_photos"?: NonNullable<Json>,"answers"?: NonNullable<Json>,"chapter_id": string,"duration_minutes": number,"id"?: string,"marked_at"?: string | null,"marking"?: Json | null,"mcq_ids"?: (string)[],"mcq_score"?: number | null,"score"?: number | null,"started_at"?: string,"student_id": string,"submitted_at"?: string | null,"total_marks": number,"written_ids"?: (string)[],"written_score"?: number | null
                   }
                   Update: {
-                    "answers"?: NonNullable<Json>,"chapter_id"?: string,"duration_minutes"?: number,"id"?: string,"marked_at"?: string | null,"marking"?: Json | null,"mcq_ids"?: (string)[],"mcq_score"?: number | null,"score"?: number | null,"started_at"?: string,"student_id"?: string,"submitted_at"?: string | null,"total_marks"?: number,"written_ids"?: (string)[],"written_score"?: number | null
+                    "answer_photos"?: NonNullable<Json>,"answers"?: NonNullable<Json>,"chapter_id"?: string,"duration_minutes"?: number,"id"?: string,"marked_at"?: string | null,"marking"?: Json | null,"mcq_ids"?: (string)[],"mcq_score"?: number | null,"score"?: number | null,"started_at"?: string,"student_id"?: string,"submitted_at"?: string | null,"total_marks"?: number,"written_ids"?: (string)[],"written_score"?: number | null
                   }
                   Relationships: [
                     {
@@ -285,6 +285,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "lesson_progress_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"lesson_questions": {
+                  Row: {
+                    "answer": string,"created_at": string,"id": string,"lesson_page_id": string,"on_topic": boolean,"question": string,"student_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answer": string,"created_at"?: string,"id"?: string,"lesson_page_id": string,"on_topic"?: boolean,"question": string,"student_id": string
+                  }
+                  Update: {
+                    "answer"?: string,"created_at"?: string,"id"?: string,"lesson_page_id"?: string,"on_topic"?: boolean,"question"?: string,"student_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lesson_questions_lesson_page_id_fkey"
+      columns: ["lesson_page_id"]
+isOneToOne: false
+      referencedRelation: "lesson_pages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lesson_questions_student_id_fkey"
       columns: ["student_id"]
 isOneToOne: false
       referencedRelation: "students"

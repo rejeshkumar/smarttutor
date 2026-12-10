@@ -1,6 +1,7 @@
 import "server-only";
 import { AiProviderError, aiProvider } from "@/lib/ai/provider";
 import { markWrittenAnswers, type AnswerToMark } from "@/lib/ai/exam";
+import { downloadPhotos, parseAnswerPhotos } from "@/lib/exam/photos";
 import { blankMark, isBlankAnswer, parseMarkingPoints, type Marking } from "@/lib/exam/paper";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import type { ServerSupabase } from "@/lib/supabase/server";
@@ -24,7 +25,7 @@ export async function markExamAttempt(supabase: ServerSupabase, attemptId: strin
 
   const { data: attempt, error } = await admin
     .from("exam_attempts")
-    .select("id, chapter_id, written_ids, answers, submitted_at, marked_at, mcq_score")
+    .select("id, chapter_id, written_ids, answers, answer_photos, submitted_at, marked_at, mcq_score")
     .eq("id", attemptId)
     .maybeSingle();
   if (error || !attempt) {
@@ -48,6 +49,7 @@ export async function markExamAttempt(supabase: ServerSupabase, attemptId: strin
   }
 
   const answers = (attempt.answers ?? {}) as Record<string, unknown>;
+  const photos = parseAnswerPhotos(attempt.answer_photos);
   const marking: Marking = {};
   const toMark: AnswerToMark[] = [];
   for (const id of attempt.written_ids) {
@@ -55,11 +57,17 @@ export async function markExamAttempt(supabase: ServerSupabase, attemptId: strin
     if (!q) continue;
     const scheme = parseMarkingPoints(q.marking_points);
     const answer = answers[id];
-    if (isBlankAnswer(answer) || scheme.length === 0) {
+    const photoPaths = photos[id] ?? [];
+    const typed = isBlankAnswer(answer) ? "" : String(answer);
+    if ((!typed && photoPaths.length === 0) || scheme.length === 0) {
       marking[id] = blankMark(scheme);
       continue;
     }
-    toMark.push({ id, marks: q.marks, prompt: q.prompt, modelAnswer: q.model_answer, scheme, answer: String(answer) });
+    const images = photoPaths.length > 0 ? await downloadPhotos(admin, photoPaths) : [];
+    if (!typed && images.length === 0) {
+      return { ok: false, error: "Couldn't open the photos of your answers. Please try again." };
+    }
+    toMark.push({ id, marks: q.marks, prompt: q.prompt, modelAnswer: q.model_answer, scheme, answer: typed, photos: images });
   }
 
   if (toMark.length > 0) {

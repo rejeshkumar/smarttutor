@@ -79,6 +79,8 @@ export type WrittenMark = {
   awarded: number;
   points: Array<{ awarded: number; comment: string | null }>;
   feedback: string | null;
+  /** For a handwritten answer: what the AI read in the photos. */
+  transcript?: string | null;
 };
 export type Marking = Record<string, WrittenMark>;
 
@@ -86,6 +88,7 @@ const WrittenMarkSchema = z.object({
   awarded: z.number(),
   points: z.array(z.object({ awarded: z.number(), comment: z.string().nullable() })),
   feedback: z.string().nullable(),
+  transcript: z.string().nullish(),
 });
 export function parseMarking(raw: unknown): Marking {
   if (!raw || typeof raw !== "object") return {};
