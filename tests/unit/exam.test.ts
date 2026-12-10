@@ -195,6 +195,31 @@ describe("AI marking", () => {
       feedback: "Add the unit.",
     });
   });
+  it("numbers photos of handwritten answers across the paper and keeps what the AI read", () => {
+    const img = { mimeType: "image/jpeg" as const, bytes: new Uint8Array([1]) };
+    const withPhotos: AnswerToMark[] = [
+      { ...answers[0], answer: "", photos: [img, img] },
+      { ...answers[1], photos: [img] },
+    ];
+    const text = markingInstructions(chapter, withPhotos);
+    expect(text).toContain("(nothing typed)");
+    expect(text).toContain("photos 1 to 2");
+    expect(text).toContain("see photo 3");
+    const out = parseMarkingReply(
+      {
+        answers: [
+          { answer_number: 1, transcript: "Work is force times displacement", points: [{ point_number: 1, awarded: 1, comment: null }], feedback: null },
+          { answer_number: 2, transcript: "W = 30 J", points: [], feedback: null },
+        ],
+      },
+      withPhotos,
+    );
+    expect(out.get("q1")?.transcript).toBe("Work is force times displacement");
+    expect(out.get("q2")?.transcript).toBe("W = 30 J");
+    // A typed-only answer never carries a transcript.
+    const typed = parseMarkingReply({ answers: [{ answer_number: 1, transcript: "x", points: [], feedback: null }, { answer_number: 2, transcript: "", points: [], feedback: null }] }, answers);
+    expect(typed.get("q1")?.transcript).toBeUndefined();
+  });
   it("fails when an answer is left unmarked", () => {
     expect(() => parseMarkingReply({ answers: [{ answer_number: 1, points: [], feedback: null }] }, answers)).toThrow(AiProviderError);
   });

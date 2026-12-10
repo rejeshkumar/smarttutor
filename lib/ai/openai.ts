@@ -17,7 +17,7 @@ export const openAiProvider: AiProvider = {
   label: "OpenAI",
   configured: () => Boolean(process.env.OPENAI_API_KEY),
 
-  async generateJson({ system, prompt, pdf, schema, schemaName }: JsonRequest): Promise<unknown> {
+  async generateJson({ system, prompt, pdf, images, schema, schemaName, maxOutputTokens }: JsonRequest): Promise<unknown> {
     const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) throw new AiProviderError("AI drafting isn't set up yet: OPENAI_API_KEY is missing.");
     const model = process.env.OPENAI_MODEL?.trim() || DEFAULT_OPENAI_MODEL;
@@ -34,6 +34,7 @@ export const openAiProvider: AiProvider = {
           store: false,
           ...(effort === "none" ? {} : { reasoning: { effort } }),
           instructions: system,
+          ...(maxOutputTokens ? { max_output_tokens: maxOutputTokens } : {}),
           input: [
             {
               role: "user",
@@ -47,6 +48,10 @@ export const openAiProvider: AiProvider = {
                       },
                     ]
                   : []),
+                ...(images ?? []).map((img) => ({
+                  type: "input_image",
+                  image_url: `data:${img.mimeType};base64,${toBase64(img.bytes)}`,
+                })),
                 { type: "input_text", text: prompt },
               ],
             },

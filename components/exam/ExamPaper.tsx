@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { markExam } from "@/app/exam/actions";
+import { markExam, paperPhotos } from "@/app/exam/actions";
+import { AnswerPhotos, type Photo } from "@/components/exam/AnswerPhotos";
 import { Icon } from "@/components/ui/Icon";
 import {
   EXAM_BLUEPRINT,
@@ -46,6 +47,7 @@ export function ExamPaper({ studentId, chapter, counts, past, hasOpenPaper }: Pr
   const [error, setError] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<"saved" | "saving" | "offline" | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [photos, setPhotos] = useState<Record<string, Photo[]>>({});
   const [now, setNow] = useState(() => Date.now());
   const pending = useRef<Record<string, number | string>>({});
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -83,7 +85,10 @@ export function ExamPaper({ studentId, chapter, counts, past, hasOpenPaper }: Pr
     setAnswers({ ...p.answers, ...local });
     if (Object.keys(local).length > 0) pending.current = { ...local };
     setNow(Date.now());
+    setPhotos({});
     setStage("paper");
+    // Photos added earlier to this paper (only an open paper resumed has any).
+    void paperPhotos(p.attempt_id).then(setPhotos).catch(() => null);
     window.scrollTo({ top: 0 });
   }
 
@@ -208,7 +213,7 @@ export function ExamPaper({ studentId, chapter, counts, past, hasOpenPaper }: Pr
             <ul className="flex flex-col gap-1.5 text-sm text-slate-600">
               <li className="flex gap-2">
                 <Icon name="pencil" className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                Type your written answers like you would write them in school. Show the steps in sums.
+                Type your written answers, or write them on paper like in the board exam and add a photo. Show the steps in sums.
               </li>
               <li className="flex gap-2">
                 <Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
@@ -278,7 +283,9 @@ export function ExamPaper({ studentId, chapter, counts, past, hasOpenPaper }: Pr
 
   const sections = paperSections(paper.questions);
   const answered = paper.questions.filter((q) =>
-    q.kind === "mcq" ? typeof answers[q.id] === "number" : String(answers[q.id] ?? "").trim().length > 0,
+    q.kind === "mcq"
+      ? typeof answers[q.id] === "number"
+      : String(answers[q.id] ?? "").trim().length > 0 || (photos[q.id]?.length ?? 0) > 0,
   ).length;
   const lowTime = left <= 300;
 
@@ -379,10 +386,17 @@ export function ExamPaper({ studentId, chapter, counts, past, hasOpenPaper }: Pr
                       rows={q.marks <= 2 ? 4 : q.marks === 3 ? 6 : 9}
                       maxLength={5000}
                       spellCheck
-                      placeholder="Write your answer…"
+                      placeholder={(photos[q.id]?.length ?? 0) > 0 ? "Anything to add to your photo? (optional)" : "Write your answer…"}
                       className="w-full resize-y rounded-xl border border-slate-300 bg-white px-3 py-2.5 leading-relaxed outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
                     />
                     <p className="text-xs text-slate-500">{answerHint(q.marks)}</p>
+                    <AnswerPhotos
+                      attemptId={paper.attempt_id}
+                      questionId={q.id}
+                      number={number}
+                      photos={photos[q.id] ?? []}
+                      onChange={(list) => setPhotos((prev) => ({ ...prev, [q.id]: list }))}
+                    />
                   </div>
                 )}
               </article>

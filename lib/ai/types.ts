@@ -4,6 +4,10 @@ export type JsonRequest = {
   prompt: string;
   /** Left out for text-only requests (e.g. picking animations from page titles). */
   pdf?: { fileName: string; bytes: Uint8Array };
+  /** Pictures sent before the prompt, in order (e.g. photos of handwritten answers). */
+  images?: Array<{ mimeType: "image/jpeg" | "image/png" | "image/webp"; bytes: Uint8Array }>;
+  /** Cap on the reply's length, for short answers (providers have a large default). */
+  maxOutputTokens?: number;
   schema: Record<string, unknown>;
   /** A short snake_case name for the schema (some providers require one). */
   schemaName: string;
