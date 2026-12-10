@@ -190,3 +190,14 @@
     --color-sky-900: #0c4a6e;
   }
 }
+
+/* iPhone Safari zooms the whole page in when a text box under 16px gets focus, and keeps that zoom
+   after sign-in moves on to Home, so Home looked cut off on both sides. 16px boxes on touch screens
+   stop the zoom without turning off pinch zoom. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
