@@ -5,6 +5,7 @@ import { LessonPlayer } from "@/components/lesson/LessonPlayer";
 import { flattenPages, getChapterBySlug } from "@/lib/curriculum/repository";
 import { parseMarkingPoints } from "@/lib/exam/paper";
 import { pickResumePage } from "@/lib/progress/resume";
+import { previewIncludesDrafts } from "@/lib/curriculum/preview";
 import { featureRule, studentOnPaidPlan } from "@/lib/billing/access";
 import { getActiveStudent, isLearnerAccount } from "@/lib/students/active";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -20,10 +21,16 @@ export default function LearnPage({ params }: PageProps<"/learn/[chapterSlug]">)
 async function Learn({ params }: { params: Promise<{ chapterSlug: string }> }) {
   const { chapterSlug } = await params;
   const supabase = await createServerSupabase();
-  const [active, learner] = await Promise.all([getActiveStudent(supabase), isLearnerAccount(supabase)]);
+  const [active, learner, includeDrafts] = await Promise.all([
+    getActiveStudent(supabase),
+    isLearnerAccount(supabase),
+    previewIncludesDrafts(supabase),
+  ]);
   if (!active) redirect("/dashboard");
 
-  const chapter = await getChapterBySlug(supabase, chapterSlug);
+  const chapter = await getChapterBySlug(supabase, chapterSlug, {
+    includeDrafts,
+  });
   if (!chapter) notFound();
 
   const [{ data: progress }, { data: quiz }, { data: exam }, { data: board }] = await Promise.all([
@@ -32,7 +39,10 @@ async function Learn({ params }: { params: Promise<{ chapterSlug: string }> }) {
       .select("lesson_page_id, section_id, completion_status, last_seen_at")
       .eq("student_id", active.id)
       .eq("chapter_id", chapter.id),
-    supabase.rpc("chapter_quiz_status", { p_student_id: active.id, p_chapter_id: chapter.id }),
+    supabase.rpc("chapter_quiz_status", {
+      p_student_id: active.id,
+      p_chapter_id: chapter.id,
+    }),
     supabase.rpc("chapter_exam_info", { p_chapter_id: chapter.id }),
     supabase.rpc("chapter_board_questions", { p_chapter_id: chapter.id }),
   ]);
@@ -57,7 +67,11 @@ async function Learn({ params }: { params: Promise<{ chapterSlug: string }> }) {
         studentId={active.id}
         initialPageId={resumePageId}
         completedPageIds={progressRefs.filter((p) => p.completionStatus === "completed").map((p) => p.lessonPageId)}
-        quizStatus={(quiz ?? []).map((q) => ({ sectionId: q.section_id, questionCount: q.question_count, passed: q.passed }))}
+        quizStatus={(quiz ?? []).map((q) => ({
+          sectionId: q.section_id,
+          questionCount: q.question_count,
+          passed: q.passed,
+        }))}
         hasExam={hasExam}
         boardQuestions={(board ?? []).map((q) => ({
           id: q.id,
