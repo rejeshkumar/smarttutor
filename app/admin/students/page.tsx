@@ -34,7 +34,7 @@ async function Students({ searchParams }: { searchParams: Promise<Record<string,
     activity = await listStudentActivity(supabase);
   } catch (error) {
     console.error("admin students: student list failed to load", error);
-    return <LoadError what="the student list" error={error} />;
+    return <LoadError what="the student list" />;
   }
   const rows = activity.map((a) => ({ a, s: studentStatus(a, now) }));
   // Quick-check scores are read with the server secret key, now that we know this is an admin.
@@ -75,7 +75,7 @@ async function Students({ searchParams }: { searchParams: Promise<Record<string,
       </div>
 
       {quizError != null && (
-        <p className="text-sm text-amber-800">Quick-check scores couldn&apos;t load: {errorText(quizError)}</p>
+        <p className="text-sm text-amber-800">Quick-check scores couldn&apos;t load right now. The details are in the server logs.</p>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
@@ -259,17 +259,14 @@ function GradeLink({ href, active, children }: { href: string; active: boolean; 
   );
 }
 
-function errorText(error: unknown): string {
-  if (error && typeof error === "object" && "message" in error) return String((error as { message: unknown }).message);
-  return String(error);
-}
-
-function LoadError({ what, error }: { what: string; error: unknown }) {
+// Never show error details here: they can include request headers such as the secret key.
+// The full error goes to the server logs only.
+function LoadError({ what }: { what: string }) {
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-amber-300 bg-amber-50 p-5">
       <h1 className="text-xl font-bold">Students</h1>
       <p className="text-amber-900">
-        Couldn&apos;t load {what}: {errorText(error)}
+        Couldn&apos;t load {what} right now. The details are in the server logs.
       </p>
     </div>
   );

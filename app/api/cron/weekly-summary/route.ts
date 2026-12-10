@@ -24,7 +24,11 @@ export async function GET(req: Request) {
     .select("id, owner_user_id")
     .eq("consent_status", "granted")
     .eq("weekly_email", true);
-  if (error) return Response.json({ error: error.message }, { status: 500 });
+  if (error) {
+    // Don't echo the database error: a failed request can quote its headers, including the secret key.
+    console.error("weekly summary: families failed to load", error);
+    return Response.json({ error: "Couldn't load families. See the server logs." }, { status: 500 });
+  }
 
   const now = new Date();
   const site = siteUrl(new URL(req.url).origin);
