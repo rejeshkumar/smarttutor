@@ -13,13 +13,14 @@ const RETRYABLE_STATUS = new Set([500, 502, 503, 504]);
 /** Only retry if a full draft (usually 1-3 minutes) still fits in what's left. */
 const MIN_TIME_FOR_ATTEMPT_MS = 150_000;
 
+const toBase64 = (b: Uint8Array) => Buffer.from(b.buffer, b.byteOffset, b.byteLength).toString("base64");
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export const geminiProvider: AiProvider = {
   label: "Google Gemini",
   configured: () => Boolean(process.env.GEMINI_API_KEY),
 
-  async generateJson({ system, prompt, pdf, schema }: JsonRequest): Promise<unknown> {
+  async generateJson({ system, prompt, pdf, images, schema, maxOutputTokens }: JsonRequest): Promise<unknown> {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) throw new AiProviderError("AI drafting isn't set up yet: GEMINI_API_KEY is missing.");
     const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
@@ -48,6 +49,9 @@ export const geminiProvider: AiProvider = {
                     },
                   ]
                 : []),
+              ...(images ?? []).map((img) => ({
+                inlineData: { mimeType: img.mimeType, data: toBase64(img.bytes) },
+              })),
               { text: prompt },
             ],
           },
@@ -56,7 +60,7 @@ export const geminiProvider: AiProvider = {
           systemInstruction: system,
           responseMimeType: "application/json",
           responseJsonSchema: schema,
-          maxOutputTokens: 65536,
+          maxOutputTokens: maxOutputTokens ?? 65536,
         },
       });
     };

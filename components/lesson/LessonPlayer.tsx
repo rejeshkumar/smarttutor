@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ChapterWithLessons } from "@/lib/curriculum/repository";
 import { parseFormula } from "@/lib/lesson/formula";
 import { chapterKeyTerms, lockedSections, type SectionQuizState } from "@/lib/lesson/key-terms";
+import { AskTutor } from "./AskTutor";
 import { HighlightedParagraphs, KeyWordsList } from "./KeyTerms";
 import { LessonVisualBlock } from "./LessonVisual";
 import { SectionQuiz } from "./SectionQuiz";
@@ -454,6 +455,8 @@ export function LessonPlayer({ chapter, studentId, initialPageId, completedPageI
           <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
             <LessonVisualBlock visual={page.visual} part="diagram" />
           </div>
+
+          <AskTutor key={page.id} studentId={studentId} pageId={page.id} pageTitle={page.title} />
         </article>
         </>
         )}

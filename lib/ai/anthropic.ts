@@ -14,7 +14,7 @@ export const anthropicProvider: AiProvider = {
   label: "Claude",
   configured: () => Boolean(process.env.ANTHROPIC_API_KEY),
 
-  async generateJson({ system, prompt, pdf, schema }: JsonRequest): Promise<unknown> {
+  async generateJson({ system, prompt, pdf, images, schema, maxOutputTokens }: JsonRequest): Promise<unknown> {
     if (!process.env.ANTHROPIC_API_KEY) {
       throw new AiProviderError("AI drafting isn't set up yet: ANTHROPIC_API_KEY is missing.");
     }
@@ -29,7 +29,7 @@ export const anthropicProvider: AiProvider = {
       reply = await client.beta.messages
         .stream({
           model,
-          max_tokens: 64000,
+          max_tokens: maxOutputTokens ?? 64000,
           // If Claude's safety checks decline, retry the same request on a suitable model.
           betas: ["server-side-fallback-2026-07-01"],
           fallbacks: "default",
@@ -52,6 +52,14 @@ export const anthropicProvider: AiProvider = {
                       },
                     ]
                   : []),
+                ...(images ?? []).map((img) => ({
+                  type: "image" as const,
+                  source: {
+                    type: "base64" as const,
+                    media_type: img.mimeType,
+                    data: Buffer.from(img.bytes.buffer, img.bytes.byteOffset, img.bytes.byteLength).toString("base64"),
+                  },
+                })),
                 { type: "text" as const, text: prompt },
               ],
             },
