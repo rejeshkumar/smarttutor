@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { io } from "next/cache";
 import { featureRule } from "@/lib/billing/access";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/layout/AppHeader";
@@ -7,6 +8,8 @@ import { buildQuizReport, type QuizReport } from "@/lib/parent/quiz";
 import { type ChildReport, formatDuration, formatLastActive } from "@/lib/parent/report";
 import { chaptersInProgress, weekDetail, weekHeadline } from "@/lib/parent/summary";
 import { talkingPoints, weekChange } from "@/lib/parent/talk";
+import { ParentReady } from "@/components/ready/ParentReady";
+import { loadReadiness, type Readiness } from "@/lib/ready/load";
 import type { StudentSummary } from "@/lib/students/active";
 import { loadParentContext } from "./context";
 import { ChapterTests, ParentTabs, ProgressBar, QuickChecks, SetupCard, TalkPoints, WeekStrip } from "./ui";
@@ -22,11 +25,12 @@ export default function ParentPage({ searchParams }: { searchParams: SearchParam
 }
 
 async function ParentProgress({ searchParams }: { searchParams: SearchParams }) {
+  await io(); // "last active", this week and the revision plan depend on the current time
   const [{ child: picked }, ctx] = await Promise.all([searchParams, loadParentContext()]);
   const { supabase, admin, children, family, consent, consentCurrent } = ctx;
   const child = children.find((c) => c.id === picked) ?? children[0];
   const now = new Date();
-  const [report, attempts, tests] = child
+  const [report, attempts, tests, ready] = child
     ? await Promise.all([
         loadChildReport(supabase, child, now),
         loadQuizAttempts(supabase, [child.id]).catch((error: unknown) => {
@@ -37,8 +41,9 @@ async function ParentProgress({ searchParams }: { searchParams: SearchParams }) 
           console.error("parent view: chapter tests failed to load", error);
           return [];
         }),
+        loadReadiness(supabase, child, now),
       ])
-    : [null, [], []];
+    : [null, [], [], null];
   const quiz = report ? buildQuizReport(report, attempts) : null;
   // Scores and "Talk with your child tonight" are parent extras: paid-only when switched on.
   const extrasRule = await featureRule(supabase, "parent_extras");
@@ -63,7 +68,7 @@ async function ParentProgress({ searchParams }: { searchParams: SearchParams }) 
           <ChildPicker kids={children} selected={child.id} />
         )}
 
-        {child && report && quiz && <ChildProgress child={child} report={report} quiz={quiz} tests={tests} now={now} extrasLocked={extrasLocked} />}
+        {child && report && quiz && <ChildProgress child={child} report={report} quiz={quiz} tests={tests} ready={ready} now={now} extrasLocked={extrasLocked} />}
 
         {family && (
           <p className="text-sm text-slate-600">
@@ -109,6 +114,7 @@ function ChildProgress({
   report,
   quiz,
   tests,
+  ready,
   now,
   extrasLocked,
 }: {
@@ -116,6 +122,7 @@ function ChildProgress({
   report: ChildReport;
   quiz: QuizReport;
   tests: ExamAttemptRow[];
+  ready: Readiness | null;
   now: Date;
   extrasLocked: boolean;
 }) {
@@ -180,13 +187,14 @@ function ChildProgress({
 
       {extrasLocked ? (
         <p className="rounded-2xl bg-brand-50 p-4 text-sm text-slate-700 ring-1 ring-brand-100">
-          Quick check and test scores, and ideas for what to talk about tonight, are part of the SmartTutor plan.{" "}
+          The board-ready score and revision plan, quick check and test scores, and ideas for what to talk about tonight, are part of the SmartTutor plan.{" "}
           <Link href="/pricing" className="font-semibold text-brand-700 underline">
             See the plan
           </Link>
         </p>
       ) : (
         <>
+          {ready && ready.subjects.length > 0 && <ParentReady ready={ready} childId={child.id} name={child.displayName} />}
           <ChapterTests tests={tests} now={now} />
           <QuickChecks quiz={quiz} now={now} />
         </>

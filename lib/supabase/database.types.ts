@@ -579,6 +579,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"student_exam_dates": {
+                  Row: {
+                    "curriculum_version_id": string,"exam_date": string,"student_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "curriculum_version_id": string,"exam_date": string,"student_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "curriculum_version_id"?: string,"exam_date"?: string,"student_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "student_exam_dates_curriculum_version_id_fkey"
+      columns: ["curriculum_version_id"]
+isOneToOne: false
+      referencedRelation: "curriculum_versions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "student_exam_dates_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"student_guardians": {
                   Row: {
                     "created_at": string,"guardian_profile_id": string,"permissions": NonNullable<Json>,"relationship": string,"student_id": string
@@ -740,6 +766,11 @@ isOneToOne: false
                            },
 "best_spelling":
 { Args: { "p_names": (string)[] }; Returns: string
+                           },
+"board_ready_facts":
+{ Args: { "p_student_id": string }; Returns: {
+              "board_marks": number,"board_papers": number,"chapter_id": string,"quiz_sections": number,"test_ready": boolean
+            }[]
                            },
 "can_create_learner_login":
 { Args: { "p_student_id": string }; Returns: boolean
@@ -938,6 +969,9 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"set_exam_date":
+{ Args: { "p_curriculum_version_id": string,"p_exam_date": string,"p_student_id": string }; Returns: undefined
+                           },
 "set_family_places":
 { Args: { "p_city"?: string,"p_schools"?: Json }; Returns: undefined
                            },

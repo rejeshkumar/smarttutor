@@ -12,7 +12,7 @@ export type ProgressRow = {
 
 export type DailyTime = { day: string; seconds: number };
 
-export type SubjectChapters = { label: string; chapters: ChapterWithLessons[] };
+export type SubjectChapters = { label: string; chapters: ChapterWithLessons[]; id?: string; name?: string };
 
 export type SectionReport = { id: string; code: string; title: string; pagesDone: number; pagesTotal: number; seconds: number };
 
@@ -36,7 +36,7 @@ export type ChildReport = {
   pagesDone: number;
   pagesTotal: number;
   week: { seconds: number; pagesCompleted: number; days: DailyTime[]; previousSeconds?: number };
-  subjects: Array<{ label: string; chapters: ChapterReport[] }>;
+  subjects: Array<{ label: string; chapters: ChapterReport[]; id?: string; name?: string }>;
   recent: RecentItem[];
 };
 
@@ -77,6 +77,7 @@ export function buildChildReport(
   let pagesTotal = 0;
   const subjectReports = subjects.map((subject) => ({
     label: subject.label,
+    ...(subject.id ? { id: subject.id, name: subject.name } : {}),
     chapters: subject.chapters.map((ch): ChapterReport => {
       let chapterLastSeen: string | null = null;
       const sections = ch.sections.map((s): SectionReport => {
