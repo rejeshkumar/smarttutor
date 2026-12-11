@@ -43,5 +43,5 @@ be enough. Turning it off deletes the family's friendships, cheers and squad pla
 - League points for a week (Monday to Sunday, India time) = XP earned that week + 10 per active day.
 - Squads of up to 6 friends pick a goal of 3 to 7 active days a week; the squad streak counts weeks everyone met it.
   Names come from a fixed word list.
-- Everything goes through security-definer functions in `20261211000025_friends_squads_league.sql`; learners cannot
+- Everything goes through security-definer functions in `20261211000027_friends_squads_league.sql`; learners cannot
   read the tables.

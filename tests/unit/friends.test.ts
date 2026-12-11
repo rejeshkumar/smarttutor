@@ -74,7 +74,7 @@ describe("squad names", () => {
   });
 
   it("matches the database word lists", () => {
-    const sql = readFileSync("supabase/migrations/20261211000025_friends_squads_league.sql", "utf8");
+    const sql = readFileSync("supabase/migrations/20261211000027_friends_squads_league.sql", "utf8");
     for (const w of [...SQUAD_ADJECTIVES, ...SQUAD_NOUNS]) expect(sql).toContain(`'${w}'`);
   });
 });
