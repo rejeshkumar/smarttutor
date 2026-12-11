@@ -22,6 +22,7 @@ export const CONSENT_NOTICE: Array<{ heading: string; points: string[] }> = [
       "To let your child continue where they left off.",
       "To show you their progress in the Parent view and, if you keep it on, in a weekly summary email to you.",
       "School and town are only counted, so we can see how many learners use SmartTutor in each place. We do not show them to other families or schools.",
+      "Friends is off unless you switch it on in Parent settings. If you do, friends your child adds with their code see only their first name, class, level and weekly points.",
       "We do not show your child advertising, do not sell or share their data for marketing, and do not build a profile of them for anything other than their learning in SmartTutor.",
     ],
   },

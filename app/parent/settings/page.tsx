@@ -1,7 +1,11 @@
 import Link from "next/link";
+import { io } from "next/cache";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/layout/AppHeader";
+import { approveFriend, removeFriend } from "@/app/friends/actions";
+import { FriendsModeForm } from "@/components/friends/forms";
 import { emailConfigured } from "@/lib/email/resend";
+import { loadParentFriends, type ParentFriends } from "@/lib/friends/load";
 import { INDIA_TZ } from "@/lib/parent/report";
 import type { StudentSummary } from "@/lib/students/active";
 import { removeChildLogin, setWeeklyEmail, withdrawConsent } from "../actions";
@@ -19,7 +23,9 @@ export default function ParentSettingsPage() {
 }
 
 async function ParentSettings() {
+  await io(); // sign-in checks depend on the current time
   const { supabase, admin, children, family, consent, consentCurrent } = await loadParentContext();
+  const friends = family && children.length > 0 ? await loadParentFriends(supabase) : null;
   const usernames = new Map<string, string | null>();
   const schools = new Map<string, string | null>();
   if (children.length > 0) {
@@ -46,6 +52,7 @@ async function ParentSettings() {
             ))}
           </section>
         )}
+        {friends && <FriendsSettings f={friends} />}
         {family && (
           <section aria-labelledby="places" className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-6">
             <h2 id="places" className="text-lg font-semibold">
@@ -66,6 +73,76 @@ async function ParentSettings() {
         <p className="text-sm text-slate-500">Times are shown in India time. Learning time counts only while a lesson is open and in use.</p>
       </main>
     </>
+  );
+}
+
+const FRIEND_STATUS: Record<ParentFriends["children"][number]["friends"][number]["status"], string> = {
+  friends: "Friends",
+  needs_you: "Waiting for your okay",
+  waiting_friend: "Waiting for the friend to accept",
+  asked_your_child: "Asked your child; waiting for them to answer",
+  waiting_their_parent: "Waiting for the other parent",
+};
+
+function FriendsSettings({ f }: { f: ParentFriends }) {
+  const waiting = f.children.reduce((n, c) => n + c.friends.filter((x) => x.status === "needs_you").length, 0);
+  return (
+    <section id="friends" aria-labelledby="friends-title" className="flex scroll-mt-20 flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6">
+      <h2 id="friends-title" className="text-lg font-semibold">
+        Friends and weekly league {waiting > 0 && <span className="ml-1 inline-block whitespace-nowrap rounded-full bg-rose-500 px-2 py-0.5 align-middle text-xs font-bold text-white">{waiting} to okay</span>}
+      </h2>
+      <p className="text-sm text-slate-600">
+        Children can add classmates with a private friend code, team up in squads with a weekly goal, and see a weekly
+        league ranked on effort. Friends see only your child&apos;s first name, class, level and weekly points. There is no
+        chat: only four fixed cheers like &ldquo;Keep going&rdquo;.
+      </p>
+      {!f.consent && (
+        <p className="text-sm text-slate-600">
+          <Link href="/parent/consent" className="text-brand-700 underline">
+            Give parent consent
+          </Link>{" "}
+          first, then you can turn on Friends.
+        </p>
+      )}
+      <FriendsModeForm mode={f.mode} consent={f.consent} />
+      {f.mode !== "off" &&
+        f.children.map((c) => (
+          <div key={c.studentId} className="flex flex-col gap-2 rounded-xl border border-slate-200 px-4 py-3">
+            <h3 className="font-semibold">{c.name}&apos;s friends</h3>
+            {c.friends.length === 0 ? (
+              <p className="text-sm text-slate-500">No friends yet.</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-slate-100">
+                {c.friends.map((x) => (
+                  <li key={x.friendshipId} className="flex flex-wrap items-center gap-3 py-2 text-sm">
+                    <span className="min-w-0 flex-1">
+                      <strong>{x.name}</strong> · Class {x.grade}{" "}
+                      <span className={x.status === "needs_you" ? "font-semibold text-rose-700" : "text-slate-500"}>
+                        · {FRIEND_STATUS[x.status] ?? x.status}
+                      </span>
+                    </span>
+                    {x.status === "needs_you" && (
+                      <form action={approveFriend}>
+                        <input type="hidden" name="friendshipId" value={x.friendshipId} />
+                        <button className="rounded-lg bg-brand-600 px-3 py-1.5 font-semibold text-white hover:bg-brand-700">Okay</button>
+                      </form>
+                    )}
+                    <form action={removeFriend}>
+                      <input type="hidden" name="friendshipId" value={x.friendshipId} />
+                      <button className="text-red-700 underline">{x.status === "friends" ? "Remove" : x.status === "needs_you" ? "Decline" : "Cancel"}</button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {c.squads.length > 0 && (
+              <p className="text-sm text-slate-600">
+                Squads: {c.squads.map((s) => `${s.name} (${s.members} members, ${s.goalDays} days a week)`).join(", ")}
+              </p>
+            )}
+          </div>
+        ))}
+    </section>
   );
 }
 

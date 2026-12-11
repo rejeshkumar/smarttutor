@@ -31,3 +31,17 @@
 - Consent is a signed self-declaration. Before real children use SmartTutor, have a lawyer review
   the notice, and decide whether to add stronger verification that the parent is an adult
   (e.g. DigiLocker), as the DPDP Rules describe.
+
+## Friends, squads and weekly league
+
+Off for every family until a parent switches it on in **Parent settings → Friends and weekly league** (needs parent
+consent). "On, and I okay each new friend" makes new friends wait for the parent; "On" lets a friend's acceptance
+be enough. Turning it off deletes the family's friendships, cheers and squad places.
+
+- Learners add friends only with a private 6-letter code (10 wrong codes a day at most) and the friend accepts.
+- Friends see a first name, class, level and weekly league points. No chat: four fixed cheers, one a day per friend.
+- League points for a week (Monday to Sunday, India time) = XP earned that week + 10 per active day.
+- Squads of up to 6 friends pick a goal of 3 to 7 active days a week; the squad streak counts weeks everyone met it.
+  Names come from a fixed word list.
+- Everything goes through security-definer functions in `20261211000027_friends_squads_league.sql`; learners cannot
+  read the tables.
