@@ -273,14 +273,14 @@ isOneToOne: false
                   ]
                 },"families": {
                   Row: {
-                    "city": string | null,"consent_at": string | null,"consent_status": string,"consent_version": string | null,"created_at": string,"id": string,"nudge_email": boolean,"owner_user_id": string,"place_asked_at": string | null,"plan": string,"updated_at": string,"weekly_email": boolean
+                    "city": string | null,"consent_at": string | null,"consent_status": string,"consent_version": string | null,"created_at": string,"friends_mode": string,"id": string,"nudge_email": boolean,"owner_user_id": string,"place_asked_at": string | null,"plan": string,"updated_at": string,"weekly_email": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "city"?: string | null,"consent_at"?: string | null,"consent_status"?: string,"consent_version"?: string | null,"created_at"?: string,"id"?: string,"nudge_email"?: boolean,"owner_user_id": string,"place_asked_at"?: string | null,"plan"?: string,"updated_at"?: string,"weekly_email"?: boolean
+                    "city"?: string | null,"consent_at"?: string | null,"consent_status"?: string,"consent_version"?: string | null,"created_at"?: string,"friends_mode"?: string,"id"?: string,"nudge_email"?: boolean,"owner_user_id": string,"place_asked_at"?: string | null,"plan"?: string,"updated_at"?: string,"weekly_email"?: boolean
                   }
                   Update: {
-                    "city"?: string | null,"consent_at"?: string | null,"consent_status"?: string,"consent_version"?: string | null,"created_at"?: string,"id"?: string,"nudge_email"?: boolean,"owner_user_id"?: string,"place_asked_at"?: string | null,"plan"?: string,"updated_at"?: string,"weekly_email"?: boolean
+                    "city"?: string | null,"consent_at"?: string | null,"consent_status"?: string,"consent_version"?: string | null,"created_at"?: string,"friends_mode"?: string,"id"?: string,"nudge_email"?: boolean,"owner_user_id"?: string,"place_asked_at"?: string | null,"plan"?: string,"updated_at"?: string,"weekly_email"?: boolean
                   }
                   Relationships: [
                     {
@@ -308,6 +308,58 @@ isOneToOne: true
       columns: ["updated_by"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"friend_cheers": {
+                  Row: {
+                    "cheer": string,"created_at": string,"day": string,"from_id": string,"to_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cheer": string,"created_at"?: string,"day": string,"from_id": string,"to_id": string
+                  }
+                  Update: {
+                    "cheer"?: string,"created_at"?: string,"day"?: string,"from_id"?: string,"to_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "friend_cheers_from_id_fkey"
+      columns: ["from_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "friend_cheers_to_id_fkey"
+      columns: ["to_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"friendships": {
+                  Row: {
+                    "accepted_at": string | null,"addressee_id": string,"addressee_parent_ok": boolean,"created_at": string,"friend_ok": boolean,"id": string,"requester_id": string,"requester_parent_ok": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"addressee_id": string,"addressee_parent_ok"?: boolean,"created_at"?: string,"friend_ok"?: boolean,"id"?: string,"requester_id": string,"requester_parent_ok"?: boolean
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"addressee_id"?: string,"addressee_parent_ok"?: boolean,"created_at"?: string,"friend_ok"?: boolean,"id"?: string,"requester_id"?: string,"requester_parent_ok"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "friendships_addressee_id_fkey"
+      columns: ["addressee_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "friendships_requester_id_fkey"
+      columns: ["requester_id"]
+isOneToOne: false
+      referencedRelation: "students"
       referencedColumns: ["id"]
     }
                   ]
@@ -527,6 +579,58 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"squad_members": {
+                  Row: {
+                    "invited_at": string,"invited_by": string | null,"joined_at": string | null,"squad_id": string,"student_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "invited_at"?: string,"invited_by"?: string | null,"joined_at"?: string | null,"squad_id": string,"student_id": string
+                  }
+                  Update: {
+                    "invited_at"?: string,"invited_by"?: string | null,"joined_at"?: string | null,"squad_id"?: string,"student_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "squad_members_invited_by_fkey"
+      columns: ["invited_by"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "squad_members_squad_id_fkey"
+      columns: ["squad_id"]
+isOneToOne: false
+      referencedRelation: "squads"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "squad_members_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"squads": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"goal_days": number,"id": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"goal_days"?: number,"id"?: string,"name": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"goal_days"?: number,"id"?: string,"name"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "squads_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"student_badges": {
                   Row: {
                     "badge": string,"earned_at": string,"student_id": string
@@ -543,6 +647,26 @@ isOneToOne: false
       foreignKeyName: "student_badges_student_id_fkey"
       columns: ["student_id"]
 isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"student_friend_codes": {
+                  Row: {
+                    "code": string,"created_at": string,"student_id": string,"tries": number,"tries_day": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"created_at"?: string,"student_id": string,"tries"?: number,"tries_day"?: string | null
+                  }
+                  Update: {
+                    "code"?: string,"created_at"?: string,"student_id"?: string,"tries"?: number,"tries_day"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "student_friend_codes_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: true
       referencedRelation: "students"
       referencedColumns: ["id"]
     }
@@ -683,7 +807,13 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "add_learning_time":
+            "active_days_between":
+{ Args: { "p_from": string,"p_student_id": string,"p_to": string }; Returns: number
+                           },
+"add_friend_by_code":
+{ Args: { "p_code": string,"p_student_id": string }; Returns: Json
+                           },
+"add_learning_time":
 { Args: { "p_lesson_page_id": string,"p_seconds": number,"p_student_id": string }; Returns: boolean
                            },
 "admin_student_activity":
@@ -700,8 +830,17 @@ isOneToOne: false
 "answer_daily_challenge":
 { Args: { "p_option": number,"p_student_id": string }; Returns: Json
                            },
+"answer_friend_request":
+{ Args: { "p_accept": boolean,"p_friendship_id": string,"p_student_id": string }; Returns: Json
+                           },
 "answer_section_quiz":
 { Args: { "p_attempt_id": string,"p_option": number,"p_question_id": string }; Returns: Json
+                           },
+"answer_squad_invite":
+{ Args: { "p_accept": boolean,"p_squad_id": string,"p_student_id": string }; Returns: Json
+                           },
+"are_friends":
+{ Args: { "p_a": string,"p_b": string }; Returns: boolean
                            },
 "best_spelling":
 { Args: { "p_names": (string)[] }; Returns: string
@@ -775,6 +914,9 @@ isOneToOne: false
               "attempts": number,"best_score": number,"passed": boolean,"question_count": number,"section_id": string
             }[]
                            },
+"create_squad":
+{ Args: { "p_goal_days": number,"p_name": string,"p_student_id": string }; Returns: Json
+                           },
 "create_student":
 { Args: { "p_display_name": string,"p_grade_level": string }; Returns: string
                            },
@@ -807,6 +949,17 @@ isOneToOne: false
 "family_consent_granted":
 { Args: { "p_student_id": string }; Returns: boolean
                            },
+"first_name":
+{ Args: { "p_name": string }; Returns: string
+                           },
+"friend_ids":
+{ Args: { "p_student_id": string }; Returns: {
+              "friend_id": string,"friendship_id": string
+            }[]
+                           },
+"friends_home":
+{ Args: { "p_student_id": string }; Returns: Json
+                           },
 "give_family_consent":
 { Args: { "p_declared_adult_parent": boolean,"p_notice_version": string,"p_signed_name": string }; Returns: undefined
                            },
@@ -819,7 +972,13 @@ isOneToOne: false
 "india_today":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"invite_to_squad":
+{ Args: { "p_friend_id": string,"p_squad_id": string,"p_student_id": string }; Returns: Json
+                           },
 "is_assigned_teacher":
+{ Args: { "p_student_id": string }; Returns: boolean
+                           },
+"is_family_owner_of":
 { Args: { "p_student_id": string }; Returns: boolean
                            },
 "is_guardian_of":
@@ -837,6 +996,14 @@ isOneToOne: false
 "is_student_self":
 { Args: { "p_student_id": string }; Returns: boolean
                            },
+"league_points":
+{ Args: { "p_student_id": string,"p_week": string }; Returns: {
+              "active_days": number,"points": number,"xp": number
+            }[]
+                           },
+"leave_squad":
+{ Args: { "p_squad_id": string,"p_student_id": string }; Returns: boolean
+                           },
 "level_for_xp":
 { Args: { "p_xp": number }; Returns: number
                            },
@@ -849,8 +1016,17 @@ isOneToOne: false
 "motivation_summary":
 { Args: { "p_student_id": string }; Returns: Json
                            },
+"new_friend_code":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "note_sign_in_place":
 { Args: { "p_city": string,"p_country": string,"p_region": string }; Returns: undefined
+                           },
+"parent_approve_friend":
+{ Args: { "p_friendship_id": string }; Returns: boolean
+                           },
+"parent_friends":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "place_key":
 { Args: { "p": string }; Returns: string
@@ -860,6 +1036,12 @@ isOneToOne: false
                            },
 "record_student_nudge":
 { Args: { "p_email_parent": boolean,"p_in_app": boolean,"p_message": string,"p_reason": string,"p_student_id": string }; Returns: string
+                           },
+"remove_friend":
+{ Args: { "p_friendship_id": string }; Returns: boolean
+                           },
+"renew_friend_code":
+{ Args: { "p_student_id": string }; Returns: string
                            },
 "save_exam_answers":
 { Args: { "p_answers": Json,"p_attempt_id": string }; Returns: boolean
@@ -887,11 +1069,26 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"send_cheer":
+{ Args: { "p_cheer": string,"p_friend_id": string,"p_student_id": string }; Returns: boolean
+                           },
 "set_family_places":
 { Args: { "p_city"?: string,"p_schools"?: Json }; Returns: undefined
                            },
+"set_friends_mode":
+{ Args: { "p_mode": string }; Returns: Json
+                           },
 "skip_family_places":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"social_on":
+{ Args: { "p_student_id": string }; Returns: boolean
+                           },
+"squad_name_ok":
+{ Args: { "p_name": string }; Returns: boolean
+                           },
+"squad_streak":
+{ Args: { "p_squad_id": string }; Returns: number
                            },
 "start_chapter_exam":
 { Args: { "p_chapter_id": string,"p_student_id": string }; Returns: Json
@@ -909,6 +1106,9 @@ isOneToOne: false
                            },
 "submit_chapter_exam":
 { Args: { "p_answers": Json,"p_attempt_id": string }; Returns: Json
+                           },
+"week_start":
+{ Args: { "p_day": string }; Returns: string
                            },
 "withdraw_family_consent":
 { Args: Record<PropertyKey, never>; Returns: (string)[]

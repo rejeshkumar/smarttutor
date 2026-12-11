@@ -27,6 +27,10 @@ export const BADGES: BadgeInfo[] = [
   { key: "pages_50", name: "Page turner", how: "Finish 50 pages", mark: "50", tone: "blue" },
   { key: "test_ace", name: "Board ready", how: "Score 80% or more in a chapter test", mark: "80%", tone: "amber" },
   { key: "level_5", name: "Scholar", how: "Reach level 5", mark: "L5", tone: "rose" },
+  // Handed out by public.friends_home() in the friends migration.
+  { key: "first_friend", name: "Study buddy", how: "Add your first friend", mark: "+1", tone: "blue" },
+  { key: "squad_goal", name: "Team player", how: "Hit your squad's weekly goal together", mark: "Sq", tone: "teal" },
+  { key: "league_first", name: "League champ", how: "Top your weekly league with 3 or more friends", mark: "#1", tone: "amber" },
 ];
 
 const BY_KEY = new Map(BADGES.map((b) => [b.key, b]));
