@@ -98,6 +98,9 @@ export function ProfileMenu({
               <Link role="menuitem" href="/challenge" className={item} onClick={() => setOpen(false)}>
                 Daily challenge
               </Link>
+              <Link role="menuitem" href="/ready" className={item} onClick={() => setOpen(false)}>
+                Board-ready score and plan
+              </Link>
               <Link role="menuitem" href="/style" className={item} onClick={() => setOpen(false)}>
                 Avatar and theme
               </Link>

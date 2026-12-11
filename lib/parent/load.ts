@@ -32,6 +32,8 @@ export async function loadChildReport(
   );
   const subjects = curriculum.map((v) => ({
     label: `${v.subject} (${v.textbook})`,
+    id: v.id,
+    name: v.subject,
     chapters: trees.filter((t) => t.versionId === v.id).map((t) => t.chapter),
   }));
 
