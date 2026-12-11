@@ -229,3 +229,16 @@
   .st-flame svg, .st-shine::after, .st-burst, .st-xp-float { animation: none !important; }
   .st-confetti { display: none; }
 }
+
+/* ---------------------------------------------------------------------------------------------
+   Tara the study buddy (components/buddy): a gentle bob, a blink now and then, and twinkles.
+   --------------------------------------------------------------------------------------------- */
+@keyframes st-buddy-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes st-buddy-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes st-buddy-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.st-buddy-body { animation: st-buddy-bob 3s ease-in-out infinite; }
+.st-buddy-blink { transform-box: fill-box; transform-origin: center; animation: st-buddy-blink 4.5s infinite; }
+.st-buddy-twinkle { animation: st-buddy-twinkle 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .st-buddy-body, .st-buddy-blink, .st-buddy-twinkle { animation: none !important; }
+}
