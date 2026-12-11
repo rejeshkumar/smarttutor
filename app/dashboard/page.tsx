@@ -17,6 +17,8 @@ import { ChallengeCard } from "@/components/motivation/ChallengeCard";
 import { Celebration } from "@/components/motivation/Celebration";
 import { HomeBuddy } from "@/components/buddy/HomeBuddy";
 import { MotivationCard } from "@/components/motivation/MotivationCard";
+import { RevisionCard } from "@/components/motivation/RevisionCard";
+import { parseToday, type RevisionToday } from "@/lib/revision/cards";
 import { loadChallengeStatus, loadMotivation, type ChallengeStatus } from "@/lib/motivation/load";
 import { celebration, type Motivation } from "@/lib/motivation/summary";
 import { AddStudentForm } from "./AddStudentForm";
@@ -70,12 +72,13 @@ async function Dashboard() {
   let week: { day: string; seconds: number }[] = [];
   let motivation: Motivation | null = null;
   let challenge: ChallengeStatus | null = null;
+  let revision: RevisionToday | null = null;
   const now = new Date();
   const noteSince = new Date(now);
   noteSince.setDate(noteSince.getDate() - NOTE_DAYS);
   if (active) {
     const days = lastSevenDays(now);
-    const [{ data: progress }, { data: nudge }, { data: daily }, trees, m, c] = await Promise.all([
+    const [{ data: progress }, { data: nudge }, { data: daily }, trees, m, c, { data: rev }] = await Promise.all([
       supabase
         .from("lesson_progress")
         .select("lesson_page_id, completion_status, last_seen_at, chapter_id")
@@ -97,9 +100,11 @@ async function Dashboard() {
       ),
       loadMotivation(supabase, active.id),
       loadChallengeStatus(supabase, active.id),
+      supabase.rpc("revision_today", { p_student_id: active.id }),
     ]);
     motivation = m;
     challenge = c;
+    revision = parseToday(rev);
     const seconds = new Map((daily ?? []).map((d) => [d.day, d.seconds]));
     week = days.map((day) => ({ day, seconds: seconds.get(day) ?? 0 }));
 
@@ -300,6 +305,7 @@ async function Dashboard() {
         {active && motivation && <MotivationCard m={motivation} />}
         {active && resume && <ContinueCard target={resume} />}
         {active && challenge && <ChallengeCard status={challenge} />}
+        {active && curriculum.length > 0 && <RevisionCard today={revision} />}
 
         {active && (
           <section aria-labelledby="chapters" className="flex flex-col gap-4">
