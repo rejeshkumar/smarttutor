@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { signInErrorMessage } from "@/lib/auth/messages";
 import { LEARNER_EMAIL_DOMAIN, signInEmail } from "@/lib/learners/login";
+import { noteSignInPlace } from "@/lib/places/sign-in";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 const Credentials = z.object({
@@ -47,6 +48,7 @@ export async function signIn(_prev: AuthState, form: FormData): Promise<AuthStat
     const isChildLogin = email.endsWith(`@${LEARNER_EMAIL_DOMAIN}`);
     return { error: signInErrorMessage(error.code, isChildLogin) };
   }
+  await noteSignInPlace(supabase);
   redirect(safeNext(parsed.data.next));
 }
 
@@ -71,6 +73,7 @@ export async function signUp(_prev: AuthState, form: FormData): Promise<AuthStat
       info: "Check your email for a confirmation link and open it, then sign in here. If you already have an account, sign in or reset your password.",
     };
   }
+  await noteSignInPlace(supabase);
   redirect("/dashboard");
 }
 

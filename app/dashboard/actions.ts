@@ -5,6 +5,7 @@ import { z } from "zod";
 import { isAdmin } from "@/lib/admin/auth";
 import { PREVIEW_DRAFTS_COOKIE, PREVIEW_GRADE_COOKIE, parsePreview } from "@/lib/curriculum/preview-choice";
 import { featureRule, mayUse } from "@/lib/billing/access";
+import { cleanPlace } from "@/lib/places/headers";
 import { ACTIVE_STUDENT_COOKIE } from "@/lib/students/active";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { StudentInput } from "@/lib/validation/progress";
@@ -39,6 +40,8 @@ export async function addStudent(_prev: AddStudentState, form: FormData): Promis
     p_grade_level: parsed.data.gradeLevel,
   });
   if (error) return { error: "Could not add the student." };
+  const school = cleanPlace(form.get("school"), 120);
+  if (school) await supabase.rpc("set_family_places", { p_schools: [{ student_id: data, school }] });
   (await cookies()).set(ACTIVE_STUDENT_COOKIE, data, {
     httpOnly: true,
     sameSite: "lax",

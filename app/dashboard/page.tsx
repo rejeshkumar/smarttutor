@@ -19,6 +19,7 @@ import { MotivationCard } from "@/components/motivation/MotivationCard";
 import { loadChallengeStatus, loadMotivation, type ChallengeStatus } from "@/lib/motivation/load";
 import { celebration, type Motivation } from "@/lib/motivation/summary";
 import { AddStudentForm } from "./AddStudentForm";
+import { PlacesPrompt } from "./PlacesPrompt";
 import { ContinueCard } from "./ContinueCard";
 import { SubjectChapters, type SubjectGroup } from "./SubjectChapters";
 import { WeekStrip } from "./WeekStrip";
@@ -178,6 +179,8 @@ async function Dashboard() {
   );
 
   const switchable = !learner && (students.length > 1 || !active);
+  // Ask a parent once for their city and children's schools, for counting where SmartTutor is used.
+  const askPlaces = !learner && students.length > 0 ? await placesToAsk(supabase, userId) : null;
 
   return (
     <>
@@ -226,6 +229,8 @@ async function Dashboard() {
             )}
           </aside>
         )}
+
+        {askPlaces && <PlacesPrompt city={askPlaces.city} childList={askPlaces.children} />}
 
         {students.length === 0 ? (
           <section aria-labelledby="learners" className="flex flex-col gap-4">
@@ -317,4 +322,21 @@ async function Dashboard() {
 function CelebrateOnce({ studentId, m }: { studentId: string; m: Motivation }) {
   const c = celebration(m);
   return c ? <Celebration studentId={studentId} level={m.level} levelUp={c.levelUp} badges={c.badges} /> : null;
+}
+
+/** The family's city and schools, if this parent has not been asked for them yet. */
+async function placesToAsk(supabase: Awaited<ReturnType<typeof createServerSupabase>>, userId: string) {
+  const { data: family } = await supabase
+    .from("families")
+    .select("id, city, place_asked_at")
+    .eq("owner_user_id", userId)
+    .maybeSingle();
+  if (!family || family.place_asked_at) return null;
+  const { data: kids } = await supabase
+    .from("students")
+    .select("id, display_name, school")
+    .eq("family_id", family.id)
+    .order("created_at");
+  if (!kids?.length) return null;
+  return { city: family.city, children: kids.map((k) => ({ id: k.id, name: k.display_name, school: k.school })) };
 }
