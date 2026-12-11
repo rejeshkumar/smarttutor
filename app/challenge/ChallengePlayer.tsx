@@ -6,6 +6,9 @@ import { ShareButton } from "@/components/motivation/ShareButton";
 import { SoundToggle } from "@/components/look/SoundToggle";
 import { Icon } from "@/components/ui/Icon";
 import { cheer, primeAudio } from "@/lib/look/feedback";
+import { BuddySays } from "@/components/buddy/BuddySays";
+import { buddyLine } from "@/lib/buddy/lines";
+import type { BuddyStyle } from "@/lib/buddy/style";
 import { classLine, type ChallengeView } from "@/lib/motivation/challenge";
 import { celebration, type Motivation } from "@/lib/motivation/summary";
 import { answerChallenge, startChallenge } from "./actions";
@@ -42,10 +45,12 @@ export function ChallengePlayer({
   studentId,
   name,
   initial,
+  buddyStyle = "english",
 }: {
   studentId: string;
   name: string;
   initial: ChallengeView | null;
+  buddyStyle?: BuddyStyle;
 }) {
   const [view, setView] = useState<ChallengeView | null>(initial);
   const [motivation, setMotivation] = useState<Motivation | null>(null);
@@ -198,6 +203,9 @@ export function ChallengePlayer({
               +{result.xp} XP
             </span>
           </div>
+          <BuddySays mood={result.correct ? "cheer" : "oops"} size="h-12 w-12">
+            <p>{buddyLine(result.correct ? "challengeRight" : "challengeMissed", buddyStyle)}</p>
+          </BuddySays>
           {result.explanation && <p className="text-slate-700">{result.explanation}</p>}
           <p className="text-sm text-violet-800">{classLine(result)}</p>
           {motivation && motivation.streak > 0 && (

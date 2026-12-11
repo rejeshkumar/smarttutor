@@ -225,8 +225,11 @@
 @keyframes st-tick { from { stroke-dashoffset: 0; } to { stroke-dashoffset: var(--len); } }
 @keyframes st-xp-float { 0% { transform: translateY(8px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-14px); opacity: 1; } }
 .st-xp-float { animation: st-xp-float .8s ease-out both; }
+/* Quick revision: the "swipe up" arrow bobs */
+@keyframes st-nudge-up { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.st-nudge-up { display: inline-flex; animation: st-nudge-up 1.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .st-flame svg, .st-shine::after, .st-burst, .st-xp-float { animation: none !important; }
+  .st-flame svg, .st-shine::after, .st-burst, .st-xp-float, .st-nudge-up { animation: none !important; }
   .st-confetti { display: none; }
 }
 
@@ -269,3 +272,16 @@ body:has([data-st-theme]:not([data-st-theme="ocean"])) {
 @keyframes st-pick { 0% { transform: scale(.9); } 60% { transform: scale(1.08); } 100% { transform: none; } }
 .st-pick { animation: st-pick .3s ease-out; }
 @media (prefers-reduced-motion: reduce) { .st-pick { animation: none; } }
+
+/* ---------------------------------------------------------------------------------------------
+   Tara the study buddy (components/buddy): a gentle bob, a blink now and then, and twinkles.
+   --------------------------------------------------------------------------------------------- */
+@keyframes st-buddy-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes st-buddy-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes st-buddy-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.st-buddy-body { animation: st-buddy-bob 3s ease-in-out infinite; }
+.st-buddy-blink { transform-box: fill-box; transform-origin: center; animation: st-buddy-blink 4.5s infinite; }
+.st-buddy-twinkle { animation: st-buddy-twinkle 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .st-buddy-body, .st-buddy-blink, .st-buddy-twinkle { animation: none !important; }
+}

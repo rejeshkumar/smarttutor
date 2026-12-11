@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { buddyStyleFrom, type BuddyStyle } from "@/lib/buddy/style";
 import type { ServerSupabase } from "@/lib/supabase/server";
 
 export const ACTIVE_STUDENT_COOKIE = "st_active_student";
@@ -11,13 +12,15 @@ export type StudentSummary = {
   hasOwnLogin: boolean;
   /** The auth user of the child's own login, when they have one. */
   authUserId: string | null;
+  /** How Tara, the study buddy, talks to this learner. */
+  buddyStyle: BuddyStyle;
 };
 
 /** Students the signed-in user may see (RLS decides: self, linked guardian, assigned teacher). */
 export async function listAccessibleStudents(supabase: ServerSupabase): Promise<StudentSummary[]> {
   const { data, error } = await supabase
     .from("students")
-    .select("id, display_name, grade_level, auth_user_id")
+    .select("id, display_name, grade_level, auth_user_id, learning_preferences")
     .order("created_at");
   if (error) throw error;
   return data.map((s) => ({
@@ -26,6 +29,7 @@ export async function listAccessibleStudents(supabase: ServerSupabase): Promise<
     gradeLevel: s.grade_level,
     hasOwnLogin: s.auth_user_id !== null,
     authUserId: s.auth_user_id,
+    buddyStyle: buddyStyleFrom(s.learning_preferences),
   }));
 }
 

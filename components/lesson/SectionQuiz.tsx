@@ -5,6 +5,9 @@ import { SoundToggle } from "@/components/look/SoundToggle";
 import { cheer, primeAudio } from "@/lib/look/feedback";
 import { pickTeachingPage, type TeachingPage } from "@/lib/lesson/teaching-page";
 import { createBrowserSupabase } from "@/lib/supabase/client";
+import { quizReaction } from "@/lib/buddy/lines";
+import type { BuddyStyle } from "@/lib/buddy/style";
+import { Buddy } from "@/components/buddy/Buddy";
 
 type Question = { id: string; prompt: string; options: string[] };
 type Feedback = { chosen: number; correct: boolean; correctOption: number; explanation: string | null };
@@ -12,6 +15,8 @@ type Result = { score: number; total: number; passed: boolean };
 
 type Props = {
   studentId: string;
+  /** How Tara, the study buddy, talks to this learner. */
+  buddyStyle?: BuddyStyle;
   section: { id: string; code: string; title: string };
   /** What the pass button says, e.g. "Next section" or "Finish chapter". */
   nextLabel: string;
@@ -30,7 +35,7 @@ const LETTERS = ["A", "B", "C", "D", "E", "F"];
  * answer and a short reason after each. 2 of 3 right opens the next section; the learner can
  * try again as often as they like (each try picks again from the section's questions).
  */
-export function SectionQuiz({ studentId, section, nextLabel, onPassed, onNext, onReadAgain, pages, onOpenPage }: Props) {
+export function SectionQuiz({ studentId, buddyStyle = "english", section, nextLabel, onPassed, onNext, onReadAgain, pages, onOpenPage }: Props) {
   const [attempt, setAttempt] = useState<{ id: string; passMark: number; questions: Question[] } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
@@ -191,6 +196,7 @@ export function SectionQuiz({ studentId, section, nextLabel, onPassed, onNext, o
       });
     // Pages to reread, in reading order, each once.
     const reread = pages.filter((p) => missed.some((m) => m.page?.id === p.id));
+    const reaction = quizReaction(buddyStyle, result, attempt.id);
     const secondary = "flex h-12 flex-1 sm:flex-none items-center justify-center rounded-2xl bg-white px-5 font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50";
     const primary = "flex h-12 flex-1 sm:flex-none items-center justify-center rounded-2xl bg-brand-600 px-6 font-semibold text-white hover:bg-brand-700";
     return (
@@ -198,6 +204,8 @@ export function SectionQuiz({ studentId, section, nextLabel, onPassed, onNext, o
         {header}
         <section className="mx-auto flex w-full max-w-2xl flex-col gap-4 pb-28">
           <div className="flex flex-col items-center gap-2 pt-2 text-center">
+            <Buddy mood={reaction.mood} className="h-20 w-20" />
+            <p className="st-pop max-w-sm rounded-2xl bg-amber-50 px-4 py-2 text-amber-950 ring-1 ring-amber-200">{reaction.text}</p>
             <div className="flex gap-2" aria-hidden>
               {marks.map(({ q, f }) => (
                 <span

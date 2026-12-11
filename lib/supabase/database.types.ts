@@ -493,6 +493,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"revision_answers": {
+                  Row: {
+                    "answered_at": string,"card_key": string,"chosen_option": number | null,"correct": boolean,"day": string,"id": number,"kind": string,"lesson_page_id": string | null,"question_id": string | null,"student_id": string,"xp": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answered_at"?: string,"card_key": string,"chosen_option"?: number | null,"correct": boolean,"day": string,"id"?: never,"kind": string,"lesson_page_id"?: string | null,"question_id"?: string | null,"student_id": string,"xp"?: number
+                  }
+                  Update: {
+                    "answered_at"?: string,"card_key"?: string,"chosen_option"?: number | null,"correct"?: boolean,"day"?: string,"id"?: never,"kind"?: string,"lesson_page_id"?: string | null,"question_id"?: string | null,"student_id"?: string,"xp"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "revision_answers_lesson_page_id_fkey"
+      columns: ["lesson_page_id"]
+isOneToOne: false
+      referencedRelation: "lesson_pages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "revision_answers_question_id_fkey"
+      columns: ["question_id"]
+isOneToOne: false
+      referencedRelation: "quiz_questions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "revision_answers_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"sections": {
                   Row: {
                     "chapter_id": string,"created_at": string,"id": string,"section_code": string,"sequence": number,"source_page_end": number | null,"source_page_start": number | null,"title": string,"updated_at": string
@@ -700,6 +732,9 @@ isOneToOne: false
 "answer_daily_challenge":
 { Args: { "p_option": number,"p_student_id": string }; Returns: Json
                            },
+"answer_revision_card":
+{ Args: { "p_card_key": string,"p_kind": string,"p_knew"?: boolean,"p_option"?: number,"p_student_id": string }; Returns: Json
+                           },
 "answer_section_quiz":
 { Args: { "p_attempt_id": string,"p_option": number,"p_question_id": string }; Returns: Json
                            },
@@ -852,6 +887,9 @@ isOneToOne: false
 "motivation_summary":
 { Args: { "p_student_id": string }; Returns: Json
                            },
+"next_revision_cards":
+{ Args: { "p_chapter_id"?: string,"p_limit"?: number,"p_skip"?: (string)[],"p_student_id": string }; Returns: Json
+                           },
 "note_sign_in_place":
 { Args: { "p_city": string,"p_country": string,"p_region": string }; Returns: undefined
                            },
@@ -863,6 +901,19 @@ isOneToOne: false
                            },
 "record_student_nudge":
 { Args: { "p_email_parent": boolean,"p_in_app": boolean,"p_message": string,"p_reason": string,"p_student_id": string }; Returns: string
+                           },
+"revision_chapters":
+{ Args: { "p_chapter_id": string,"p_student_id": string }; Returns: {
+              "chapter_id": string
+            }[]
+                           },
+"revision_terms":
+{ Args: { "p_chapter_ids": (string)[] }; Returns: {
+              "card_key": string,"chapter_id": string,"lesson_page_id": string,"meaning": string,"term": string
+            }[]
+                           },
+"revision_today":
+{ Args: { "p_student_id": string }; Returns: Json
                            },
 "save_exam_answers":
 { Args: { "p_answers": Json,"p_attempt_id": string }; Returns: boolean
