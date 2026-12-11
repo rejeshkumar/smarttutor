@@ -18,6 +18,8 @@ import { Celebration } from "@/components/motivation/Celebration";
 import { MotivationCard } from "@/components/motivation/MotivationCard";
 import { loadChallengeStatus, loadMotivation, type ChallengeStatus } from "@/lib/motivation/load";
 import { celebration, type Motivation } from "@/lib/motivation/summary";
+import { ReadyCard } from "@/components/ready/ReadyCard";
+import { loadReadiness, type Readiness } from "@/lib/ready/load";
 import { AddStudentForm } from "./AddStudentForm";
 import { PlacesPrompt } from "./PlacesPrompt";
 import { ContinueCard } from "./ContinueCard";
@@ -69,12 +71,13 @@ async function Dashboard() {
   let week: { day: string; seconds: number }[] = [];
   let motivation: Motivation | null = null;
   let challenge: ChallengeStatus | null = null;
+  let ready: Readiness | null = null;
   const now = new Date();
   const noteSince = new Date(now);
   noteSince.setDate(noteSince.getDate() - NOTE_DAYS);
   if (active) {
     const days = lastSevenDays(now);
-    const [{ data: progress }, { data: nudge }, { data: daily }, trees, m, c] = await Promise.all([
+    const [{ data: progress }, { data: nudge }, { data: daily }, trees, m, c, r] = await Promise.all([
       supabase
         .from("lesson_progress")
         .select("lesson_page_id, completion_status, last_seen_at, chapter_id")
@@ -96,8 +99,11 @@ async function Dashboard() {
       ),
       loadMotivation(supabase, active.id),
       loadChallengeStatus(supabase, active.id),
+      // The score is for the learner's own class, not an admin's class preview.
+      previewing ? Promise.resolve(null) : loadReadiness(supabase, active, now),
     ]);
     motivation = m;
+    ready = r;
     challenge = c;
     const seconds = new Map((daily ?? []).map((d) => [d.day, d.seconds]));
     week = days.map((day) => ({ day, seconds: seconds.get(day) ?? 0 }));
@@ -290,6 +296,7 @@ async function Dashboard() {
 
         {active && motivation && <MotivationCard m={motivation} />}
         {active && resume && <ContinueCard target={resume} />}
+        {active && ready && ready.subjects.length > 0 && <ReadyCard ready={ready} />}
         {active && challenge && <ChallengeCard status={challenge} />}
 
         {active && (
