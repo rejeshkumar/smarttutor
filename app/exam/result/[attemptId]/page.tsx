@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ShareButton } from "@/components/motivation/ShareButton";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
@@ -95,6 +96,15 @@ async function Result({ params }: { params: Promise<{ attemptId: string }> }) {
                 {pct}% · Grade {gradeBand(pct)}
               </p>
               <p className="mt-1 max-w-md text-slate-700">{headline(pct)}</p>
+              {pct >= 50 && (
+                <div className="mt-2">
+                  <ShareButton
+                    card={`kind=test&attempt=${attempt.id}`}
+                    text={`I scored ${pct}% in my Chapter ${chapter.chapter_number} test on SmartTutor!`}
+                    label="Share my score"
+                  />
+                </div>
+              )}
             </>
           ) : (
             <>

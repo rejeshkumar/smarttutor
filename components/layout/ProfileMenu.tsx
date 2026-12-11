@@ -84,6 +84,16 @@ export function ProfileMenu({
           <Link role="menuitem" href="/dashboard" className={item} onClick={() => setOpen(false)}>
             Home
           </Link>
+          {studentName && (
+            <>
+              <Link role="menuitem" href="/badges" className={item} onClick={() => setOpen(false)}>
+                Level and badges
+              </Link>
+              <Link role="menuitem" href="/challenge" className={item} onClick={() => setOpen(false)}>
+                Daily challenge
+              </Link>
+            </>
+          )}
           {showParent && (
             <Link role="menuitem" href="/parent" className={item} onClick={() => setOpen(false)}>
               Parent view
