@@ -17,6 +17,9 @@ import { ChallengeCard } from "@/components/motivation/ChallengeCard";
 import { Celebration } from "@/components/motivation/Celebration";
 import { HomeBuddy } from "@/components/buddy/HomeBuddy";
 import { MotivationCard } from "@/components/motivation/MotivationCard";
+import { FriendsCard } from "@/components/friends/FriendsCard";
+import { loadFriends } from "@/lib/friends/load";
+import type { FriendsHome } from "@/lib/friends/home";
 import { RevisionCard } from "@/components/motivation/RevisionCard";
 import { parseToday, type RevisionToday } from "@/lib/revision/cards";
 import { loadChallengeStatus, loadMotivation, type ChallengeStatus } from "@/lib/motivation/load";
@@ -74,6 +77,7 @@ async function Dashboard() {
   let week: { day: string; seconds: number }[] = [];
   let motivation: Motivation | null = null;
   let challenge: ChallengeStatus | null = null;
+  let friends: FriendsHome | null = null;
   let ready: Readiness | null = null;
   let revision: RevisionToday | null = null;
   const now = new Date();
@@ -81,7 +85,7 @@ async function Dashboard() {
   noteSince.setDate(noteSince.getDate() - NOTE_DAYS);
   if (active) {
     const days = lastSevenDays(now);
-    const [{ data: progress }, { data: nudge }, { data: daily }, trees, m, c, { data: rev }, r] = await Promise.all([
+    const [{ data: progress }, { data: nudge }, { data: daily }, trees, m, c, { data: rev }, r, fr] = await Promise.all([
       supabase
         .from("lesson_progress")
         .select("lesson_page_id, completion_status, last_seen_at, chapter_id")
@@ -106,10 +110,12 @@ async function Dashboard() {
       supabase.rpc("revision_today", { p_student_id: active.id }),
       // The score is for the learner's own class, not an admin's class preview.
       previewing ? Promise.resolve(null) : loadReadiness(supabase, active, now),
+      loadFriends(supabase, active.id),
     ]);
     motivation = m;
     ready = r;
     challenge = c;
+    friends = fr;
     revision = parseToday(rev);
     const seconds = new Map((daily ?? []).map((d) => [d.day, d.seconds]));
     week = days.map((day) => ({ day, seconds: seconds.get(day) ?? 0 }));
@@ -313,6 +319,7 @@ async function Dashboard() {
         {active && resume && <ContinueCard target={resume} />}
         {active && ready && ready.subjects.length > 0 && <ReadyCard ready={ready} />}
         {active && challenge && <ChallengeCard status={challenge} />}
+        {active && friends && !previewing && <FriendsCard f={friends} />}
         {active && curriculum.length > 0 && <RevisionCard today={revision} />}
 
         {active && (
