@@ -167,8 +167,8 @@ function Compare({ diagram }: { diagram: Diagram }) {
     <table className="w-full border-separate border-spacing-1 text-sm">
       <thead>
         <tr>
-          <th scope="col" className="rounded-md bg-sky-200 px-3 py-2 text-left text-sky-950">{a}</th>
-          <th scope="col" className="rounded-md bg-amber-200 px-3 py-2 text-left text-amber-950">{b}</th>
+          <th scope="col" className="rounded-md bg-sky-200 px-3 py-2 text-left text-sky-900">{a}</th>
+          <th scope="col" className="rounded-md bg-amber-200 px-3 py-2 text-left text-amber-900">{b}</th>
         </tr>
       </thead>
       <tbody>
