@@ -15,6 +15,7 @@ import { SUBJECT_COOKIE, pickSubject } from "@/lib/curriculum/subject-choice";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { ChallengeCard } from "@/components/motivation/ChallengeCard";
 import { Celebration } from "@/components/motivation/Celebration";
+import { HomeBuddy } from "@/components/buddy/HomeBuddy";
 import { MotivationCard } from "@/components/motivation/MotivationCard";
 import { loadChallengeStatus, loadMotivation, type ChallengeStatus } from "@/lib/motivation/load";
 import { celebration, type Motivation } from "@/lib/motivation/summary";
@@ -250,6 +251,14 @@ async function Dashboard() {
                 <h1 id="hello" className="text-2xl font-bold sm:text-3xl">
                   Hi {active.displayName}
                 </h1>
+                <HomeBuddy
+                  key={active.id}
+                  studentId={active.id}
+                  name={active.displayName}
+                  style={active.buddyStyle}
+                  motivation={motivation}
+                  day={now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })}
+                />
                 <WeekStrip days={week} />
               </section>
             )}

@@ -38,7 +38,7 @@ async function Challenge() {
         {status && !status.available ? (
           <p className="text-slate-600">There&apos;s no challenge for your class yet. Check back soon.</p>
         ) : (
-          <ChallengePlayer studentId={active.id} name={active.displayName} initial={initial} />
+          <ChallengePlayer studentId={active.id} name={active.displayName} initial={initial} buddyStyle={active.buddyStyle} />
         )}
       </main>
     </>

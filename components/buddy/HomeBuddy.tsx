@@ -1,0 +1,45 @@
+"use client";
+import { useState } from "react";
+import { homeGreeting } from "@/lib/buddy/lines";
+import { BUDDY_NAME, STYLE_LABELS, type BuddyStyle } from "@/lib/buddy/style";
+import { Icon } from "@/components/ui/Icon";
+import { BuddySays } from "./BuddySays";
+import { BuddyStylePicker } from "./BuddyStylePicker";
+
+/** Home: Tara greets the learner by name, cheers the streak, and lets them pick her talk style. */
+export function HomeBuddy({
+  studentId,
+  name,
+  style: initialStyle,
+  motivation,
+  day,
+}: {
+  studentId: string;
+  name: string;
+  style: BuddyStyle;
+  motivation: { streak: number; todayActive: boolean; xp: number } | null;
+  day: string;
+}) {
+  const [style, setStyle] = useState(initialStyle);
+  const [picking, setPicking] = useState(false);
+  const greeting = homeGreeting(style, motivation, name, day);
+  return (
+    <div className="flex flex-col gap-2">
+      <BuddySays mood={greeting.mood}>
+        <p>{greeting.text}</p>
+      </BuddySays>
+      <div className="ml-[4.5rem] flex flex-col gap-2">
+        <button
+          type="button"
+          aria-expanded={picking}
+          onClick={() => setPicking((p) => !p)}
+          className="flex items-center gap-1 self-start text-xs font-medium text-slate-500 hover:text-slate-800"
+        >
+          {BUDDY_NAME} talks in {STYLE_LABELS[style].label}
+          <Icon name="chevronRight" className={`h-3.5 w-3.5 transition-transform ${picking ? "rotate-90" : ""}`} />
+        </button>
+        {picking && <BuddyStylePicker studentId={studentId} value={style} onChange={setStyle} compact />}
+      </div>
+    </div>
+  );
+}

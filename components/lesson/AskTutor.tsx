@@ -2,18 +2,36 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { askAboutPage } from "@/app/learn/actions";
 import { Icon } from "@/components/ui/Icon";
+import { Buddy } from "@/components/buddy/Buddy";
+import { BuddyStylePicker } from "@/components/buddy/BuddyStylePicker";
+import { buddyLine } from "@/lib/buddy/lines";
+import { BUDDY_NAME, STYLE_LABELS, type BuddyStyle } from "@/lib/buddy/style";
 
 type Turn = { question: string; answer: string };
 
 const STARTERS = ["Explain this more simply", "Give me an everyday example", "Why does this matter?"];
 
 /**
- * "Didn't get this? Ask" under a lesson page. Opens a panel (a bottom sheet on phones) where
- * the learner asks about the page and the tutor answers from it. The conversation belongs to
- * the page: a new page starts fresh (the parent re-mounts this with the page's key).
+ * "Stuck? Ask Tara" under a lesson page. Opens a panel (a bottom sheet on phones) where the
+ * learner asks Tara, the study buddy, about the page and she answers from it, in the learner's
+ * chosen style (English, Hinglish or Malayalam mix). The conversation belongs to the page: a
+ * new page starts fresh (the parent re-mounts this with the page's key).
  */
-export function AskTutor({ studentId, pageId, pageTitle }: { studentId: string; pageId: string; pageTitle: string }) {
+export function AskTutor({
+  studentId,
+  pageId,
+  pageTitle,
+  style,
+  onStyleChange,
+}: {
+  studentId: string;
+  pageId: string;
+  pageTitle: string;
+  style: BuddyStyle;
+  onStyleChange: (style: BuddyStyle) => void;
+}) {
   const [open, setOpen] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
   const [asking, setAsking] = useState<string | null>(null);
@@ -44,9 +62,9 @@ export function AskTutor({ studentId, pageId, pageTitle }: { studentId: string; 
     setAsking(q);
     setDraft("");
     startTransition(async () => {
-      const result = await askAboutPage({ studentId, pageId, question: q, earlier: turns }).catch(() => ({
+      const result = await askAboutPage({ studentId, pageId, question: q, earlier: turns, style }).catch(() => ({
         ok: false as const,
-        error: "Couldn't reach the tutor. Check your connection and try again.",
+        error: `Couldn't reach ${BUDDY_NAME}. Check your connection and try again.`,
       }));
       setAsking(null);
       if (result.ok) {
@@ -64,12 +82,12 @@ export function AskTutor({ studentId, pageId, pageTitle }: { studentId: string; 
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex min-h-12 items-center gap-3 self-start rounded-2xl bg-brand-50 px-4 py-2.5 text-left font-semibold text-brand-700 ring-1 ring-brand-100 hover:bg-brand-100"
+        className="flex min-h-12 items-center gap-3 self-start rounded-2xl bg-amber-50 py-2 pr-4 pl-2.5 text-left font-semibold text-amber-950 ring-1 ring-amber-200 hover:bg-amber-100"
       >
-        <Icon name="help" className="h-5 w-5 shrink-0" />
+        <Buddy mood="wave" className="h-11 w-11" />
         <span>
-          Didn&apos;t get this? Ask a question
-          <span className="block text-xs font-normal text-brand-700/80">The tutor explains this page again, your way</span>
+          Didn&apos;t get this? Ask {BUDDY_NAME}
+          <span className="block text-xs font-normal text-amber-900/80">Your study buddy explains this page again, your way</span>
         </span>
       </button>
 
@@ -83,15 +101,21 @@ export function AskTutor({ studentId, pageId, pageTitle }: { studentId: string; 
             className="relative flex max-h-[88vh] w-full max-w-lg flex-col rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
           >
             <header className="flex items-start gap-3 border-b border-slate-100 px-5 pt-4 pb-3">
-              <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
-                <Icon name="chat" className="h-5 w-5" />
-              </span>
+              <Buddy mood={asking ? "think" : "happy"} className="h-10 w-10" />
               <div className="min-w-0 flex-1">
                 <h2 id="ask-title" className="font-bold">
-                  Ask about this page
+                  Ask {BUDDY_NAME}
                 </h2>
                 <p className="truncate text-xs text-slate-500">{pageTitle}</p>
               </div>
+              <button
+                type="button"
+                onClick={() => setPicking((p) => !p)}
+                aria-expanded={picking}
+                className="h-10 shrink-0 rounded-xl px-2.5 text-xs font-semibold text-amber-900 ring-1 ring-amber-200 hover:bg-amber-50"
+              >
+                {STYLE_LABELS[style].label}
+              </button>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
@@ -102,10 +126,28 @@ export function AskTutor({ studentId, pageId, pageTitle }: { studentId: string; 
               </button>
             </header>
 
+            {picking && (
+              <div className="border-b border-slate-100 bg-amber-50/50 px-5 py-3">
+                <BuddyStylePicker
+                  studentId={studentId}
+                  value={style}
+                  onChange={(s) => {
+                    onStyleChange(s);
+                  }}
+                />
+              </div>
+            )}
+
             <div className="flex min-h-40 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4" aria-live="polite">
               {turns.length === 0 && !asking && (
                 <div className="flex flex-col gap-3">
-                  <p className="text-sm text-slate-600">Ask anything about this page. Or start with one of these:</p>
+                  <div className="flex items-end gap-2">
+                    <Buddy mood="wave" className="h-9 w-9" />
+                    <p className="rounded-2xl rounded-bl-md bg-amber-50 px-3.5 py-2.5 text-amber-950 ring-1 ring-amber-200">
+                      {buddyLine("chatWelcome", style)}
+                    </p>
+                  </div>
+                  <p className="text-sm text-slate-600">Or start with one of these:</p>
                   <div className="flex flex-wrap gap-2">
                     {STARTERS.map((s) => (
                       <button
@@ -123,28 +165,32 @@ export function AskTutor({ studentId, pageId, pageTitle }: { studentId: string; 
               {turns.map((t, i) => (
                 <div key={i} className="flex flex-col gap-2">
                   <p className="max-w-[85%] self-end rounded-2xl rounded-br-md bg-brand-600 px-3.5 py-2 text-white">{t.question}</p>
-                  <div className="max-w-[92%] self-start rounded-2xl rounded-bl-md bg-slate-100 px-3.5 py-2.5 leading-relaxed text-slate-800">
-                    {t.answer.split(/\n\s*\n/).map((para, j) => (
-                      <p key={j} className="whitespace-pre-line [&+p]:mt-2">
-                        {para}
-                      </p>
-                    ))}
+                  <div className="flex max-w-[94%] items-end gap-2 self-start">
+                    <Buddy mood="happy" className="h-8 w-8" />
+                    <div className="min-w-0 rounded-2xl rounded-bl-md bg-slate-100 px-3.5 py-2.5 leading-relaxed text-slate-800">
+                      {t.answer.split(/\n\s*\n/).map((para, j) => (
+                        <p key={j} className="whitespace-pre-line [&+p]:mt-2">
+                          {para}
+                        </p>
+                      ))}
+                    </div>
                   </div>
                 </div>
               ))}
               {asking && (
                 <div className="flex flex-col gap-2">
                   <p className="max-w-[85%] self-end rounded-2xl rounded-br-md bg-brand-600 px-3.5 py-2 text-white">{asking}</p>
-                  <p className="flex items-center gap-2 self-start rounded-2xl bg-slate-100 px-3.5 py-2.5 text-slate-500">
-                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-brand-600" aria-hidden />
-                    Thinking…
-                  </p>
+                  <div className="flex items-end gap-2 self-start">
+                    <Buddy mood="think" className="h-8 w-8" />
+                    <p className="rounded-2xl rounded-bl-md bg-slate-100 px-3.5 py-2.5 text-slate-500">{buddyLine("chatThinking", style)}</p>
+                  </div>
                 </div>
               )}
               {error && (
-                <p role="alert" className="rounded-xl bg-orange-50 px-3 py-2 text-sm text-orange-800">
-                  {error}
-                </p>
+                <div role="alert" className="flex items-end gap-2">
+                  <Buddy mood={/nap|break/i.test(error) ? "sleepy" : "oops"} className="h-8 w-8" />
+                  <p className="rounded-xl bg-orange-50 px-3 py-2 text-sm text-orange-800">{error}</p>
+                </div>
               )}
               <div ref={endRef} />
             </div>
@@ -172,7 +218,7 @@ export function AskTutor({ studentId, pageId, pageTitle }: { studentId: string; 
                 }}
                 rows={1}
                 maxLength={500}
-                placeholder="Type your question…"
+                placeholder={`Ask ${BUDDY_NAME} anything…`}
                 className="max-h-32 min-h-12 flex-1 resize-none rounded-2xl border border-slate-300 px-3.5 py-3 text-base outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
               />
               <button

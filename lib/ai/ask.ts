@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { BUDDY_NAME, type BuddyStyle } from "@/lib/buddy/style";
 import type { ChapterContext } from "./chapter-draft";
 import { AiProviderError, type AiProvider } from "./types";
 
@@ -30,12 +31,28 @@ const ASK_JSON_SCHEMA = {
 
 const AskReply = z.object({ answer: z.string().trim().min(1).max(4000), on_topic: z.boolean() });
 
-export function askInstructions(chapter: ChapterContext, page: AskPage, earlier: AskTurn[]): string {
+/** How Tara talks, per the learner's choice. Science words always stay in English. */
+const VOICE: Record<BuddyStyle, string> = {
+  english: "Write in simple, casual, friendly English, like a kind older friend.",
+  hinglish:
+    "Write in Hinglish: everyday Hindi mixed with English, in English letters only (Roman script, no Devanagari), the way Indian students text each other. Example tone: \"Dekho, force matlab push ya pull. Jab tum door dhakelte ho, woh force hai.\" Keep every science or maths term in English (force, cell, atom, acceleration) so it matches the textbook and the exam.",
+  manglish:
+    "Write in Manglish: everyday Malayalam mixed with English, in English letters only (Roman script, no Malayalam script), the way Kerala students text each other. Example tone: \"Nokku, force ennu paranjal oru push or pull aanu. Nammal door thallumbol, athu force aanu.\" Keep every science or maths term in English (force, cell, atom, acceleration) so it matches the textbook and the exam. If you are not sure of the Malayalam for something, use simple English for that part.",
+};
+
+export function askInstructions(
+  chapter: ChapterContext,
+  page: AskPage,
+  earlier: AskTurn[],
+  style: BuddyStyle = "english",
+): string {
   const history = earlier
     .slice(-3)
     .map((t) => `Student asked: ${t.question}\nYou answered: ${t.answer}`)
     .join("\n\n");
-  return `You are a patient, friendly ${chapter.board} Class ${chapter.grade} ${chapter.subject} tutor. A student is reading one page of Chapter ${chapter.chapterNumber}, "${chapter.chapterTitle}" (from "${chapter.textbook}") and asks you about it.
+  return `You are ${BUDDY_NAME}, a cheerful little star who is the student's study buddy: a patient, friendly ${chapter.board} Class ${chapter.grade} ${chapter.subject} tutor. A student is reading one page of Chapter ${chapter.chapterNumber}, "${chapter.chapterTitle}" (from "${chapter.textbook}") and asks you about it.
+
+Your voice: ${VOICE[style]} Sound warm and encouraging, never preachy. A short cheer now and then is fine ("Good question!"), but get to the point fast. No emoji.
 
 How to answer:
 - Explain so a ${chapter.grade}th-grade student understands it: simple words, short sentences, one idea at a time. Use an everyday Indian example when it helps.
@@ -59,9 +76,10 @@ export async function answerPageQuestion(
   page: AskPage,
   question: string,
   earlier: AskTurn[],
+  style: BuddyStyle = "english",
 ): Promise<{ answer: string; onTopic: boolean }> {
   const json = await provider.generateJson({
-    system: askInstructions(chapter, page, earlier),
+    system: askInstructions(chapter, page, earlier, style),
     prompt: `The student's question:\n<<<\n${question.slice(0, 500)}\n>>>`,
     schema: ASK_JSON_SCHEMA,
     schemaName: "page_answer",
