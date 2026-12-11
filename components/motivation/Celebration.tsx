@@ -1,6 +1,10 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { markMotivationSeen } from "@/app/motivation/actions";
+import { Avatar } from "@/components/look/Avatar";
+import { unlocksAt } from "@/lib/look/catalogue";
+import { cheer } from "@/lib/look/feedback";
 import type { BadgeInfo } from "@/lib/motivation/badges";
 import { levelTitle } from "@/lib/motivation/levels";
 import { Medal } from "./Medal";
@@ -64,7 +68,7 @@ export function Celebration({
 
   useEffect(() => {
     closeRef.current?.focus();
-    navigator.vibrate?.([30, 60, 30]);
+    cheer("levelUp");
   }, []);
 
   function close() {
@@ -110,6 +114,7 @@ export function Celebration({
               <p className="text-lg font-semibold">
                 {levelTitle(levelUp)} unlocked
               </p>
+              <Unlocks level={levelUp} onGo={close} />
             </div>
           )}
           {badges.length > 0 && (
@@ -164,5 +169,37 @@ export function Celebration({
         </div>
       </div>
     </div>
+  );
+}
+
+/** New avatars and themes opened by this level, with a way to try them on. */
+function Unlocks({ level, onGo }: { level: number; onGo: () => void }) {
+  const { avatars, themes } = unlocksAt(level);
+  if (avatars.length + themes.length === 0) return null;
+  const names = [...avatars.map((a) => a.name), ...themes.map((t) => `${t.name} theme`)];
+  return (
+    <Link
+      href="/style"
+      onClick={onGo}
+      className="mt-2 flex items-center gap-3 rounded-2xl bg-white/15 px-3 py-2 text-left ring-1 ring-white/30 hover:bg-white/25"
+    >
+      <span className="flex -space-x-2">
+        {avatars.map((a) => (
+          <Avatar key={a.key} avatar={a} />
+        ))}
+        {themes.map((t) => (
+          <span
+            key={t.key}
+            aria-hidden
+            className="h-9 w-9 rounded-full ring-2 ring-white"
+            style={{ background: `linear-gradient(135deg, ${t.accent} 50%, ${t.deep} 50%)` }}
+          />
+        ))}
+      </span>
+      <span className="text-sm">
+        <span className="block font-semibold">New to try on</span>
+        {names.join(", ")}
+      </span>
+    </Link>
   );
 }

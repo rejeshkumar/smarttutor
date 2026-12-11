@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { SoundToggle } from "@/components/look/SoundToggle";
+import { cheer, primeAudio } from "@/lib/look/feedback";
 import { pickTeachingPage, type TeachingPage } from "@/lib/lesson/teaching-page";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 
@@ -81,6 +83,7 @@ export function SectionQuiz({ studentId, section, nextLabel, onPassed, onNext, o
 
   async function choose(option: number) {
     if (!attempt || busy || feedback[index]) return;
+    primeAudio(); // inside the tap, so phones allow the sound once the answer is back
     setBusy(true);
     const supabase = createBrowserSupabase();
     const { data, error } = await supabase.rpc("answer_section_quiz", {
@@ -108,6 +111,7 @@ export function SectionQuiz({ studentId, section, nextLabel, onPassed, onNext, o
       next[index] = { chosen: option, correct: r.correct, correctOption: r.correct_option, explanation: r.explanation };
       return next;
     });
+    cheer(r.done && r.passed ? "levelUp" : r.correct ? "right" : "wrong");
     if (r.done && r.score !== null) {
       const res = { score: r.score, total: r.total, passed: Boolean(r.passed) };
       setResult(res);
@@ -138,6 +142,7 @@ export function SectionQuiz({ studentId, section, nextLabel, onPassed, onNext, o
           ))}
         </span>
       )}
+      <SoundToggle />
     </div>
   );
 

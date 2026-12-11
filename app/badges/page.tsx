@@ -31,7 +31,7 @@ async function Badges() {
   const [active, admin, learner] = await Promise.all([getActiveStudent(supabase), isAdmin(supabase), isLearnerAccount(supabase)]);
   if (!active) redirect("/dashboard");
   const m = await loadMotivation(supabase, active.id);
-  const header = <AppHeader studentName={active.displayName} showAdmin={admin} showParent={!learner} />;
+  const header = <AppHeader studentId={active.id} studentName={active.displayName} showAdmin={admin} showParent={!learner} />;
   if (!m) {
     return (
       <>
@@ -84,6 +84,12 @@ async function Badges() {
               label="Share my level"
               className="inline-flex min-h-11 items-center gap-2 rounded-2xl bg-white/15 px-4 font-semibold text-white ring-1 ring-white/40 hover:bg-white/25"
             />
+            <Link
+              href="/style"
+              className="inline-flex min-h-11 items-center gap-2 rounded-2xl bg-white px-4 font-semibold text-violet-700 hover:bg-white/90"
+            >
+              <Icon name="palette" className="h-5 w-5" /> Avatar and theme
+            </Link>
           </div>
         </section>
 

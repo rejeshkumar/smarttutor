@@ -185,6 +185,7 @@ async function Dashboard() {
   return (
     <>
       <AppHeader
+        studentId={active?.id}
         studentName={active?.displayName}
         showAdmin={admin}
         showParent={!learner}
