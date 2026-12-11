@@ -95,6 +95,9 @@ export function ProfileMenu({
               <Link role="menuitem" href="/friends" className={item} onClick={() => setOpen(false)}>
                 Friends and league
               </Link>
+              <Link role="menuitem" href="/ready" className={item} onClick={() => setOpen(false)}>
+                Board-ready score and plan
+              </Link>
             </>
           )}
           {showParent && (

@@ -1,4 +1,5 @@
-// The badges a learner can earn. Keys match public.motivation_summary(), which hands them out.
+// The badges a learner can earn. Keys match public.motivation_summary(), which hands them out
+// (revise_50 comes from public.answer_revision_card()).
 
 export type BadgeTone = "amber" | "orange" | "rose" | "violet" | "teal" | "blue" | "lime";
 
@@ -26,6 +27,7 @@ export const BADGES: BadgeInfo[] = [
   { key: "chapters_3", name: "Bookworm", how: "Finish 3 whole chapters", mark: "3Ch", tone: "lime" },
   { key: "pages_50", name: "Page turner", how: "Finish 50 pages", mark: "50", tone: "blue" },
   { key: "test_ace", name: "Board ready", how: "Score 80% or more in a chapter test", mark: "80%", tone: "amber" },
+  { key: "revise_50", name: "Swipe star", how: "Do 50 quick revision cards", mark: "50", tone: "amber" },
   { key: "level_5", name: "Scholar", how: "Reach level 5", mark: "L5", tone: "rose" },
   // Handed out by public.friends_home() in the friends migration.
   { key: "first_friend", name: "Study buddy", how: "Add your first friend", mark: "+1", tone: "blue" },

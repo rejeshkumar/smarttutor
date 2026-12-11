@@ -6,7 +6,10 @@ import { describe, expect, it } from "vitest";
 // breakpoint or other variant needs its own dark rule there, or its text turns invisible.
 const HANDLED = new Set(["bg-white", "sm:bg-white", "file:bg-white", "bg-white/95", "bg-white/80", "hover:bg-white/90", "bg-white/25",
   // Glass chips on the fixed violet/orange gradients of the motivation cards: no dark rule needed.
-  "bg-white/15", "bg-white/20", "hover:bg-white/25"]);
+  "bg-white/15", "bg-white/20", "hover:bg-white/25",
+  // Quick revision cards and their Home card sit on fixed gradients too; the "swipe up" button
+  // (bg-white/90, hover:bg-white) uses a fixed dark text colour.
+  "bg-white/10", "hover:bg-white/30", "bg-white/35", "bg-white/55", "bg-white/90", "hover:bg-white"]);
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

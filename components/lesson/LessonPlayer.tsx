@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ChapterWithLessons } from "@/lib/curriculum/repository";
+import type { BuddyStyle } from "@/lib/buddy/style";
 import { yearsText } from "@/lib/board/papers";
 import { parseFormula } from "@/lib/lesson/formula";
 import { chapterKeyTerms, lockedSections, type SectionQuizState } from "@/lib/lesson/key-terms";
@@ -30,6 +31,8 @@ type Props = {
   boardQuestions?: BoardQuestion[];
   /** Past board model answers are paid-only for this family. */
   boardAnswersLocked?: boolean;
+  /** How Tara, the study buddy, talks to this learner. */
+  buddyStyle?: BuddyStyle;
 };
 
 type View = { kind: "page" } | { kind: "quiz"; sectionId: string } | { kind: "keywords" } | { kind: "board"; sectionId: string | null };
@@ -44,7 +47,9 @@ export function LessonPlayer({
   hasExam = false,
   boardQuestions = [],
   boardAnswersLocked = false,
+  buddyStyle: initialBuddyStyle = "english",
 }: Props) {
+  const [buddyStyle, setBuddyStyle] = useState<BuddyStyle>(initialBuddyStyle);
   const router = useRouter();
   const pages = useMemo(
     () => chapter.sections.flatMap((s) => s.pages.map((p) => ({ ...p, sectionCode: s.code, sectionTitle: s.title }))),
@@ -331,6 +336,16 @@ export function LessonPlayer({
           </button>
         </li>
       )}
+      <li>
+        <Link
+          href={`/revise?chapter=${encodeURIComponent(chapter.slug)}`}
+          className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left font-semibold hover:bg-slate-100"
+        >
+          <Icon name="bolt" className="h-4 w-4 shrink-0 text-orange-500" />
+          <span className="flex-1">Quick revision</span>
+          <span className="text-xs font-normal text-slate-500">5 min</span>
+        </Link>
+      </li>
       {hasExam && (
         <li>
           <Link
@@ -462,6 +477,7 @@ export function LessonPlayer({
           <SectionQuiz
             key={quizSection.id}
             studentId={studentId}
+            buddyStyle={buddyStyle}
             section={{ id: quizSection.id, code: quizSection.code, title: quizSection.title }}
             nextLabel={quizHasNext ? "Next section" : "Back to dashboard"}
             onPassed={() => quizPassed(quizSection.id)}
@@ -542,7 +558,14 @@ export function LessonPlayer({
             <LessonVisualBlock visual={page.visual} part="diagram" />
           </div>
 
-          <AskTutor key={page.id} studentId={studentId} pageId={page.id} pageTitle={page.title} />
+          <AskTutor
+            key={page.id}
+            studentId={studentId}
+            pageId={page.id}
+            pageTitle={page.title}
+            style={buddyStyle}
+            onStyleChange={setBuddyStyle}
+          />
         </article>
         {endOfSection && (board.get(page.sectionId)?.length ?? 0) > 0 && (
           <button
