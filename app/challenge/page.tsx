@@ -33,7 +33,7 @@ async function Challenge() {
 
   return (
     <>
-      <AppHeader studentName={active.displayName} showAdmin={admin} showParent={!learner} />
+      <AppHeader studentId={active.id} studentName={active.displayName} showAdmin={admin} showParent={!learner} />
       <main className="relative mx-auto flex w-full max-w-xl flex-col gap-6 px-4 py-6 sm:py-10">
         {status && !status.available ? (
           <p className="text-slate-600">There&apos;s no challenge for your class yet. Check back soon.</p>

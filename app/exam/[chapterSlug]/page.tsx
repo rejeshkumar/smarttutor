@@ -82,7 +82,7 @@ async function Exam({ params }: { params: Promise<{ chapterSlug: string }> }) {
 
   return (
     <>
-      <AppHeader studentName={active.displayName} showParent={!learner} />
+      <AppHeader studentId={active.id} studentName={active.displayName} showParent={!learner} />
       <ExamPaper
         studentId={active.id}
         chapter={{

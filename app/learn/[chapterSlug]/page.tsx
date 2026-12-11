@@ -61,7 +61,7 @@ async function Learn({ params }: { params: Promise<{ chapterSlug: string }> }) {
 
   return (
     <>
-      <AppHeader studentName={active.displayName} showParent={!learner} wide />
+      <AppHeader studentId={active.id} studentName={active.displayName} showParent={!learner} wide />
       <LessonPlayer
         chapter={chapter}
         studentId={active.id}

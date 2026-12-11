@@ -2,6 +2,9 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { setClassPreview } from "@/app/dashboard/actions";
+import { Avatar } from "@/components/look/Avatar";
+import { SoundToggle } from "@/components/look/SoundToggle";
+import type { AvatarInfo } from "@/lib/look/catalogue";
 import { PREVIEW_GRADES } from "@/lib/curriculum/preview-choice";
 
 /** Admin only: the class the dashboard shows and whether unpublished subjects are listed. */
@@ -11,11 +14,13 @@ export type ClassPreview = { grade: string; ownGrade: string; drafts: boolean };
 // Sign out are one deliberate tap away from a child's lesson screen rather than next to it.
 export function ProfileMenu({
   studentName,
+  avatar = null,
   showParent,
   showAdmin,
   classPreview,
 }: {
   studentName?: string;
+  avatar?: AvatarInfo | null;
   showParent: boolean;
   showAdmin: boolean;
   classPreview?: ClassPreview;
@@ -40,7 +45,6 @@ export function ProfileMenu({
     };
   }, [open]);
 
-  const initial = studentName?.trim().charAt(0).toUpperCase();
   const item = "flex min-h-11 w-full items-center rounded-lg px-3 text-left text-slate-800 hover:bg-slate-100";
 
   return (
@@ -55,11 +59,13 @@ export function ProfileMenu({
         className="flex items-center gap-2 rounded-full py-1 pr-1 pl-1 hover:bg-slate-100 sm:pl-3"
       >
         {studentName && <span className="hidden text-sm text-slate-600 sm:inline">{studentName}</span>}
-        <span
-          aria-hidden
-          className="grid h-9 w-9 place-items-center rounded-full bg-amber-100 font-semibold text-amber-800 ring-2 ring-amber-300"
-        >
-          {initial ?? (
+        {studentName ? (
+          <Avatar avatar={avatar} name={studentName} />
+        ) : (
+          <span
+            aria-hidden
+            className="grid h-9 w-9 place-items-center rounded-full bg-amber-100 font-semibold text-amber-800 ring-2 ring-amber-300"
+          >
             <svg
               viewBox="0 0 24 24"
               className="h-5 w-5"
@@ -71,8 +77,8 @@ export function ProfileMenu({
               <circle cx="12" cy="8" r="4" />
               <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
             </svg>
-          )}
-        </span>
+          </span>
+        )}
       </button>
       {open && (
         <div
@@ -98,6 +104,10 @@ export function ProfileMenu({
               <Link role="menuitem" href="/ready" className={item} onClick={() => setOpen(false)}>
                 Board-ready score and plan
               </Link>
+              <Link role="menuitem" href="/style" className={item} onClick={() => setOpen(false)}>
+                Avatar and theme
+              </Link>
+              <SoundToggle variant="row" />
             </>
           )}
           {showParent && (

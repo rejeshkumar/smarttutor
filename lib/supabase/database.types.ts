@@ -757,14 +757,14 @@ isOneToOne: false
                   ]
                 },"student_motivation": {
                   Row: {
-                    "seen_at": string,"seen_level": number,"student_id": string,"updated_at": string
+                    "avatar": string | null,"seen_at": string,"seen_level": number,"student_id": string,"theme": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "seen_at"?: string,"seen_level"?: number,"student_id": string,"updated_at"?: string
+                    "avatar"?: string | null,"seen_at"?: string,"seen_level"?: number,"student_id": string,"theme"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "seen_at"?: string,"seen_level"?: number,"student_id"?: string,"updated_at"?: string
+                    "avatar"?: string | null,"seen_at"?: string,"seen_level"?: number,"student_id"?: string,"theme"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1076,6 +1076,9 @@ isOneToOne: false
 "link_learner_login":
 { Args: { "p_auth_user_id": string,"p_created_by": string,"p_student_id": string,"p_username": string }; Returns: undefined
                            },
+"look_unlock_level":
+{ Args: { "p_key": string,"p_kind": string }; Returns: number
+                           },
 "mark_motivation_seen":
 { Args: { "p_level": number,"p_student_id": string }; Returns: undefined
                            },
@@ -1162,6 +1165,9 @@ isOneToOne: false
                            },
 "set_friends_mode":
 { Args: { "p_mode": string }; Returns: Json
+                           },
+"set_student_look":
+{ Args: { "p_avatar": string,"p_student_id": string,"p_theme": string }; Returns: Json
                            },
 "skip_family_places":
 { Args: Record<PropertyKey, never>; Returns: undefined

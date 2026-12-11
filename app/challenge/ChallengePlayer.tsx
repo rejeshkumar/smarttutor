@@ -3,7 +3,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Celebration, Confetti } from "@/components/motivation/Celebration";
 import { ShareButton } from "@/components/motivation/ShareButton";
+import { SoundToggle } from "@/components/look/SoundToggle";
 import { Icon } from "@/components/ui/Icon";
+import { cheer, primeAudio } from "@/lib/look/feedback";
 import { BuddySays } from "@/components/buddy/BuddySays";
 import { buddyLine } from "@/lib/buddy/lines";
 import type { BuddyStyle } from "@/lib/buddy/style";
@@ -73,6 +75,7 @@ export function ChallengePlayer({
   async function answer(option: number | null) {
     if (sent.current) return;
     sent.current = true;
+    primeAudio();
     setBusy(true);
     const r = await answerChallenge(studentId, option);
     setBusy(false);
@@ -82,7 +85,7 @@ export function ChallengePlayer({
     }
     setView(r.view);
     setMotivation(r.motivation);
-    navigator.vibrate?.(r.view.result?.correct ? [20, 40, 20] : 60);
+    cheer(r.view.result?.correct ? "right" : "wrong");
   }
 
   // The clock: counts down from the server's start time; at zero the answer goes in empty.
@@ -140,13 +143,16 @@ export function ChallengePlayer({
             {view.chapter.subject} · Ch {view.chapter.number} {view.chapter.title}
           </p>
         </div>
-        {playing ? (
-          <Clock left={left} limit={view.limitSeconds} />
-        ) : (
-          <span className="rounded-full bg-violet-100 px-3 py-1 text-sm font-semibold text-violet-800">
-            {result && result.seconds >= view.limitSeconds ? "Time's up" : `${result?.seconds}s`}
-          </span>
-        )}
+        <div className="flex shrink-0 items-center gap-2">
+          <SoundToggle />
+          {playing ? (
+            <Clock left={left} limit={view.limitSeconds} />
+          ) : (
+            <span className="rounded-full bg-violet-100 px-3 py-1 text-sm font-semibold text-violet-800">
+              {result && result.seconds >= view.limitSeconds ? "Time's up" : `${result?.seconds}s`}
+            </span>
+          )}
+        </div>
       </header>
 
       <h1 className="text-xl font-semibold leading-snug text-slate-900 sm:text-2xl">{view.question.prompt}</h1>

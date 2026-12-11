@@ -234,6 +234,46 @@
 }
 
 /* ---------------------------------------------------------------------------------------------
+   Colour themes a learner unlocks with XP (lib/look/catalogue.ts). AppHeader marks the page with
+   data-st-theme; the brand colours are worked out from the theme's accent, in light and dark.
+   Ocean is the built-in blue, so it needs no rule.
+   --------------------------------------------------------------------------------------------- */
+:root:has([data-st-theme="mint"]) { --st-accent: #0b7f60; --st-deep: #09664d; }
+:root:has([data-st-theme="sunset"]) { --st-accent: #c2410c; --st-deep: #9a3412; }
+:root:has([data-st-theme="berry"]) { --st-accent: #c0185f; --st-deep: #9d174d; }
+:root:has([data-st-theme="galaxy"]) { --st-accent: #7c3aed; --st-deep: #6d28d9; }
+:root:has([data-st-theme="forest"]) { --st-accent: #287a3e; --st-deep: #1f6131; }
+:root:has([data-st-theme="gold"]) { --st-accent: #a16207; --st-deep: #854d0e; }
+:root:has([data-st-theme]:not([data-st-theme="ocean"])) {
+  --color-brand-50: color-mix(in oklab, var(--st-accent) 9%, white);
+  --color-brand-100: color-mix(in oklab, var(--st-accent) 20%, white);
+  --color-brand-600: var(--st-accent);
+  --color-brand-700: var(--st-deep);
+}
+body:has([data-st-theme]:not([data-st-theme="ocean"])) {
+  background-color: color-mix(in oklab, var(--st-accent) 4%, var(--color-slate-50));
+}
+@media (prefers-color-scheme: dark) {
+  :root:has([data-st-theme]:not([data-st-theme="ocean"])) {
+    --color-brand-50: color-mix(in oklab, var(--st-accent) 20%, #111a2b);
+    --color-brand-100: color-mix(in oklab, var(--st-accent) 34%, #111a2b);
+    --color-brand-600: color-mix(in oklab, var(--st-accent) 82%, white);
+    --color-brand-700: color-mix(in oklab, var(--st-accent) 92%, white);
+  }
+  body:has([data-st-theme]:not([data-st-theme="ocean"])) {
+    background-color: color-mix(in oklab, var(--st-accent) 7%, var(--color-slate-50));
+  }
+  /* Brand text in dark mode is a light shade of its own (see .text-brand-700 above). */
+  :root:has([data-st-theme]:not([data-st-theme="ocean"])) .text-brand-700:not(.st-anim *) {
+    color: color-mix(in oklab, var(--st-accent) 45%, white);
+  }
+}
+/* A soft pop when a picked avatar or theme lands. */
+@keyframes st-pick { 0% { transform: scale(.9); } 60% { transform: scale(1.08); } 100% { transform: none; } }
+.st-pick { animation: st-pick .3s ease-out; }
+@media (prefers-reduced-motion: reduce) { .st-pick { animation: none; } }
+
+/* ---------------------------------------------------------------------------------------------
    Tara the study buddy (components/buddy): a gentle bob, a blink now and then, and twinkles.
    --------------------------------------------------------------------------------------------- */
 @keyframes st-buddy-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
