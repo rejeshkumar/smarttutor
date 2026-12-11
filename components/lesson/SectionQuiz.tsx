@@ -205,7 +205,7 @@ export function SectionQuiz({ studentId, buddyStyle = "english", section, nextLa
         <section className="mx-auto flex w-full max-w-2xl flex-col gap-4 pb-28">
           <div className="flex flex-col items-center gap-2 pt-2 text-center">
             <Buddy mood={reaction.mood} className="h-20 w-20" />
-            <p className="st-pop max-w-sm rounded-2xl bg-amber-50 px-4 py-2 text-amber-950 ring-1 ring-amber-200">{reaction.text}</p>
+            <p className="st-pop max-w-sm rounded-2xl bg-amber-50 px-4 py-2 text-amber-900 ring-1 ring-amber-200">{reaction.text}</p>
             <div className="flex gap-2" aria-hidden>
               {marks.map(({ q, f }) => (
                 <span

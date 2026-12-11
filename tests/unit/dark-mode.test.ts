@@ -26,4 +26,21 @@ describe("dark mode", () => {
       for (const m of readFileSync(file, "utf8").matchAll(/[\w:/[\]-]*bg-white[\w/]*/g)) used.add(m[0]);
     expect([...used].filter((c) => !HANDLED.has(c))).toEqual([]);
   });
+
+  it("never pairs a dark-mode tint with -950 text, which dark mode leaves dark", () => {
+    // Dark mode turns -50 to -300 tints dark and -700 to -900 text light, but leaves -950 as is:
+    // dark text on a dark tint (Tara's speech bubble on Home, 2026-12-11).
+    const css = readFileSync("app/globals.css", "utf8");
+    const remapped = new Set([...css.matchAll(/--color-(\w+)-900:/g)].map((m) => m[1]));
+    const bad: string[] = [];
+    for (const file of [...files("app"), ...files("components")]) {
+      for (const m of readFileSync(file, "utf8").matchAll(/className=(?:"([^"]*)"|\{`([^`]*)`\})/g)) {
+        const cls = m[1] ?? m[2] ?? "";
+        for (const t of cls.matchAll(/(?:^|\s)text-(\w+)-950\b/g)) {
+          if (remapped.has(t[1]) && new RegExp(`(?:^|\\s)bg-${t[1]}-(?:50|100|200|300)\\b`).test(cls)) bad.push(`${file}: ${cls}`);
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+  });
 });

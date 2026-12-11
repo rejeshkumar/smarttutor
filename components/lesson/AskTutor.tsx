@@ -82,7 +82,7 @@ export function AskTutor({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex min-h-12 items-center gap-3 self-start rounded-2xl bg-amber-50 py-2 pr-4 pl-2.5 text-left font-semibold text-amber-950 ring-1 ring-amber-200 hover:bg-amber-100"
+        className="flex min-h-12 items-center gap-3 self-start rounded-2xl bg-amber-50 py-2 pr-4 pl-2.5 text-left font-semibold text-amber-900 ring-1 ring-amber-200 hover:bg-amber-100"
       >
         <Buddy mood="wave" className="h-11 w-11" />
         <span>
@@ -143,7 +143,7 @@ export function AskTutor({
                 <div className="flex flex-col gap-3">
                   <div className="flex items-end gap-2">
                     <Buddy mood="wave" className="h-9 w-9" />
-                    <p className="rounded-2xl rounded-bl-md bg-amber-50 px-3.5 py-2.5 text-amber-950 ring-1 ring-amber-200">
+                    <p className="rounded-2xl rounded-bl-md bg-amber-50 px-3.5 py-2.5 text-amber-900 ring-1 ring-amber-200">
                       {buddyLine("chatWelcome", style)}
                     </p>
                   </div>
