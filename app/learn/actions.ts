@@ -4,6 +4,7 @@ import { z } from "zod";
 import { alertOutOfCredit, isOutOfCredit } from "@/lib/ai/credit-alert";
 import { answerPageQuestion } from "@/lib/ai/ask";
 import { AiProviderError, aiProvider } from "@/lib/ai/provider";
+import { BUDDY_STYLES } from "@/lib/buddy/style";
 import { featureRule, mayUse, studentOnPaidPlan } from "@/lib/billing/access";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -21,6 +22,7 @@ const Input = z.object({
     .array(z.object({ question: z.string().max(500), answer: z.string().max(4000) }))
     .max(10)
     .default([]),
+  style: z.enum(BUDDY_STYLES).default("english"),
 });
 
 /**
@@ -31,7 +33,7 @@ const Input = z.object({
 export async function askAboutPage(input: z.input<typeof Input>): Promise<AskResult> {
   const parsed = Input.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "That question couldn't be sent." };
-  const { studentId, pageId, question, earlier } = parsed.data;
+  const { studentId, pageId, question, earlier, style } = parsed.data;
 
   const supabase = await createServerSupabase();
   const [{ data: allowed }, { data: page }] = await Promise.all([
@@ -111,6 +113,7 @@ export async function askAboutPage(input: z.input<typeof Input>): Promise<AskRes
       },
       question,
       earlier,
+      style,
     );
   } catch (e) {
     if (isOutOfCredit(e)) {
@@ -118,12 +121,12 @@ export async function askAboutPage(input: z.input<typeof Input>): Promise<AskRes
       after(() => alertOutOfCredit(e, "asking a question about a lesson page"));
       return {
         ok: false,
-        error: "The tutor is taking a short break, so it can't answer questions just now. We've let SmartTutor know. Please try again later today.",
+        error: "Tara is taking a short nap, so she can't answer questions just now. We've let SmartTutor know. Please try again later today.",
       };
     }
     if (e instanceof AiProviderError) {
       console.error("ask about page: AI failed", e.message);
-      return { ok: false, error: "The tutor is busy right now. Please try again in a minute." };
+      return { ok: false, error: "Tara is busy helping lots of students right now. Please try again in a minute." };
     }
     console.error("ask about page: AI failed", e);
     return { ok: false, error: "Something went wrong. Please try again." };

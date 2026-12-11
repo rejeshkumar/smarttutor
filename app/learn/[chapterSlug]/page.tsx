@@ -65,6 +65,7 @@ async function Learn({ params }: { params: Promise<{ chapterSlug: string }> }) {
       <LessonPlayer
         chapter={chapter}
         studentId={active.id}
+        buddyStyle={active.buddyStyle}
         initialPageId={resumePageId}
         completedPageIds={progressRefs.filter((p) => p.completionStatus === "completed").map((p) => p.lessonPageId)}
         quizStatus={(quiz ?? []).map((q) => ({
