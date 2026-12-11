@@ -1,5 +1,6 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
+import { noteSignInPlace } from "@/lib/places/sign-in";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 const OTP_TYPES: EmailOtpType[] = ["signup", "recovery", "email", "email_change", "invite", "magiclink"];
@@ -23,10 +24,16 @@ export async function GET(request: NextRequest) {
   const supabase = await createServerSupabase();
   if (tokenHash && type && OTP_TYPES.includes(type)) {
     const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
-    if (!error) return NextResponse.redirect(new URL(safeNext, url.origin));
+    if (!error) {
+      await noteSignInPlace(supabase, request.headers);
+      return NextResponse.redirect(new URL(safeNext, url.origin));
+    }
   } else if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL(safeNext, url.origin));
+    if (!error) {
+      await noteSignInPlace(supabase, request.headers);
+      return NextResponse.redirect(new URL(safeNext, url.origin));
+    }
   }
 
   const login = new URL("/login", url.origin);
