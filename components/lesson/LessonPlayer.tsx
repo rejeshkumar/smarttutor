@@ -331,6 +331,16 @@ export function LessonPlayer({
           </button>
         </li>
       )}
+      <li>
+        <Link
+          href={`/revise?chapter=${encodeURIComponent(chapter.slug)}`}
+          className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left font-semibold hover:bg-slate-100"
+        >
+          <Icon name="bolt" className="h-4 w-4 shrink-0 text-orange-500" />
+          <span className="flex-1">Quick revision</span>
+          <span className="text-xs font-normal text-slate-500">5 min</span>
+        </Link>
+      </li>
       {hasExam && (
         <li>
           <Link

@@ -225,7 +225,10 @@
 @keyframes st-tick { from { stroke-dashoffset: 0; } to { stroke-dashoffset: var(--len); } }
 @keyframes st-xp-float { 0% { transform: translateY(8px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-14px); opacity: 1; } }
 .st-xp-float { animation: st-xp-float .8s ease-out both; }
+/* Quick revision: the "swipe up" arrow bobs */
+@keyframes st-nudge-up { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.st-nudge-up { display: inline-flex; animation: st-nudge-up 1.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .st-flame svg, .st-shine::after, .st-burst, .st-xp-float { animation: none !important; }
+  .st-flame svg, .st-shine::after, .st-burst, .st-xp-float, .st-nudge-up { animation: none !important; }
   .st-confetti { display: none; }
 }
