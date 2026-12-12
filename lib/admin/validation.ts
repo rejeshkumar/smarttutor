@@ -255,11 +255,33 @@ export function pdfFileProblem(file: { name: string; type: string; size: number 
  */
 export function chapterNumberFromFileName(fileName: string): number | null {
   const base = fileName.replace(/\.pdf$/i, "");
+  // NCERT extras put letters where the chapter goes: appendices (jemh1a1), answers (jemh1an),
+  // front matter (jesc1ps). They are not chapters.
+  if (/^[a-z]{4}\d[a-z]/i.test(base)) return null;
   const digits = base.match(/(\d+)$/)?.[1];
   if (!digits) return null;
   // NCERT codes run book number and chapter together (iesc1 + 07), so keep the last two digits.
   const n = Number(digits.length > 2 ? digits.slice(-2) : digits);
   return n >= 1 && n <= 99 ? n : null;
+}
+
+/** NCERT subject letters in a file code ("jesc101" is sc, "jemh101" is mh) by subject name. */
+const NCERT_SUBJECT_LETTERS: { match: RegExp; letters: string; label: string }[] = [
+  { match: /science/i, letters: "sc", label: "Science" },
+  { match: /math/i, letters: "mh", label: "Maths" },
+];
+
+/**
+ * Why an NCERT file can't belong to this subject, or null. Catches a Maths book (jemh…) picked
+ * on a Science subject and the other way round; other names are not checked.
+ */
+export function ncertSubjectMismatch(fileName: string, subject: string): string | null {
+  const m = fileName.match(/^[a-z]{2}([a-z]{2})\d/i);
+  if (!m) return null;
+  const expected = NCERT_SUBJECT_LETTERS.find((s) => s.match.test(subject));
+  const actual = NCERT_SUBJECT_LETTERS.find((s) => s.letters === m[1].toLowerCase());
+  if (!expected || !actual || expected === actual) return null;
+  return `Skipped: ${fileName} is an NCERT ${actual.label} file, not ${expected.label}.`;
 }
 
 /**

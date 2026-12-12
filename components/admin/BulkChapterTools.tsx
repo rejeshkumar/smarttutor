@@ -13,6 +13,7 @@ import {
   chapterNumberFromFileName,
   chapterPdfPath,
   ncertBookPart,
+  ncertSubjectMismatch,
   pdfFileProblem,
   planChapterNumbers,
   QUIZ_POOL_TARGET,
@@ -40,10 +41,13 @@ const ICON: Record<Line["state"], string> = { waiting: "○", working: "…", do
  */
 export function BulkChapterTools({
   subjectId,
+  subjectName,
   chapters,
   aiLabel,
 }: {
   subjectId: string;
+  /** Used to refuse an NCERT file from another subject's book (jemh… on Science). */
+  subjectName: string;
   chapters: Chapter[];
   aiLabel: string | null;
 }) {
@@ -89,7 +93,9 @@ export function BulkChapterTools({
     startWork(async () => {
       const supabase = createBrowserSupabase();
       for (const [i, { file, number }] of plan.entries()) {
-        const problem = number ? pdfFileProblem(file) : "Skipped: no chapter number in the file name.";
+        const problem =
+          ncertSubjectMismatch(file.name, subjectName) ??
+          (number ? pdfFileProblem(file) : "Skipped: not a chapter (no chapter number in the file name).");
         if (problem) {
           update(i, { state: "error", note: problem });
           continue;
