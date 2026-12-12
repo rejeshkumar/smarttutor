@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PILOT_FREE, PLAN, rupees } from "@/lib/pricing/plan";
+import { LegalLinks } from "@/components/legal/LegalPage";
 
 export default function Home() {
   return (
@@ -21,6 +22,7 @@ export default function Home() {
           {PILOT_FREE ? "Free during the pilot" : `${rupees(PLAN.monthlyRupees)} a month`} · see pricing
         </Link>
       </div>
+      <LegalLinks className="mt-8" />
     </main>
   );
 }
