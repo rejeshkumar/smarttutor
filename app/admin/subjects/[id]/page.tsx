@@ -148,6 +148,7 @@ async function Subject({ params }: { params: Promise<{ id: string }> }) {
       )}
       <BulkChapterTools
         subjectId={subject.id}
+        subjectName={subject.subject}
         aiLabel={ai?.label ?? null}
         chapters={subject.chapters.map((c) => ({
           id: c.id,

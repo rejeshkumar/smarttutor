@@ -96,6 +96,11 @@ describe("chapter number from a PDF file name", () => {
     expect(chapterNumberFromFileName("ch-3.pdf")).toBe(3);
     expect(chapterNumberFromFileName("iesc1ps.pdf")).toBeNull();
     expect(chapterNumberFromFileName("iesc100.pdf")).toBeNull();
+    // NCERT appendices and answers are not chapters 1 and 2.
+    expect(chapterNumberFromFileName("jemh1a1.pdf")).toBeNull();
+    expect(chapterNumberFromFileName("jemh1a2.pdf")).toBeNull();
+    expect(chapterNumberFromFileName("jemh1an.pdf")).toBeNull();
+    expect(chapterNumberFromFileName("jemh101.pdf")).toBe(1);
   });
 
   it("shifts later NCERT book parts to the chapter the admin names", async () => {
@@ -107,5 +112,17 @@ describe("chapter number from a PDF file name", () => {
     expect(planChapterNumbers(["iemh201.pdf", "iemh206.pdf", "iemh2ps.pdf"], 9)).toEqual([9, 14, null]);
     expect(planChapterNumbers(["iemh108.pdf", "iemh201.pdf"], 9)).toEqual([8, 9]);
     expect(planChapterNumbers(["iemh201.pdf"], null)).toEqual([1]);
+  });
+});
+
+describe("ncertSubjectMismatch", () => {
+  it("refuses a Maths book file on a Science subject and the other way round", async () => {
+    const { ncertSubjectMismatch } = await import("@/lib/admin/validation");
+    expect(ncertSubjectMismatch("jemh101.pdf", "Science")).toMatch(/Maths file/);
+    expect(ncertSubjectMismatch("iesc107.pdf", "Mathematics")).toMatch(/Science file/);
+    expect(ncertSubjectMismatch("jesc101.pdf", "Science")).toBeNull();
+    expect(ncertSubjectMismatch("iemh201.pdf", "Maths")).toBeNull();
+    expect(ncertSubjectMismatch("Chapter 3.pdf", "Science")).toBeNull();
+    expect(ncertSubjectMismatch("jemh101.pdf", "English")).toBeNull();
   });
 });
