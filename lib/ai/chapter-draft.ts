@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MATHS_MCQ_RULES, isMathsSubject } from "@/lib/exam/subject-style";
 import { LESSON_VISUAL_JSON_SCHEMA, VISUAL_GUIDANCE, parseVisual } from "@/lib/lesson/visual";
 
 /**
@@ -170,5 +171,5 @@ Quiz questions
 - explanation: one or two sentences on why the answer is right.
 - section_code: the section the question tests, using the same code as above.
 - Mix difficulty: mostly easy and medium, a few hard.
-- Ask about the science or maths taught, never about the book itself (its title, cover, layout, icons, page design, features or front matter), and avoid trivia. Each question needs one clearly right answer.`;
+- Ask about the science or maths taught, never about the book itself (its title, cover, layout, icons, page design, features or front matter), and avoid trivia. Each question needs one clearly right answer.${isMathsSubject(c.subject) ? `\n${MATHS_MCQ_RULES}` : ""}`;
 }

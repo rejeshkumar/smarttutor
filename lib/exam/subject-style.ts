@@ -1,0 +1,55 @@
+/**
+ * How questions should look in each subject. CBSE Maths papers ask learners to solve: calculate,
+ * prove, find, show that, word problems. They almost never ask "define ..." or "explain ...".
+ * Science papers do ask theory, so other subjects keep the general rules.
+ */
+
+export function isMathsSubject(subject: string): boolean {
+  return /\bmath|ganit/i.test(subject);
+}
+
+/** Rules for written (2, 3, 4 mark) chapter test questions in Maths, as CBSE board papers set them. */
+export const MATHS_WRITTEN_RULES = `This is a Maths paper, so set it like a CBSE Maths board paper: every question is a problem to solve, not theory.
+- Never ask the student to define, explain, describe, list, state a definition or "what is meant by". Don't ask about history, mathematicians or the meaning of words.
+- 2 marks: a short problem in one or two steps (find, calculate, simplify, evaluate, solve, check whether, express in a form).
+- 3 marks: a problem in two or three steps, a short proof or "show that", or a short word problem.
+- 4 marks: a multi-step problem, a proof, a word problem from daily life (shops, travel, fields, sports), or a question with parts (a) and (b) that build on each other.
+- Use CBSE Maths exam words: find, calculate, solve, simplify, evaluate, prove, show that, verify, express, factorise, construct the equation.
+- Use your own numbers that work out cleanly. Questions in the style of the textbook's examples and exercises are good.
+- Students type on a phone, so keep the working typeable: no drawing, and describe any figure in words (for example "In triangle ABC, AB = AC and ...").
+- model_answer: the full working a full-marks student would write, step by step, ending with the answer.
+- marking_points: give marks for the method steps and the final answer, the way CBSE marking schemes do (for example "Correct formula/identity", "Correct substitution", "Correct simplification", "Correct final answer"). For a proof give marks for each key step and the conclusion. One point per line, with its marks (whole or half marks); the points must add up exactly to the question's marks.`;
+
+/** Extra rules for Maths multiple-choice questions (quick checks and chapter MCQs). */
+export const MATHS_MCQ_RULES = `- This is Maths: most questions should make the student work something out (a value, a simplification, a solution, which statement is true for given numbers), like CBSE Maths MCQs. At most one question in five may test a definition or a term.
+- Wrong options should be the answers a student gets from a common mistake.`;
+
+/** Extra reason for the AI question check to reject a Maths MCQ. */
+export const MATHS_CHECK_RULE = "- It only asks for a definition, a term or a fact about history or mathematicians instead of making the student work something out. (This is Maths: keep at most one definition question per section; reject the rest.)";
+
+/**
+ * True when a written Maths question asks for theory (define, explain, describe ...) rather than a
+ * problem to solve. Deliberately cautious: "Explain why x is irrational" or "Show that ..." are proofs
+ * and are kept; a question with numbers or algebra in it is kept unless it opens with "define".
+ */
+export function looksLikeTheoryQuestion(prompt: string): boolean {
+  const text = prompt.replace(/^\s*(\(?[a-z0-9]\)|\d+\.)\s*/i, "").trim();
+  const lower = text.toLowerCase();
+  if (/^(define|give the definition|write the definition|state the definition)\b/.test(lower)) return true;
+  if (/\bwhat (is|are|do you) (meant|mean|understand) by\b/.test(lower)) return true;
+  if (/\b(define|definition of)\b/.test(lower) && !hasMaths(text)) return true;
+  const theoryStart =
+    /^(explain|describe|state|list|name|mention|write (down |a note|short note)|what (is|are)|who|why do we|why is it|how (is|are|do|does|can)|distinguish|differentiate|compare|discuss|give (two|three|an?|some) (examples?|reasons?|properties|uses|differences))\b/;
+  if (theoryStart.test(lower) && !hasMaths(text)) return true;
+  return false;
+}
+
+/** Numbers, variables in an expression, or maths symbols: a sign that the question asks to solve something. */
+function hasMaths(text: string): boolean {
+  return (
+    /\d/.test(text) ||
+    /[=+×÷√π^²³<>≤≥∠△]/.test(text) ||
+    /\b[a-z]\s*[-+*/]\s*[a-z0-9]\b/i.test(text) ||
+    /\b(find|calculate|solve|simplify|evaluate|prove|show that|verify|factori[sz]e)\b/i.test(text)
+  );
+}

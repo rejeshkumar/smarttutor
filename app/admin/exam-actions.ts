@@ -4,6 +4,7 @@ import { z } from "zod";
 import { adminSupabase } from "@/lib/admin/auth";
 import { draftExamQuestions } from "@/lib/ai/exam";
 import { AiProviderError, aiProvider } from "@/lib/ai/provider";
+import { isMathsSubject, looksLikeTheoryQuestion } from "@/lib/exam/subject-style";
 import { WRITTEN_POOL_TARGET, fitMarkingPoints, markingPointsFromLines } from "@/lib/exam/paper";
 import type { ActionState } from "./actions";
 
@@ -139,6 +140,40 @@ export async function publishChapterExamQuestions(_prev: ActionState, form: Form
     .select("id");
   if (error) return failed(error, "exam question");
   return done(`Published ${data?.length ?? 0} questions.`);
+}
+
+const THEORY_NOTE = "Theory-style question (define/explain): Maths tests ask problems to solve.";
+
+/**
+ * Maths only: take out (retire) every draft or published written question that asks for theory
+ * ("define", "explain", "what is meant by") instead of a problem, with a note saying why. "Write with
+ * AI" then tops each chapter back up with problem-solving questions.
+ */
+export async function retireTheoryExamQuestions(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminSupabase();
+  if (!supabase) return NOT_ALLOWED;
+  const subjectId = z.uuid().safeParse(form.get("subjectId"));
+  if (!subjectId.success) return { error: "That subject no longer exists." };
+  const { data: subject, error } = await supabase
+    .from("curriculum_versions")
+    .select("subject, chapters(exam_questions(id, prompt, content_status))")
+    .eq("id", subjectId.data)
+    .maybeSingle();
+  if (error) return failed(error, "exam question");
+  if (!subject) return { error: "That subject no longer exists." };
+  if (!isMathsSubject(subject.subject)) return { error: "This only applies to Maths subjects." };
+  const ids = subject.chapters
+    .flatMap((c) => c.exam_questions)
+    .filter((q) => q.content_status !== "retired" && looksLikeTheoryQuestion(q.prompt))
+    .map((q) => q.id);
+  if (ids.length === 0) return done("No theory-style questions found.");
+  const { data, error: updateError } = await supabase
+    .from("exam_questions")
+    .update({ content_status: "retired", review_note: THEORY_NOTE })
+    .in("id", ids)
+    .select("id");
+  if (updateError) return failed(updateError, "exam question");
+  return done(`Took out ${data?.length ?? 0} theory-style questions. Press "Write with AI" to replace them with problems.`);
 }
 
 const ExamQuestionUpdate = z.object({
