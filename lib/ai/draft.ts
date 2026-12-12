@@ -17,6 +17,7 @@ import {
   chapterDraftInstructions,
   type ChapterContext,
 } from "./chapter-draft";
+import { MATHS_CHECK_RULE, MATHS_MCQ_RULES, isMathsSubject } from "@/lib/exam/subject-style";
 import { AiProviderError, type AiProvider } from "./types";
 
 type Pdf = { fileName: string; bytes: Uint8Array };
@@ -312,7 +313,7 @@ For each section below, return its section_number from the list and exactly the 
 - Exactly 4 short options, one clearly correct, with believable wrong options. No "all of the above".
 - correct_option is the 0-based position of the right option (0 to 3). Put it in different positions across questions.
 - explanation: one or two sentences on why the answer is right.
-- Use your own words; don't copy the textbook's exercises.
+- Use your own words; don't copy the textbook's exercises.${isMathsSubject(chapter.subject) ? `\n${MATHS_MCQ_RULES}` : ""}
 - Ask about the science or maths taught, never about the book itself (its title, layout, icons, page design or features), and avoid trivia, names and dates that don't matter for understanding.
 
 ${list}`;
@@ -427,7 +428,7 @@ For each question return its question_number, keep (true or false) and, when you
 - It asks about the textbook itself rather than the subject: its title, cover, layout, icons, symbols, page design, features, characters or front matter.
 - It is trivia that doesn't test understanding (names, dates or numbers that don't matter for the topic).
 - The option marked correct is wrong, or more than one option could be right, or the wording is unclear.
-- It tests something the lesson text below doesn't teach.
+- It tests something the lesson text below doesn't teach.${isMathsSubject(chapter.subject) ? `\n${MATHS_CHECK_RULE}` : ""}
 Keep every other question, including easy ones. When in doubt about a fair, clear question, keep it.
 
 Lesson text for this chapter:

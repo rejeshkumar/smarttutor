@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { fitMarkingPoints, settleMark, type MarkingPoint, type WrittenMark } from "@/lib/exam/paper";
+import { MATHS_WRITTEN_RULES, isMathsSubject } from "@/lib/exam/subject-style";
 import type { ChapterContext } from "./chapter-draft";
 import { AiProviderError, type AiProvider } from "./types";
 
@@ -61,6 +62,15 @@ const ExamQuestionsReply = z.object({
   ),
 });
 
+const GENERAL_WRITTEN_RULES = `- 2 marks: a short answer (define, give two examples, state a reason, a one-step numerical).
+- 3 marks: explain or compare, or a two- or three-step numerical.
+- 4 marks: a longer answer (explain a process with steps, describe an activity and its result, a multi-step numerical, or a question with two parts (a) and (b)).
+- Use CBSE exam words: define, state, explain, give reasons, distinguish, calculate, describe.
+- Students type on a phone, so don't ask them to draw; ask them to "name the parts" or "describe" instead. Numericals must have numbers that work out cleanly.
+- model_answer: the answer a full-marks student would write, in simple English, with the working for numericals.
+- marking_points: what an examiner gives marks for, one point per line, with its marks (whole or half marks). The points must add up exactly to the question's marks. For numericals give marks for the formula, the substitution and the answer with its unit.
+`;
+
 export function examQuestionsInstructions(
   chapter: ChapterContext,
   sections: ExamSectionText[],
@@ -78,14 +88,8 @@ export function examQuestionsInstructions(
   return `You are an experienced ${chapter.board} Class ${chapter.grade} ${chapter.subject} teacher setting a chapter test for SmartTutor, like a school unit test (Chapter ${chapter.chapterNumber}, "${chapter.chapterTitle}"). Students type their answers.
 
 Write ${ask}. Rules:
-- 2 marks: a short answer (define, give two examples, state a reason, a one-step numerical).
-- 3 marks: explain or compare, or a two- or three-step numerical.
-- 4 marks: a longer answer (explain a process with steps, describe an activity and its result, a multi-step numerical, or a question with two parts (a) and (b)).
-- Use CBSE exam words: define, state, explain, give reasons, distinguish, calculate, describe.
-- Test only what the lesson text below teaches. Spread the questions across the sections and return each question's section_number.
-- Students type on a phone, so don't ask them to draw; ask them to "name the parts" or "describe" instead. Numericals must have numbers that work out cleanly.
-- model_answer: the answer a full-marks student would write, in simple English, with the working for numericals.
-- marking_points: what an examiner gives marks for, one point per line, with its marks (whole or half marks). The points must add up exactly to the question's marks. For numericals give marks for the formula, the substitution and the answer with its unit.
+${isMathsSubject(chapter.subject) ? `${MATHS_WRITTEN_RULES}
+` : GENERAL_WRITTEN_RULES}- Test only what the lesson text below teaches. Spread the questions across the sections and return each question's section_number.
 - Ask about the science or maths taught, never about the book itself, and avoid trivia.${existing}
 
 Lesson text:

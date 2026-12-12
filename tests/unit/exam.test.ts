@@ -139,6 +139,19 @@ describe("AI exam questions", () => {
     expect(text).toContain("2 questions of 2 marks, 1 question of 4 marks");
     expect(text).not.toContain("of 3 marks");
     expect(text).toContain("- Define work.");
+    expect(text).toContain("define, state, explain");
+  });
+  it("asks Maths for problems to solve, not theory", () => {
+    const text = examQuestionsInstructions(
+      { ...chapter, subject: "Mathematics" },
+      [{ number: 1, code: "2.1", title: "Polynomials", text: "A polynomial..." }],
+      { 2: 1, 3: 1, 4: 1 },
+      [],
+    );
+    expect(text).toContain("every question is a problem to solve, not theory");
+    expect(text).toContain("Never ask the student to define");
+    expect(text).not.toContain("define, state, explain");
+    expect(text).toContain("must add up exactly");
   });
   it("keeps only what was asked for, with schemes that add up", () => {
     const out = parseExamQuestions(

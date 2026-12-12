@@ -8,7 +8,8 @@ import { AiBadge, Breadcrumbs, dangerButton, primaryButton, secondaryButton } fr
 import { adminPageSupabase, NoAdminAccess } from "@/lib/admin/page";
 import { aiProvider } from "@/lib/ai/provider";
 import { EXAM_BLUEPRINT, WRITTEN_POOL_TARGET, formatMarks, parseMarkingPoints } from "@/lib/exam/paper";
-import { addChapterExamQuestions, publishChapterExamQuestions, setExamQuestionStatus } from "../../../exam-actions";
+import { isMathsSubject, looksLikeTheoryQuestion } from "@/lib/exam/subject-style";
+import { addChapterExamQuestions, publishChapterExamQuestions, retireTheoryExamQuestions, setExamQuestionStatus } from "../../../exam-actions";
 
 // Writing one chapter's questions is one AI request.
 export const maxDuration = 300;
@@ -37,7 +38,7 @@ async function ExamQuestions({ params, searchParams }: PageProps<"/admin/subject
       `id, grade, subject,
        chapters(id, chapter_number, title,
          sections(id, section_code, title, sequence, lesson_pages(id)),
-         exam_questions(id, marks, prompt, model_answer, marking_points, content_status, source, section_id, created_at),
+         exam_questions(id, marks, prompt, model_answer, marking_points, content_status, review_note, source, section_id, created_at),
          quiz_questions(id, content_status))`,
     )
     .eq("id", id.data)
@@ -57,6 +58,13 @@ async function ExamQuestions({ params, searchParams }: PageProps<"/admin/subject
     c.exam_questions.filter((q) => q.marks === marks && q.content_status !== "retired").length;
   const needsQuestions = subject.chapters.filter(
     (c) => c.sections.some((s) => s.lesson_pages.length > 0) && ([2, 3, 4] as const).some((m) => poolSize(c, m) < WRITTEN_POOL_TARGET[m]),
+  );
+
+  const maths = isMathsSubject(subject.subject);
+  const isTheory = (q: { prompt: string }) => maths && looksLikeTheoryQuestion(q.prompt);
+  const theoryCount = subject.chapters.reduce(
+    (n, c) => n + c.exam_questions.filter((q) => q.content_status !== "retired" && isTheory(q)).length,
+    0,
   );
 
   const tab = (value: Show, label: string) => (
@@ -92,6 +100,24 @@ async function ExamQuestions({ params, searchParams }: PageProps<"/admin/subject
           aiLabel={ai.label}
           chapters={needsQuestions.map((c) => ({ id: c.id, number: c.chapter_number, title: c.title }))}
         />
+      )}
+
+      {theoryCount > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm">
+          <p className="max-w-2xl text-amber-900">
+            <strong>{theoryCount} theory-style questions</strong> (define, explain, what is meant by) are marked below. CBSE Maths papers ask
+            problems to solve instead. Take them out, then press &ldquo;Write with AI&rdquo; on each chapter to write problem questions in their place.
+          </p>
+          <ActionForm
+            action={retireTheoryExamQuestions}
+            confirmMessage={`Take out ${theoryCount} theory-style questions? Published ones leave the chapter tests straight away, so tests are shorter until you write and publish replacements.`}
+          >
+            <input type="hidden" name="subjectId" value={subject.id} />
+            <button type="submit" className={dangerButton}>
+              Take out {theoryCount}
+            </button>
+          </ActionForm>
+        </div>
       )}
 
       <nav className="flex gap-2 text-sm" aria-label="Which questions">
@@ -159,8 +185,12 @@ async function ExamQuestions({ params, searchParams }: PageProps<"/admin/subject
                         <span className="rounded-full bg-slate-900 px-2 py-0.5 font-semibold text-white">{q.marks} marks</span>
                         {q.section_id ? sectionNames.get(q.section_id) : "Whole chapter"}
                         {q.source === "ai_draft" && <AiBadge />}
+                        {q.content_status !== "retired" && isTheory(q) && (
+                          <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-900">Theory-style</span>
+                        )}
                       </p>
                       <p className="font-semibold leading-snug whitespace-pre-line">{q.prompt}</p>
+                      {show === "rejected" && q.review_note && <p className="text-xs text-slate-500">{q.review_note}</p>}
                       <details className="text-sm">
                         <summary className="cursor-pointer text-slate-600">Model answer</summary>
                         <p className="mt-1 whitespace-pre-line text-slate-700">{q.model_answer}</p>
