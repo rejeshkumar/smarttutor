@@ -53,6 +53,11 @@ async function Consent() {
           ))}
           <p className="text-xs text-slate-500">Notice version {CONSENT_NOTICE_VERSION}</p>
         </div>
+        <p className="text-sm text-slate-600">
+          Our full{" "}
+          <Link href="/privacy" className="text-brand-700 underline">Privacy Policy</Link> has more detail, including
+          the companies that help us run SmartTutor.
+        </p>
         <ConsentForm defaultName={profile?.display_name ?? ""} />
       </main>
     </>
