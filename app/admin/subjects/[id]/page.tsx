@@ -158,6 +158,7 @@ async function Subject({ params }: { params: Promise<{ id: string }> }) {
           aiDrafted: c.aiDrafted,
           pagesWithoutVisual: c.pagesWithoutVisual,
           hasSections: c.sectionCount > 0,
+          hasSummary: c.summaryStatus !== null,
         }))}
       />
 

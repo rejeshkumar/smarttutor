@@ -22,6 +22,7 @@ import { createBrowserSupabase } from "@/lib/supabase/client";
 import { primaryButton, secondaryButton } from "./fields";
 import { illustrateChapter, illustrateSummary } from "./illustrate";
 import { addChapterPractice, practiceSummary } from "./practice";
+import { makeChapterSummary } from "@/app/admin/summary-actions";
 import { isMathsSubject } from "@/lib/exam/subject-style";
 
 type Chapter = {
@@ -32,6 +33,7 @@ type Chapter = {
   aiDrafted: boolean;
   pagesWithoutVisual: number;
   hasSections: boolean;
+  hasSummary: boolean;
 };
 type Line = { label: string; state: "waiting" | "working" | "done" | "error"; note?: string };
 
@@ -62,6 +64,7 @@ export function BulkChapterTools({
   const toDraft = chapters.filter((c) => c.hasPdf && !c.aiDrafted);
   const toIllustrate = chapters.filter((c) => c.hasPdf && c.pagesWithoutVisual > 0);
   const withLessons = chapters.filter((c) => c.hasSections);
+  const withoutSummary = withLessons.filter((c) => !c.hasSummary);
 
   function update(i: number, patch: Partial<Line>) {
     setLines((prev) => prev.map((l, j) => (j === i ? { ...l, ...patch } : l)));
@@ -166,6 +169,21 @@ export function BulkChapterTools({
           update(i, { note: `Writing worked examples, ${saved} pages so far, ${remaining} sections to go` }),
         );
         update(i, { state: result.error ? "error" : "done", note: practiceSummary(result) });
+        if (result.error && /credit|billing|quota/i.test(result.error)) break;
+      }
+      router.refresh();
+    });
+  }
+
+  function summariesAll() {
+    setLines(withoutSummary.map((c) => ({ label: `Chapter ${c.number} · ${c.title}`, state: "waiting" as const })));
+    startWork(async () => {
+      for (const [i, c] of withoutSummary.entries()) {
+        update(i, { state: "working", note: "Writing the summary sheet, usually under a minute" });
+        const form = new FormData();
+        form.set("chapterId", c.id);
+        const result = await makeChapterSummary({}, form);
+        update(i, result.error ? { state: "error", note: result.error } : { state: "done", note: result.message });
         if (result.error && /credit|billing|quota/i.test(result.error)) break;
       }
       router.refresh();
@@ -313,6 +331,31 @@ export function BulkChapterTools({
           <span className="text-xs text-slate-500">
             Fills in pages without key words and sections with fewer than {QUIZ_POOL_TARGET} questions. Key words show to learners
             straight away; new questions stay drafts until you publish each chapter.
+          </span>
+        </div>
+      ) : null}
+      {aiLabel && withLessons.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            disabled={busy || withoutSummary.length === 0}
+            className={secondaryButton}
+            onClick={() => {
+              if (
+                window.confirm(
+                  `Make summary sheets for ${withoutSummary.length} chapters with ${aiLabel}? It takes under a minute per chapter; keep this page open until it finishes.`,
+                )
+              ) {
+                summariesAll();
+              }
+            }}
+          >
+            Make summary sheets for all chapters
+          </button>
+          <span className="text-xs text-slate-500">
+            {withoutSummary.length === 0
+              ? "Every chapter with lessons has a summary sheet."
+              : `${withoutSummary.length} chapters with lessons have no summary sheet yet. Each is written from the chapter's lessons as a draft; publish each one on its chapter page.`}
           </span>
         </div>
       ) : null}

@@ -127,6 +127,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"chapter_summaries": {
+                  Row: {
+                    "chapter_id": string,"content_status": Database["public"]['Enums']["content_status"],"created_at": string,"sheet": NonNullable<Json>,"source": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "chapter_id": string,"content_status"?: Database["public"]['Enums']["content_status"],"created_at"?: string,"sheet": NonNullable<Json>,"source"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "chapter_id"?: string,"content_status"?: Database["public"]['Enums']["content_status"],"created_at"?: string,"sheet"?: NonNullable<Json>,"source"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "chapter_summaries_chapter_id_fkey"
+      columns: ["chapter_id"]
+isOneToOne: true
+      referencedRelation: "chapters"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"chapters": {
                   Row: {
                     "chapter_number": number,"created_at": string,"curriculum_version_id": string,"id": string,"sequence": number,"slug": string,"title": string,"updated_at": string

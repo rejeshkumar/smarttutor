@@ -29,6 +29,8 @@ type Props = {
   startedSectionIds: string[];
   /** The chapter has a chapter test (published written questions). */
   hasExam?: boolean;
+  /** The chapter has a summary sheet (/learn/<slug>/summary). */
+  hasSummary?: boolean;
   /** Published past board exam questions of the chapter. */
   boardQuestions?: BoardQuestion[];
   /** Past board model answers are paid-only for this family. */
@@ -47,6 +49,7 @@ export function LessonPlayer({
   quizStatus,
   startedSectionIds,
   hasExam = false,
+  hasSummary = false,
   boardQuestions = [],
   boardAnswersLocked = false,
   buddyStyle: initialBuddyStyle = "english",
@@ -336,6 +339,18 @@ export function LessonPlayer({
             <span className="flex-1">Past board questions</span>
             <span className="text-xs font-normal text-slate-500">{boardTotal}</span>
           </button>
+        </li>
+      )}
+      {hasSummary && (
+        <li>
+          <Link
+            href={`/learn/${chapter.slug}/summary`}
+            className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left font-semibold hover:bg-slate-100"
+          >
+            <Icon name="file" className="h-4 w-4 shrink-0 text-teal-600" />
+            <span className="flex-1">Summary sheet</span>
+            <span className="text-xs font-normal text-slate-500">1 page</span>
+          </Link>
         </li>
       )}
       <li>
