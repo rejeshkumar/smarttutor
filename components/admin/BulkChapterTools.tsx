@@ -21,6 +21,8 @@ import {
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { primaryButton, secondaryButton } from "./fields";
 import { illustrateChapter, illustrateSummary } from "./illustrate";
+import { addChapterPractice, practiceSummary } from "./practice";
+import { isMathsSubject } from "@/lib/exam/subject-style";
 
 type Chapter = {
   id: string;
@@ -149,6 +151,22 @@ export function BulkChapterTools({
           update(i, { note: `Drawing diagrams, ${saved} of ${saved + remaining} pages done` }),
         );
         update(i, { state: result.error ? "error" : "done", note: illustrateSummary(result) });
+      }
+      router.refresh();
+    });
+  }
+
+  function practiceAll() {
+    const list = withLessons.filter((c) => c.hasPdf);
+    setLines(list.map((c) => ({ label: `Chapter ${c.number} · ${c.title}`, state: "waiting" as const })));
+    startWork(async () => {
+      for (const [i, c] of list.entries()) {
+        update(i, { state: "working", note: "Writing worked examples, about a minute per section" });
+        const result = await addChapterPractice(c.id, (saved, remaining) =>
+          update(i, { note: `Writing worked examples, ${saved} pages so far, ${remaining} sections to go` }),
+        );
+        update(i, { state: result.error ? "error" : "done", note: practiceSummary(result) });
+        if (result.error && /credit|billing|quota/i.test(result.error)) break;
       }
       router.refresh();
     });
@@ -295,6 +313,30 @@ export function BulkChapterTools({
           <span className="text-xs text-slate-500">
             Fills in pages without key words and sections with fewer than {QUIZ_POOL_TARGET} questions. Key words show to learners
             straight away; new questions stay drafts until you publish each chapter.
+          </span>
+        </div>
+      ) : null}
+      {aiLabel && isMathsSubject(subjectName) && withLessons.some((c) => c.hasPdf) ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            disabled={busy}
+            className={secondaryButton}
+            onClick={() => {
+              if (
+                window.confirm(
+                  `Add worked examples, your-turn problems, common mistakes and practice to every chapter with ${aiLabel}? It takes about a minute per section; keep this page open until it finishes.`,
+                )
+              ) {
+                practiceAll();
+              }
+            }}
+          >
+            Add worked examples to all chapters
+          </button>
+          <span className="text-xs text-slate-500">
+            Fills in sections that have no worked examples yet. New pages are drafts after each section&apos;s teaching
+            pages; learners see them once you publish each chapter.
           </span>
         </div>
       ) : null}

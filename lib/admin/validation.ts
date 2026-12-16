@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PAGE_KINDS, PAGE_KIND_LABEL, PROBLEM_TEXT_HELP, parseProblem, problemFromText, type PageKind } from "@/lib/lesson/practice";
 import { keyTermsFromText } from "@/lib/lesson/key-terms";
 import { ANIMATION_KEYS, Diagram, type LessonVisual } from "@/lib/lesson/visual";
 
@@ -74,6 +75,9 @@ export const SectionUpdate = z
   });
 
 const pageFields = {
+  kind: z.enum(PAGE_KINDS).optional().default("teaching"),
+  /** A problem page's problem in the editor's "Key: value" text form (lib/lesson/practice.ts). */
+  problemText: z.string().max(12000).optional().default(""),
   title: z.string().trim().min(1, "Enter a page title").max(160),
   teachingText: z.string().trim().min(1, "Enter the teaching text").max(8000),
   practicalExample: optionalText(4000),
@@ -153,8 +157,23 @@ function withVisual<T extends { visualIcon: string; visualAnimation: string; vis
   return { ...rest, visual };
 }
 
-export const LessonPageInput = z.object({ sectionId: z.uuid(), ...pageFields, ...visualFields }).transform(withVisual);
-export const LessonPageUpdate = z.object({ id: z.uuid(), ...pageFields, ...visualFields }).transform(withVisual);
+/** A problem page needs a problem that can be shown; a teaching page stores none. */
+function withPage<T extends { visualIcon: string; visualAnimation: string; visualDiagram: LessonVisual["diagram"]; kind: PageKind; problemText: string }>(
+  p: T,
+  ctx: z.RefinementCtx,
+) {
+  const { problemText, ...rest } = withVisual(p);
+  if (p.kind === "teaching") return { ...rest, problem: null };
+  const problem = parseProblem(p.kind, problemFromText(problemText));
+  if (!problem) {
+    ctx.addIssue({ code: "custom", message: `The ${PAGE_KIND_LABEL[p.kind].toLowerCase()} is incomplete. ${PROBLEM_TEXT_HELP[p.kind]}` });
+    return z.NEVER;
+  }
+  return { ...rest, problem };
+}
+
+export const LessonPageInput = z.object({ sectionId: z.uuid(), ...pageFields, ...visualFields }).transform(withPage);
+export const LessonPageUpdate = z.object({ id: z.uuid(), ...pageFields, ...visualFields }).transform(withPage);
 
 /** Questions each section keeps ready for its quick check; a quick check uses 3 of them at random. */
 export const QUIZ_POOL_TARGET = 5;
