@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MATHS_MCQ_RULES, isMathsSubject } from "@/lib/exam/subject-style";
+import { MATHS_MCQ_RULES, MATHS_NOTATION_RULE, isMathsSubject } from "@/lib/exam/subject-style";
 import { LESSON_VISUAL_JSON_SCHEMA, VISUAL_GUIDANCE, parseVisual } from "@/lib/lesson/visual";
 
 /**
@@ -161,7 +161,7 @@ Lesson pages
 - key_point: one sentence the learner should remember.
 - formula: the formula with symbols explained (for example "W = F × s, where W is work, F is force, s is displacement"), else null.
 - printed_page_ref: the printed page the idea comes from, else null.
-- Stay faithful to the textbook's facts, units and definitions. Never invent facts that are not in the chapter.
+- Stay faithful to the textbook's facts, units and definitions. Never invent facts that are not in the chapter.${isMathsSubject(c.subject) ? `\n- ${MATHS_NOTATION_RULE}` : ""}
 
 ${VISUAL_GUIDANCE}
 

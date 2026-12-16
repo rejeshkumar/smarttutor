@@ -405,7 +405,7 @@ export async function addChapterVisuals(_prev: ActionState, form: FormData): Pro
   const { data: chapter, error: chapterError } = await supabase
     .from("chapters")
     .select(
-      "chapter_number, title, curriculum_versions(board, grade, subject, textbook), chapter_source_documents(storage_path, file_name), sections(sequence, lesson_pages(id, sequence, title, teaching_text, visual))",
+      "chapter_number, title, curriculum_versions(board, grade, subject, textbook), chapter_source_documents(storage_path, file_name), sections(sequence, lesson_pages(id, sequence, title, teaching_text, visual, kind))",
     )
     .eq("id", chapterId.data)
     .maybeSingle();
@@ -416,6 +416,7 @@ export async function addChapterVisuals(_prev: ActionState, form: FormData): Pro
   const pages = [...chapter.sections]
     .sort((a, b) => a.sequence - b.sequence)
     .flatMap((s) => [...s.lesson_pages].sort((a, b) => a.sequence - b.sequence))
+    .filter((p) => p.kind === "teaching")
     .filter((p) => p.visual === null)
     .map((p) => ({ id: p.id, title: p.title, teachingText: p.teaching_text }));
   if (pages.length === 0) return { ok: true, at: Date.now(), message: "Every lesson page already has a diagram.", saved: 0, remaining: 0 };
@@ -631,6 +632,8 @@ function pageColumns(p: Omit<z.infer<typeof LessonPageUpdate>, "id">) {
     content_status: p.status,
     visual: p.visual,
     key_terms: p.keyTerms,
+    kind: p.kind,
+    problem: p.problem,
   };
 }
 
@@ -795,7 +798,7 @@ export async function addChapterAnimations(_prev: ActionState, form: FormData): 
   const { data: chapter, error } = await supabase
     .from("chapters")
     .select(
-      "chapter_number, title, curriculum_versions(board, grade, subject, textbook), sections(sequence, lesson_pages(id, sequence, title, teaching_text, visual))",
+      "chapter_number, title, curriculum_versions(board, grade, subject, textbook), sections(sequence, lesson_pages(id, sequence, title, teaching_text, visual, kind))",
     )
     .eq("id", chapterId.data)
     .maybeSingle();
@@ -803,7 +806,8 @@ export async function addChapterAnimations(_prev: ActionState, form: FormData): 
   if (!chapter) return { error: "That chapter no longer exists." };
   const all = [...chapter.sections]
     .sort((a, b) => a.sequence - b.sequence)
-    .flatMap((s) => [...s.lesson_pages].sort((a, b) => a.sequence - b.sequence));
+    .flatMap((s) => [...s.lesson_pages].sort((a, b) => a.sequence - b.sequence))
+    .filter((p) => p.kind === "teaching");
   const candidates = all.filter((p) => !parseVisual(p.visual)?.animation);
   if (candidates.length === 0) return { ok: true, at: Date.now(), message: "Every lesson page already has an animation." };
 
@@ -882,7 +886,7 @@ export async function addChapterKeyTerms(_prev: ActionState, form: FormData): Pr
   const { data: chapter, error } = await supabase
     .from("chapters")
     .select(
-      "chapter_number, title, curriculum_versions(board, grade, subject, textbook), sections(sequence, lesson_pages(id, sequence, title, teaching_text, key_terms))",
+      "chapter_number, title, curriculum_versions(board, grade, subject, textbook), sections(sequence, lesson_pages(id, sequence, title, teaching_text, key_terms, kind))",
     )
     .eq("id", chapterId.data)
     .maybeSingle();
@@ -891,7 +895,7 @@ export async function addChapterKeyTerms(_prev: ActionState, form: FormData): Pr
   const pages = [...chapter.sections]
     .sort((a, b) => a.sequence - b.sequence)
     .flatMap((s) => [...s.lesson_pages].sort((a, b) => a.sequence - b.sequence))
-    .filter((p) => parseKeyTerms(p.key_terms).length === 0)
+    .filter((p) => p.kind === "teaching" && parseKeyTerms(p.key_terms).length === 0)
     .map((p) => ({ id: p.id, title: p.title, teachingText: p.teaching_text }));
   if (pages.length === 0) return { ok: true, at: Date.now(), message: "Every lesson page already has key words." };
 

@@ -85,6 +85,31 @@ chapter page, or **Add diagrams to all chapters** on the subject page. Only page
 one; text and publish status are left alone, so check the new pictures on pages that are already
 published. Pages with a picture show 📊 in the chapter's list.
 
+### Worked examples and practice (Maths)
+
+Maths sections can have problem pages besides their teaching pages, so learners see problems solved
+and then solve some themselves:
+
+- **Worked example**: a problem solved one step at a time; each step shows the working and *why*.
+  Learners tap **Next step** (or **Show all**).
+- **Your turn**: a problem to solve on paper, a choice of the key step (wrong options say what went
+  wrong), up to 3 hints, then the full working to compare.
+- **Common mistake**: the wrong working, why it's wrong, the right working and a rule to remember.
+- **Practice**: a few problems (easy, medium, board-style) with answers and full working; learners
+  mark themselves.
+
+**Add worked examples with AI** on a Maths chapter page (or **Add worked examples to all chapters** on
+the subject page) writes, for each section that has none yet, two worked examples, a your-turn
+problem, a common mistake and a practice set of three, from the textbook PDF and the section's
+teaching pages. They are added as **drafts** after the section's teaching pages, so learners see
+nothing until you check them against the book and publish the chapter. Check the answers: the AI is
+told to check them, but a person must.
+
+To edit one, open the page: pick its **Page type**, and write the problem in the **Problem** box as
+`Key: value` lines (for example `Problem:`, `Step:`, `Work:`, `Why:`, `Answer:`); the editor lists
+the keys for each type and shows a preview you can try. To have a section's problems written again,
+delete its problem pages and press the button again.
+
 ### Turning it on
 
 AI drafting is off until the server has an AI key. Google Gemini is the default because it has

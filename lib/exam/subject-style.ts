@@ -53,3 +53,7 @@ function hasMaths(text: string): boolean {
     /\b(find|calculate|solve|simplify|evaluate|prove|show that|verify|factori[sz]e)\b/i.test(text)
   );
 }
+
+/** How Maths is written on lesson pages: as symbols a student would write, never spelled out in words. */
+export const MATHS_NOTATION_RULE =
+  'Write maths with symbols, as a student writes it: x², √6, 3/2, ×, ÷, −, ≠, ≤, π, ∠ABC, △ABC, for example "2x² − 5x + 3 = 0", never in words like "2x squared minus 5x plus 3 equals 0".';

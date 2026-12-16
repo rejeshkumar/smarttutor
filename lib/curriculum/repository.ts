@@ -1,6 +1,7 @@
 import "server-only";
 import { parseKeyTerms, type KeyTerm } from "@/lib/lesson/key-terms";
 import { parseVisual, type LessonVisual } from "@/lib/lesson/visual";
+import { isPageKind, parseProblem, type PageKind, type Problem } from "@/lib/lesson/practice";
 import type { ServerSupabase } from "@/lib/supabase/server";
 
 export type LessonPage = {
@@ -15,6 +16,10 @@ export type LessonPage = {
   formula: string | null;
   visual: LessonVisual | null;
   keyTerms: KeyTerm[];
+  /** Teaching page, or a Maths problem page (worked example, your turn, mistake, practice). */
+  kind: PageKind;
+  /** The problem of a problem page; null on teaching pages. */
+  problem: Problem | null;
 };
 
 export type Section = {
@@ -60,7 +65,7 @@ export async function listCurriculum(
 // Learner view: only published subjects and published pages. Admins can read drafts through RLS,
 // so these filters keep drafts out of the lesson player for them too.
 const CHAPTER_SELECT =
-  "id, title, slug, chapter_number, curriculum_versions!inner(status), sections(id, section_code, title, sequence, lesson_pages(id, section_id, sequence, title, teaching_text, practical_example, activity, key_point, formula, visual, key_terms))";
+  "id, title, slug, chapter_number, curriculum_versions!inner(status), sections(id, section_code, title, sequence, lesson_pages(id, section_id, sequence, title, teaching_text, practical_example, activity, key_point, formula, visual, key_terms, kind, problem))";
 
 type ChapterRow = {
   id: string;
@@ -84,6 +89,8 @@ type ChapterRow = {
       formula: string | null;
       visual: unknown;
       key_terms: unknown;
+      kind: string;
+      problem: unknown;
     }>;
   }>;
 };
@@ -115,6 +122,8 @@ function mapChapter(row: ChapterRow): ChapterWithLessons {
             formula: p.formula,
             visual: parseVisual(p.visual),
             keyTerms: parseKeyTerms(p.key_terms),
+            kind: isPageKind(p.kind) ? p.kind : "teaching",
+            problem: isPageKind(p.kind) ? parseProblem(p.kind, p.problem) : null,
           })),
       })),
   };

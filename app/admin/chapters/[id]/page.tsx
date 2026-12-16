@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 import { ActionForm } from "@/components/admin/ActionForm";
+import { AddPracticeButton } from "@/components/admin/AddPracticeButton";
 import { AddVisualsButton } from "@/components/admin/AddVisualsButton";
 import { ChapterPdfUpload } from "@/components/admin/ChapterPdfUpload";
 import { MoveButtons } from "@/components/admin/MoveButtons";
@@ -21,6 +22,8 @@ import { aiProvider } from "@/lib/ai/provider";
 import { ANIMATION_KEYS, parseVisual } from "@/lib/lesson/visual";
 import { adminPageSupabase, NoAdminAccess } from "@/lib/admin/page";
 import { parseKeyTerms } from "@/lib/lesson/key-terms";
+import { PAGE_KIND_LABEL, isPageKind } from "@/lib/lesson/practice";
+import { isMathsSubject } from "@/lib/exam/subject-style";
 import { QUIZ_POOL_TARGET } from "@/lib/admin/validation";
 import { Icon } from "@/components/ui/Icon";
 import { sectionsOutOfOrder } from "@/lib/admin/section-order";
@@ -64,20 +67,23 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
   const pdfUrl = pdf ? await textbookPdfUrl(supabase, pdf.storage_path) : null;
   const ai = aiProvider();
   const pageCount = chapter.sections.reduce((n, s) => n + s.lesson_pages.length, 0);
-  const missingVisuals = chapter.sections.reduce((n, s) => n + s.lesson_pages.filter((p) => p.visual === null).length, 0);
-  const withAnimation = chapter.sections.reduce(
-    (n, s) => n + s.lesson_pages.filter((p) => parseVisual(p.visual)?.animation).length,
-    0,
-  );
+  // Pictures, animations and key words are for teaching pages; Maths problem pages draw their own.
+  const teachingPages = chapter.sections.flatMap((s) => s.lesson_pages.filter((p) => p.kind === "teaching"));
+  const teachingCount = teachingPages.length;
+  const missingVisuals = teachingPages.filter((p) => p.visual === null).length;
+  // Maths: sections with teaching pages and no worked examples yet.
+  const isMaths = isMathsSubject(subject.subject);
+  const sectionsWithLessons = chapter.sections.filter((s) => s.lesson_pages.some((p) => p.kind === "teaching")).length;
+  const sectionsWithoutPractice = chapter.sections.filter(
+    (s) => s.lesson_pages.some((p) => p.kind === "teaching") && !s.lesson_pages.some((p) => p.kind !== "teaching"),
+  ).length;
+  const withAnimation = teachingPages.filter((p) => parseVisual(p.visual)?.animation).length;
   const unpublishedCount = chapter.sections.reduce(
     (n, s) => n + s.lesson_pages.filter((p) => p.content_status === "draft" || p.content_status === "review").length,
     0,
   );
   const sectionCodes = new Map(chapter.sections.map((s) => [s.id, s.section_code]));
-  const withKeyTerms = chapter.sections.reduce(
-    (n, s) => n + s.lesson_pages.filter((p) => parseKeyTerms(p.key_terms).length > 0).length,
-    0,
-  );
+  const withKeyTerms = teachingPages.filter((p) => parseKeyTerms(p.key_terms).length > 0).length;
   const liveQuestions = chapter.quiz_questions.filter((q) => q.content_status !== "retired");
   const questionsPerSection = chapter.sections.map((s) => ({
     section: s,
@@ -184,7 +190,10 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
           </ActionForm>
         )}
         {pdf && ai && missingVisuals > 0 && pageCount > 0 && (
-          <AddVisualsButton chapterId={chapter.id} missing={missingVisuals} total={pageCount} />
+          <AddVisualsButton chapterId={chapter.id} missing={missingVisuals} total={teachingCount} />
+        )}
+        {pdf && ai && isMaths && sectionsWithLessons > 0 && (
+          <AddPracticeButton chapterId={chapter.id} todo={sectionsWithoutPractice} total={sectionsWithLessons} />
         )}
         {ai && pageCount > 0 && (
           <ActionForm
@@ -197,12 +206,12 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
               Find animations with AI
             </button>
             <span className="text-xs text-slate-500">
-              {withAnimation} of {pageCount} lesson pages have an animation. The AI adds one of the app&apos;s{" "}
+              {withAnimation} of {teachingCount} lesson pages have an animation. The AI adds one of the app&apos;s{" "}
               {ANIMATION_KEYS.length} built-in animations where it fits; icons, diagrams and text stay as they are.
             </span>
           </ActionForm>
         )}
-        {ai && pageCount > 0 && withKeyTerms < pageCount && (
+        {ai && teachingCount > 0 && withKeyTerms < teachingCount && (
           <ActionForm
             action={addChapterKeyTerms}
             pendingMessage="Picking key words for each lesson page. This usually takes under a minute."
@@ -213,7 +222,7 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
               Find key words with AI
             </button>
             <span className="text-xs text-slate-500">
-              {withKeyTerms} of {pageCount} lesson pages have key words. The AI picks 3 to 5 per page with a short meaning;
+              {withKeyTerms} of {teachingCount} lesson pages have key words. The AI picks 3 to 5 per page with a short meaning;
               learners see them highlighted straight away, and you can edit them on each page.
             </span>
           </ActionForm>
@@ -376,6 +385,11 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
                     <li key={p.id} className="flex items-center justify-between gap-3 px-3 py-2">
                       <Link href={`/admin/pages/${p.id}`} className="flex-1 hover:underline">
                         <span className="mr-2 text-sm text-slate-500">{pi + 1}.</span>
+                        {isPageKind(p.kind) && p.kind !== "teaching" && (
+                          <span className="mr-2 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700">
+                            {PAGE_KIND_LABEL[p.kind]}
+                          </span>
+                        )}
                         {p.title}
                       </Link>
                       {p.source === "ai_draft" && <AiBadge />}

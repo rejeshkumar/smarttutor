@@ -14,6 +14,8 @@ const page = (id: string, sectionId: string, sequence: number) => ({
   formula: null,
   visual: null,
   keyTerms: [],
+  kind: "teaching" as const,
+  problem: null,
 });
 
 const chapter: ChapterWithLessons = {

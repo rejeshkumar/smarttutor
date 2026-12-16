@@ -6,11 +6,13 @@ import type { ChapterWithLessons } from "@/lib/curriculum/repository";
 import type { BuddyStyle } from "@/lib/buddy/style";
 import { yearsText } from "@/lib/board/papers";
 import { parseFormula } from "@/lib/lesson/formula";
+import { problemPlainText } from "@/lib/lesson/practice";
 import { chapterKeyTerms, lockedSections, type SectionQuizState } from "@/lib/lesson/key-terms";
 import { AskTutor } from "./AskTutor";
 import { BoardQuestionsView, boardGroups, type BoardQuestion } from "./BoardQuestions";
 import { HighlightedParagraphs, KeyWordsList } from "./KeyTerms";
 import { LessonVisualBlock } from "./LessonVisual";
+import { KindTag, MathsPractice } from "./MathsPractice";
 import { SectionQuiz } from "./SectionQuiz";
 import { useActiveTime } from "./useActiveTime";
 import { useProgressSync } from "./useProgressSync";
@@ -486,7 +488,7 @@ export function LessonPlayer({
             pages={quizSection.pages.map((p) => ({
               id: p.id,
               title: p.title,
-              text: [p.teachingText, p.keyPoint, p.formula, p.practicalExample].filter(Boolean).join(" "),
+              text: [p.teachingText, p.keyPoint, p.formula, p.practicalExample, problemPlainText(p.problem)].filter(Boolean).join(" "),
             }))}
             onOpenPage={(id) => goTo(pages.findIndex((p) => p.id === id))}
           />
@@ -536,9 +538,12 @@ export function LessonPlayer({
               <LessonVisualBlock visual={page.visual} part="animation" />
             </div>
           )}
-          <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold leading-tight outline-none sm:text-3xl">
-            {page.title}
-          </h1>
+          <div className="flex flex-col gap-1.5">
+            {page.kind !== "teaching" && page.problem && <KindTag kind={page.kind} title={page.title} />}
+            <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold leading-tight outline-none sm:text-3xl">
+              {page.title}
+            </h1>
+          </div>
 
           <div className={callouts.length > 0 ? "grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]" : ""}>
             <HighlightedParagraphs
@@ -553,6 +558,12 @@ export function LessonPlayer({
             />
             {callouts.length > 0 && <aside className="flex flex-col gap-5 self-start">{callouts}</aside>}
           </div>
+
+          {page.kind !== "teaching" && page.problem && (
+            <div className="w-full max-w-3xl">
+              <MathsPractice key={page.id} kind={page.kind} problem={page.problem} />
+            </div>
+          )}
 
           <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
             <LessonVisualBlock visual={page.visual} part="diagram" />

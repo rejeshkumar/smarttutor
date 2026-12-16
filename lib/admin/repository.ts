@@ -34,6 +34,7 @@ export async function getSubject(supabase: ServerSupabase, id: string) {
     .eq("id", id)
     .eq("chapters.ai_questions.source", "ai_draft")
     .is("chapters.no_visual.lesson_pages.visual", null)
+    .eq("chapters.no_visual.lesson_pages.kind", "teaching")
     .order("chapter_number", { referencedTable: "chapters" })
     .maybeSingle();
   if (error) throw error;
@@ -59,7 +60,7 @@ export async function getChapterForAdmin(supabase: ServerSupabase, id: string) {
        curriculum_versions(id, grade, subject, board, status),
        chapter_source_documents(storage_path, file_name, size_bytes, uploaded_at),
        sections(id, section_code, title, sequence, source_page_start, source_page_end,
-         lesson_pages(id, sequence, title, content_status, source, visual, key_terms)),
+         lesson_pages(id, sequence, title, content_status, source, visual, key_terms, kind)),
        quiz_questions(id, sequence, prompt, content_status, source, section_id)`,
     )
     .eq("id", id)
@@ -80,7 +81,7 @@ export async function getLessonPageForAdmin(supabase: ServerSupabase, id: string
     .from("lesson_pages")
     .select(
       `id, section_id, sequence, title, teaching_text, practical_example, activity, key_point, formula,
-       printed_page_ref, content_status, source, visual, key_terms,
+       printed_page_ref, content_status, source, visual, key_terms, kind, problem,
        sections(id, section_code, title, chapter_id, chapters(id, title, chapter_number,
          curriculum_versions(id, grade, subject)))`,
     )
