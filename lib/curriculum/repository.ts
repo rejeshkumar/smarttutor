@@ -1,6 +1,7 @@
 import "server-only";
 import { parseKeyTerms, type KeyTerm } from "@/lib/lesson/key-terms";
 import { parseVisual, type LessonVisual } from "@/lib/lesson/visual";
+import { parseSummary, type SummarySheet } from "@/lib/lesson/summary";
 import { isPageKind, parseProblem, type PageKind, type Problem } from "@/lib/lesson/practice";
 import type { ServerSupabase } from "@/lib/supabase/server";
 
@@ -186,4 +187,21 @@ export async function listChapterTrees(
     versionId: row.curriculum_version_id,
     chapter: mapChapter(row),
   }));
+}
+
+/**
+ * A chapter's summary sheet, or null. Learners only ever get a published one (RLS); an admin
+ * previewing drafts also sees a draft sheet.
+ */
+export async function getChapterSummary(
+  supabase: ServerSupabase,
+  chapterId: string,
+  opts: { includeDrafts?: boolean } = {},
+): Promise<{ sheet: SummarySheet; status: string } | null> {
+  let query = supabase.from("chapter_summaries").select("sheet, content_status").eq("chapter_id", chapterId);
+  query = opts.includeDrafts ? query.neq("content_status", "retired") : query.eq("content_status", "published");
+  const { data, error } = await query.maybeSingle();
+  if (error) throw error;
+  const sheet = data ? parseSummary(data.sheet) : null;
+  return sheet && data ? { sheet, status: data.content_status } : null;
 }

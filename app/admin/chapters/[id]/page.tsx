@@ -42,6 +42,8 @@ import {
   updateChapter,
   updateSection,
 } from "../../actions";
+import { makeChapterSummary } from "../../summary-actions";
+import { parseSummary } from "@/lib/lesson/summary";
 
 // Drafting a chapter with AI can take a few minutes; this also covers the page's server actions.
 export const maxDuration = 300;
@@ -62,6 +64,12 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
   const chapter = await getChapterForAdmin(supabase, id.data);
   if (!chapter) notFound();
   const subject = chapter.curriculum_versions;
+  const { data: summaryRow } = await supabase
+    .from("chapter_summaries")
+    .select("sheet, content_status, source, updated_at")
+    .eq("chapter_id", chapter.id)
+    .maybeSingle();
+  const summaryPanels = summaryRow ? (parseSummary(summaryRow.sheet)?.panels.length ?? 0) : 0;
   const nextCode = `${chapter.chapter_number}.${chapter.sections.length + 1}`;
   const pdf = chapter.chapter_source_documents;
   const pdfUrl = pdf ? await textbookPdfUrl(supabase, pdf.storage_path) : null;
@@ -241,6 +249,47 @@ async function Chapter({ params }: { params: Promise<{ id: string }> }) {
               {sectionsShort} sections have fewer than {QUIZ_POOL_TARGET} questions. The AI writes the rest from the
               lesson pages, as drafts for you to check and publish.
             </span>
+          </ActionForm>
+        )}
+      </section>
+
+      <section aria-labelledby="summary-sheet" className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 id="summary-sheet" className="text-lg font-semibold">
+            Summary sheet
+          </h2>
+          {summaryRow && <StatusBadge status={summaryRow.content_status} />}
+          {summaryRow?.source === "ai_draft" && <AiBadge />}
+        </div>
+        <p className="text-sm text-slate-600">
+          A one-page visual summary of the chapter for quick revision: coloured panels with key points, diagrams,
+          formulas and exam traps. Learners open it from the chapter&apos;s contents and can print it or save it as a PDF.
+        </p>
+        {summaryRow ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href={`/admin/chapters/${chapter.id}/summary`} className={primaryButton}>
+              {summaryRow.content_status === "published" ? "View and edit the sheet" : "Review, edit and publish"}
+            </Link>
+            <span className="text-xs text-slate-500">
+              {summaryPanels} panels ·{" "}
+              {summaryRow.content_status === "published" ? "learners can see it" : "a draft: learners don't see it yet"}
+            </span>
+          </div>
+        ) : !ai ? (
+          <p className="text-sm text-amber-800">Switch on AI drafting (see above) to write the sheet with AI.</p>
+        ) : teachingCount === 0 ? (
+          <p className="text-sm text-slate-500">Draft the chapter&apos;s lessons first; the sheet is written from them.</p>
+        ) : (
+          <ActionForm
+            action={makeChapterSummary}
+            pendingMessage="Writing the summary sheet from the lessons. This usually takes under a minute."
+            className="flex flex-wrap items-center gap-3"
+          >
+            <input type="hidden" name="chapterId" value={chapter.id} />
+            <button type="submit" className={secondaryButton}>
+              Make summary sheet with AI
+            </button>
+            <span className="text-xs text-slate-500">Written from the {teachingCount} lesson pages, saved as a draft.</span>
           </ActionForm>
         )}
       </section>

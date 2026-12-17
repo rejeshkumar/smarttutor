@@ -110,6 +110,21 @@ To edit one, open the page: pick its **Page type**, and write the problem in the
 the keys for each type and shows a preview you can try. To have a section's problems written again,
 delete its problem pages and press the button again.
 
+### Summary sheets
+
+Each chapter can have a one-page **summary sheet** for quick revision: numbered, colour-coded panels
+with short points (key words in bold), a small diagram, a key formula or a table, a formula card and
+a strip of exam traps. Learners open it from **Summary sheet** in the chapter's contents, tap a panel
+to go to its lesson, play the chapter's animations in place, and use **Print or save as PDF** (it
+prints on one landscape A4 page where it fits).
+
+**Make summary sheet with AI** on a chapter page (or **Make summary sheets for all chapters** on the
+subject page) writes the sheet from the chapter's lesson pages, not the PDF, so it matches what
+learners were taught. It is saved as a **draft**. Open **Review, edit and publish** to see a preview,
+edit any panel (one point per line, `**double stars**` for bold, tables as `a | b | c` lines), and
+**Publish the sheet**. **Write it again with AI** replaces the sheet, your edits included, and puts it
+back to draft. Chapters that already have a sheet are skipped by the all-chapters button.
+
 ### Turning it on
 
 AI drafting is off until the server has an AI key. Google Gemini is the default because it has

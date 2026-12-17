@@ -10,16 +10,24 @@ import { featureRule, studentOnPaidPlan } from "@/lib/billing/access";
 import { getActiveStudent, isLearnerAccount } from "@/lib/students/active";
 import { createServerSupabase } from "@/lib/supabase/server";
 
-export default function LearnPage({ params }: PageProps<"/learn/[chapterSlug]">) {
+export default function LearnPage({ params, searchParams }: PageProps<"/learn/[chapterSlug]">) {
   return (
     <Suspense fallback={<p className="mx-auto max-w-5xl px-6 py-10 text-slate-500">Loading lesson…</p>}>
-      <Learn params={params} />
+      <Learn params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Learn({ params }: { params: Promise<{ chapterSlug: string }> }) {
+async function Learn({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ chapterSlug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { chapterSlug } = await params;
+  // ?section=6.2 (from a summary sheet panel) opens that section's first page.
+  const { section: sectionParam } = await searchParams;
   const supabase = await createServerSupabase();
   const [active, learner, includeDrafts] = await Promise.all([
     getActiveStudent(supabase),
@@ -33,7 +41,12 @@ async function Learn({ params }: { params: Promise<{ chapterSlug: string }> }) {
   });
   if (!chapter) notFound();
 
-  const [{ data: progress }, { data: quiz }, { data: exam }, { data: board }] = await Promise.all([
+  let summaryQuery = supabase
+    .from("chapter_summaries")
+    .select("chapter_id", { count: "exact", head: true })
+    .eq("chapter_id", chapter.id);
+  summaryQuery = includeDrafts ? summaryQuery.neq("content_status", "retired") : summaryQuery.eq("content_status", "published");
+  const [{ data: progress }, { data: quiz }, { data: exam }, { data: board }, { count: summaryCount }] = await Promise.all([
     supabase
       .from("lesson_progress")
       .select("lesson_page_id, section_id, completion_status, last_seen_at")
@@ -45,6 +58,7 @@ async function Learn({ params }: { params: Promise<{ chapterSlug: string }> }) {
     }),
     supabase.rpc("chapter_exam_info", { p_chapter_id: chapter.id }),
     supabase.rpc("chapter_board_questions", { p_chapter_id: chapter.id }),
+    summaryQuery,
   ]);
   // Past board model answers are paid-only when the owner switches it on (/admin/plans).
   const boardRule = await featureRule(supabase, "board_questions");
@@ -57,7 +71,8 @@ async function Learn({ params }: { params: Promise<{ chapterSlug: string }> }) {
     completionStatus: p.completion_status,
     lastSeenAt: p.last_seen_at,
   }));
-  const resumePageId = pickResumePage(flattenPages(chapter), progressRefs);
+  const askedSection = typeof sectionParam === "string" ? chapter.sections.find((s) => s.code === sectionParam) : undefined;
+  const resumePageId = askedSection?.pages[0]?.id ?? pickResumePage(flattenPages(chapter), progressRefs);
 
   return (
     <>
@@ -74,6 +89,7 @@ async function Learn({ params }: { params: Promise<{ chapterSlug: string }> }) {
           passed: q.passed,
         }))}
         hasExam={hasExam}
+        hasSummary={(summaryCount ?? 0) > 0}
         boardQuestions={(board ?? []).map((q) => ({
           id: q.id,
           sectionId: q.section_id,

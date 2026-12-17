@@ -285,3 +285,15 @@ body:has([data-st-theme]:not([data-st-theme="ocean"])) {
 @media (prefers-reduced-motion: reduce) {
   .st-buddy-body, .st-buddy-blink, .st-buddy-twinkle { animation: none !important; }
 }
+
+/* Chapter summary sheets (components/lesson/SummarySheet.tsx) print on one landscape page where
+   they fit: three columns, the app's header and buttons hidden, colours kept. */
+@media print {
+  @page { size: A4 landscape; margin: 7mm; }
+  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* Tailwind sizes are in rem, so a smaller root font shrinks the whole sheet to fit the page. */
+  html:has(.summary-print) { font-size: 10.5px; }
+  .summary-print { gap: 6px; }
+  .summary-print .summary-columns { columns: 3; column-gap: 8px; }
+  .summary-print .summary-panel { margin-bottom: 8px; padding: 8px 10px; gap: 6px; break-inside: avoid; }
+}
