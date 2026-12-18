@@ -50,11 +50,11 @@ The sheet has
   - title: a short heading ("Reflex arc", "Newton's second law").
   - color: one of ${SUMMARY_COLORS.join(", ")}. Give neighbouring panels different colours and keep one colour per theme (for example all plant panels green).
   - section_code: the section it sums up, exactly as written below (for example "6.2"), or null if it covers several.
-  - points: 2 to 5 short points, each one line a student can learn (under 20 words). Put the one or two words to remember in **double stars**. Definitions in simple words; no filler.
-  - At most one picture per panel, only where it helps:
+  - points: 2 to 4 short points, each one line a student can learn (under 16 words). In every point, put the one or two words to remember in **double stars**. Definitions in simple words; no filler.
+  - At most one picture per panel. Give at least two panels a diagram or table, where the chapter has a process, parts, a comparison or a list:
     - diagram: one of the app's simple diagrams: "steps" (a process in order, 3 to 6 items: reflex arc, digestion), "cycle" (a process that loops), "compare" (two things side by side; columns name the two things, each item is one row: label is the first thing's side, detail the second's), "labels" (the parts of one thing and what each does), "facts" (separate ideas with an emoji). Short labels; detail under 15 words.
     - table: 2 to 4 columns and up to 6 rows when the book has a table-like list (glands, hormones and what they do; units).
-    - formula: the panel's one key formula, written plainly ("F = ma", "p = mv").
+    - formula: the panel's one key formula, written as the textbook prints it ("F = ma", "p = mv", "a = F / (m₁ + m₂)").
     - Otherwise null.
   - animation: only from this list of animations used in the chapter, when the panel is exactly about it; else null.
 ${animationList}
@@ -63,6 +63,7 @@ ${animationList}
 
 Rules
 - Be accurate: check every fact, unit and formula against the lessons. A wrong fact is worse than a missing one.
+- Write formulas and symbols the way a textbook prints them, never as code: × or nothing for multiplying (F = ma, not F = m * a), subscripts as m₁ and F₁ (not m1, F_net or F_AB), and words for anything else ("net force").
 - Simple words for a ${Number(chapter.grade) + 5}-year-old; no paragraphs; no HTML or markdown other than **bold**.${maths}
 
 Lessons:

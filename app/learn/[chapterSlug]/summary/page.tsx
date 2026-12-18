@@ -6,6 +6,7 @@ import { PrintButton } from "@/components/lesson/PrintButton";
 import { SummarySheet } from "@/components/lesson/SummarySheet";
 import { getChapterBySlug, getChapterSummary } from "@/lib/curriculum/repository";
 import { previewIncludesDrafts } from "@/lib/curriculum/preview";
+import { isAdmin } from "@/lib/admin/auth";
 import { getActiveStudent, isLearnerAccount } from "@/lib/students/active";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -28,7 +29,11 @@ async function Summary({ params }: { params: Promise<{ chapterSlug: string }> })
   if (!active) redirect("/dashboard");
   const chapter = await getChapterBySlug(supabase, chapterSlug, { includeDrafts });
   if (!chapter) notFound();
-  const summary = await getChapterSummary(supabase, chapter.id, { includeDrafts });
+  // Admins open a draft sheet from its review page without switching on draft preview; RLS
+  // never returns a draft to anyone else.
+  const summary = await getChapterSummary(supabase, chapter.id, {
+    includeDrafts: includeDrafts || (await isAdmin(supabase)),
+  });
   if (!summary) notFound();
 
   return (
