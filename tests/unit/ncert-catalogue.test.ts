@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   NCERT_BOOKS,
   looksLikePdf,
@@ -7,6 +7,8 @@ import {
   ncertBooksForGrade,
   ncertChapterUrl,
 } from "@/lib/ncert/catalogue";
+
+vi.mock("server-only", () => ({}));
 
 describe("NCERT catalogue", () => {
   it("lists Class 10 Science (13 chapters) and Maths (14 chapters)", () => {
@@ -36,5 +38,16 @@ describe("NCERT catalogue", () => {
   it("recognises PDFs by their signature", () => {
     expect(looksLikePdf(new TextEncoder().encode("%PDF-1.7\n..."))).toBe(true);
     expect(looksLikePdf(new TextEncoder().encode("<!DOCTYPE html>"))).toBe(false);
+  });
+});
+
+describe("caIssuersUrl", () => {
+  it("reads the CA Issuers address from a certificate's access info", async () => {
+    const { caIssuersUrl } = await import("@/lib/ncert/fetch");
+    expect(caIssuersUrl("OCSP - URI:http://ocsp.example.com\nCA Issuers - URI:http://crt.example.com/ca.crt\n")).toBe(
+      "http://crt.example.com/ca.crt",
+    );
+    expect(caIssuersUrl("OCSP - URI:http://ocsp.example.com")).toBeNull();
+    expect(caIssuersUrl(undefined)).toBeNull();
   });
 });

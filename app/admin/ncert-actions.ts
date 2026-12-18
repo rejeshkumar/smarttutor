@@ -9,6 +9,7 @@ import {
   ncertChapterFileName,
   ncertChapterUrl,
 } from "@/lib/ncert/catalogue";
+import { downloadWithChain } from "@/lib/ncert/fetch";
 
 const NOT_ALLOWED = { error: "You need admin access to change the curriculum." };
 /** One chapter PDF is 1-20 MB; leave room inside the 300 s function limit. */
@@ -16,8 +17,8 @@ const FETCH_TIMEOUT_MS = 120_000;
 
 /** The low-level reason behind a failed fetch (DNS, TLS, reset…), so the admin sees why. */
 function fetchFailureReason(e: unknown): string {
-  const cause = e instanceof Error ? (e.cause as { code?: string; message?: string } | undefined) : undefined;
-  return cause?.code ?? cause?.message ?? (e instanceof Error ? e.message : "unknown error");
+  const err = e as { code?: string; message?: string; cause?: { code?: string; message?: string } } | undefined;
+  return err?.code ?? err?.cause?.code ?? err?.cause?.message ?? err?.message ?? "unknown error";
 }
 
 export type NcertBookResult = { error?: string; subjectId?: string; created?: boolean; chapters?: number[] };
@@ -132,15 +133,10 @@ export async function importNcertChapterPdf(subjectId: string, chapterNumber: nu
   const fileName = ncertChapterFileName(book, chapterNumber);
   let bytes: Uint8Array;
   try {
-    const response = await fetch(ncertChapterUrl(book, chapterNumber), {
-      headers: { "User-Agent": "SmartTutor textbook importer", Accept: "application/pdf" },
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-      cache: "no-store",
-    });
-    if (!response.ok) return { error: `NCERT answered ${response.status} for ${fileName}.` };
-    const declared = Number(response.headers.get("content-length") ?? 0);
-    if (declared > MAX_PDF_BYTES) return { error: `${fileName} is larger than 50 MB.` };
-    bytes = new Uint8Array(await response.arrayBuffer());
+    const download = await downloadWithChain(ncertChapterUrl(book, chapterNumber), FETCH_TIMEOUT_MS, MAX_PDF_BYTES);
+    if (download.status !== 200) return { error: `NCERT answered ${download.status} for ${fileName}.` };
+    if (download.contentLength > MAX_PDF_BYTES) return { error: `${fileName} is larger than 50 MB.` };
+    bytes = download.bytes;
   } catch (e) {
     const timedOut = e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
     console.error("ncert import: fetch failed", fileName, e);
