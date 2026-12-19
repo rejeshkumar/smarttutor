@@ -28,7 +28,8 @@ export function boardPageFor(questionText: string, pages: TeachingPage[]): strin
 type Group = { question: { id: string; marks: number }; asked: Asked[] };
 
 /** The tag and the line under it for the past-paper questions of one page. */
-export function pageTag(groups: Group[]): { label: string; detail: string } | null {
+export function pageTag(all: Group[]): { label: string; detail: string } | null {
+  const groups = all.filter((g) => g.asked.length > 0);
   if (groups.length === 0) return null;
   const asked = groups.flatMap((g) => g.asked);
   const newest = Math.max(...asked.map((a) => a.year));
