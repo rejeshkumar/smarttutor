@@ -5,11 +5,12 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ChapterWithLessons } from "@/lib/curriculum/repository";
 import type { BuddyStyle } from "@/lib/buddy/style";
 import { yearsText } from "@/lib/board/papers";
+import { boardPageFor, pageTag, quickCheckTag } from "@/lib/board/tags";
 import { parseFormula } from "@/lib/lesson/formula";
 import { problemPlainText } from "@/lib/lesson/practice";
 import { chapterKeyTerms, lockedSections, type SectionQuizState } from "@/lib/lesson/key-terms";
 import { AskTutor } from "./AskTutor";
-import { BoardQuestionsView, boardGroups, type BoardQuestion } from "./BoardQuestions";
+import { BoardQuestionsView, boardGroups, type BoardGroup, type BoardQuestion } from "./BoardQuestions";
 import { HighlightedParagraphs, KeyWordsList } from "./KeyTerms";
 import { LessonVisualBlock } from "./LessonVisual";
 import { KindTag, MathsPractice } from "./MathsPractice";
@@ -39,7 +40,12 @@ type Props = {
   buddyStyle?: BuddyStyle;
 };
 
-type View = { kind: "page" } | { kind: "quiz"; sectionId: string } | { kind: "keywords" } | { kind: "board"; sectionId: string | null };
+type View =
+  | { kind: "page" }
+  | { kind: "quiz"; sectionId: string }
+  | { kind: "keywords" }
+  // pageId: only the past-paper questions tagged on that page.
+  | { kind: "board"; sectionId: string | null; pageId?: string };
 
 export function LessonPlayer({
   chapter,
@@ -106,6 +112,26 @@ export function LessonPlayer({
     return bySection;
   }, [boardQuestions, chapter.sections]);
   const boardTotal = [...board.values()].reduce((n, g) => n + g.length, 0);
+  // The page each section's past-paper question belongs to, for the tags in the contents.
+  const pageBoard = useMemo(() => {
+    const byPage = new Map<string, BoardGroup[]>();
+    for (const s of chapter.sections) {
+      const groups = board.get(s.id);
+      if (!groups) continue;
+      const texts = s.pages.map((p) => ({
+        id: p.id,
+        // Key words count like the title: they name what the page teaches.
+        title: [p.title, ...p.keyTerms.map((t) => t.term)].join(" "),
+        text: [p.teachingText, p.keyPoint, p.formula, p.practicalExample].filter(Boolean).join(" "),
+      }));
+      for (const g of groups) {
+        const q = g.question;
+        const id = boardPageFor([q.prompt, ...q.options, q.answer ?? ""].join(" "), texts);
+        if (id) byPage.set(id, [...(byPage.get(id) ?? []), g]);
+      }
+    }
+    return byPage;
+  }, [board, chapter.sections]);
   const { state: saveState, save } = useProgressSync();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
@@ -236,8 +262,10 @@ export function LessonPlayer({
                 {s.pages.map((p) => {
                   const i = pages.findIndex((x) => x.id === p.id);
                   const current = view.kind === "page" && i === index;
+                  const tag = pageTag(pageBoard.get(p.id) ?? []);
+                  const tagOpen = view.kind === "board" && view.pageId === p.id;
                   return (
-                    <li key={p.id}>
+                    <li key={p.id} className={tag ? "-ml-px border-l-2 border-amber-400 bg-amber-50/60" : undefined}>
                       <button
                         type="button"
                         onClick={() => goTo(i)}
@@ -257,18 +285,38 @@ export function LessonPlayer({
                           {completed.has(p.id) && <span className="sr-only"> (done)</span>}
                         </span>
                       </button>
+                      {tag && (
+                        <button
+                          type="button"
+                          disabled={isLocked}
+                          onClick={() => openView({ kind: "board", sectionId: s.id, pageId: p.id })}
+                          aria-current={tagOpen ? "page" : undefined}
+                          aria-label={`${tag.label}: ${tag.detail}. Open the question`}
+                          className="flex w-full flex-col items-start gap-0.5 pr-2 pb-1.5 pl-9 text-left disabled:opacity-60"
+                        >
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                              tagOpen ? "border-amber-600 bg-amber-600 text-white" : "border-amber-500 bg-white text-amber-700"
+                            }`}
+                          >
+                            {tag.label}
+                          </span>
+                          <span className="text-xs text-slate-500">{tag.detail}</span>
+                        </button>
+                      )}
                     </li>
                   );
                 })}
-                {(board.get(s.id)?.length ?? 0) > 0 && (
+                {/* With a quick check, the past papers hang off its tag instead. */}
+                {(board.get(s.id)?.length ?? 0) > 0 && !(q && q.questionCount > 0) && (
                   <li>
                     <button
                       type="button"
                       disabled={isLocked}
                       onClick={() => openView({ kind: "board", sectionId: s.id })}
-                      aria-current={view.kind === "board" && view.sectionId === s.id ? "page" : undefined}
+                      aria-current={view.kind === "board" && view.sectionId === s.id && !view.pageId ? "page" : undefined}
                       className={`-ml-px flex w-full items-start gap-2 border-l-2 py-1.5 pr-2 pl-3 text-left ${
-                        view.kind === "board" && view.sectionId === s.id
+                        view.kind === "board" && view.sectionId === s.id && !view.pageId
                           ? "border-brand-600 bg-brand-50 font-semibold text-brand-700"
                           : "border-transparent text-slate-600 enabled:hover:bg-slate-50 disabled:text-slate-400"
                       }`}
@@ -282,13 +330,13 @@ export function LessonPlayer({
                   </li>
                 )}
                 {q && q.questionCount > 0 && (
-                  <li>
+                  <li className="flex items-start">
                     <button
                       type="button"
                       disabled={isLocked}
                       onClick={() => openView({ kind: "quiz", sectionId: s.id })}
                       aria-current={view.kind === "quiz" && view.sectionId === s.id ? "page" : undefined}
-                      className={`-ml-px flex w-full items-start gap-2 border-l-2 py-1.5 pr-2 pl-3 text-left ${
+                      className={`-ml-px flex min-w-0 flex-1 items-start gap-2 border-l-2 py-1.5 pr-2 pl-3 text-left ${
                         view.kind === "quiz" && view.sectionId === s.id
                           ? "border-brand-600 bg-brand-50 font-semibold text-brand-700"
                           : "border-transparent text-slate-600 enabled:hover:bg-slate-50 disabled:text-slate-400"
@@ -297,11 +345,23 @@ export function LessonPlayer({
                       <span aria-hidden className="w-4 shrink-0 text-emerald-600">
                         {q.passed && <Icon name="check" className="mt-0.5 h-4 w-4" />}
                       </span>
-                      <span>
+                      <span className="whitespace-nowrap">
                         Quick check
                         {q.passed && <span className="sr-only"> (passed)</span>}
                       </span>
                     </button>
+                    {quickCheckTag(board.get(s.id)?.length ?? 0) && (
+                      <button
+                        type="button"
+                        disabled={isLocked}
+                        onClick={() => openView({ kind: "board", sectionId: s.id })}
+                        aria-current={view.kind === "board" && view.sectionId === s.id && !view.pageId ? "page" : undefined}
+                        aria-label={`${quickCheckTag(board.get(s.id)?.length ?? 0)}: see this section's board exam questions`}
+                        className="my-1 mr-1 shrink-0 rounded-full border border-orange-500 bg-white px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-orange-700 enabled:hover:bg-orange-50 disabled:opacity-60"
+                      >
+                        {quickCheckTag(board.get(s.id)?.length ?? 0)}
+                      </button>
+                    )}
                   </li>
                 )}
               </ol>
@@ -511,10 +571,12 @@ export function LessonPlayer({
         {view.kind === "keywords" && <KeyWordsList chapterNumber={chapter.chapterNumber} terms={keyWords} />}
         {view.kind === "board" && (
           <BoardQuestionsView
-            key={view.sectionId ?? "all"}
+            key={`${view.sectionId ?? "all"}:${view.pageId ?? ""}`}
             answersLocked={boardAnswersLocked}
             title={
-              view.sectionId === null
+              view.pageId
+                ? pages.find((p) => p.id === view.pageId)?.title ?? chapter.title
+                : view.sectionId === null
                 ? `Chapter ${chapter.chapterNumber}: ${chapter.title}`
                 : (() => {
                     const s = chapter.sections.find((x) => x.id === view.sectionId);
@@ -526,9 +588,24 @@ export function LessonPlayer({
                 ? [...chapter.sections.map((s) => ({ key: s.id, title: `${s.code} ${s.title}` as string | null })), { key: null, title: "Whole chapter" }]
                     .filter((s) => board.has(s.key))
                     .map((s) => ({ key: s.key ?? "chapter", title: s.title, groups: board.get(s.key)! }))
-                : [{ key: view.sectionId, title: null, groups: board.get(view.sectionId) ?? [] }]
+                : [
+                    {
+                      key: view.sectionId,
+                      title: null,
+                      groups: view.pageId ? pageBoard.get(view.pageId) ?? [] : board.get(view.sectionId) ?? [],
+                    },
+                  ]
             }
           />
+        )}
+        {view.kind === "board" && view.pageId && (board.get(view.sectionId)?.length ?? 0) > (pageBoard.get(view.pageId)?.length ?? 0) && (
+          <button
+            type="button"
+            onClick={() => openView({ kind: "board", sectionId: view.sectionId })}
+            className="self-start rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50"
+          >
+            All {board.get(view.sectionId)?.length} past-paper questions in this section
+          </button>
         )}
         {view.kind === "page" && (
         <>
@@ -555,6 +632,23 @@ export function LessonPlayer({
           )}
           <div className="flex flex-col gap-1.5">
             {page.kind !== "teaching" && page.problem && <KindTag kind={page.kind} title={page.title} />}
+            {(() => {
+              const tag = pageTag(pageBoard.get(page.id) ?? []);
+              return (
+                tag && (
+                  <button
+                    type="button"
+                    onClick={() => openView({ kind: "board", sectionId: page.sectionId, pageId: page.id })}
+                    className="flex flex-wrap items-center gap-2 self-start text-left text-xs"
+                  >
+                    <span className="flex items-center gap-1 rounded-full border border-amber-500 bg-amber-50 px-2 py-0.5 font-semibold text-amber-700">
+                      <Icon name="star" className="h-3.5 w-3.5" /> {tag.label}
+                    </span>
+                    <span className="text-slate-500">{tag.detail}</span>
+                  </button>
+                )
+              );
+            })()}
             <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold leading-tight outline-none sm:text-3xl">
               {page.title}
             </h1>
