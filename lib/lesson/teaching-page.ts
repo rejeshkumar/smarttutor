@@ -17,19 +17,24 @@ function words(text: string): string[] {
     .map((w) => (w.length > 5 && w.endsWith("s") ? w.slice(0, -1) : w));
 }
 
+/** How well a page teaches a question: 2 for each of its words in the page title, 1 in the text. */
+export function teachingScore(question: string, page: TeachingPage): number {
+  const title = new Set(words(page.title));
+  const body = new Set(words(page.text));
+  let score = 0;
+  for (const w of new Set(words(question))) {
+    if (title.has(w)) score += 2;
+    if (body.has(w)) score += 1;
+  }
+  return score;
+}
+
 export function pickTeachingPage(question: string, pages: TeachingPage[]): string | null {
   if (pages.length === 0) return null;
-  const q = new Set(words(question));
   let best = pages[0];
   let bestScore = 0;
   for (const page of pages) {
-    const title = new Set(words(page.title));
-    const body = new Set(words(page.text));
-    let score = 0;
-    for (const w of q) {
-      if (title.has(w)) score += 2;
-      if (body.has(w)) score += 1;
-    }
+    const score = teachingScore(question, page);
     if (score > bestScore) {
       best = page;
       bestScore = score;
