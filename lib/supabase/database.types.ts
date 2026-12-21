@@ -101,6 +101,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"board_style_paper_keys": {
+                  Row: {
+                    "key": NonNullable<Json>,"paper_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "key": NonNullable<Json>,"paper_id": string
+                  }
+                  Update: {
+                    "key"?: NonNullable<Json>,"paper_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "board_style_paper_keys_paper_id_fkey"
+      columns: ["paper_id"]
+isOneToOne: true
+      referencedRelation: "board_style_papers"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"board_style_papers": {
+                  Row: {
+                    "answer_photos": NonNullable<Json>,"answers": NonNullable<Json>,"chapter_ids": (string)[],"created_at": string,"curriculum_version_id": string,"duration_minutes": number,"id": string,"level": string,"marked_at": string | null,"marking": Json | null,"mcq_score": number | null,"paper": NonNullable<Json>,"score": number | null,"set_by": string | null,"started_at": string | null,"student_id": string,"submitted_at": string | null,"title": string,"total_marks": number,"written_score": number | null,"board_style_paper_view": Json | null
+                  }
+                  ComputedFields: "board_style_paper_view"
+                  Insert: {
+                    "answer_photos"?: NonNullable<Json>,"answers"?: NonNullable<Json>,"chapter_ids": (string)[],"created_at"?: string,"curriculum_version_id": string,"duration_minutes": number,"id"?: string,"level"?: string,"marked_at"?: string | null,"marking"?: Json | null,"mcq_score"?: number | null,"paper": NonNullable<Json>,"score"?: number | null,"set_by"?: string | null,"started_at"?: string | null,"student_id": string,"submitted_at"?: string | null,"title": string,"total_marks": number,"written_score"?: number | null
+                  }
+                  Update: {
+                    "answer_photos"?: NonNullable<Json>,"answers"?: NonNullable<Json>,"chapter_ids"?: (string)[],"created_at"?: string,"curriculum_version_id"?: string,"duration_minutes"?: number,"id"?: string,"level"?: string,"marked_at"?: string | null,"marking"?: Json | null,"mcq_score"?: number | null,"paper"?: NonNullable<Json>,"score"?: number | null,"set_by"?: string | null,"started_at"?: string | null,"student_id"?: string,"submitted_at"?: string | null,"title"?: string,"total_marks"?: number,"written_score"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "board_style_papers_curriculum_version_id_fkey"
+      columns: ["curriculum_version_id"]
+isOneToOne: false
+      referencedRelation: "curriculum_versions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "board_style_papers_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"chapter_source_documents": {
                   Row: {
                     "chapter_id": string,"file_name": string,"size_bytes": number,"storage_path": string,"uploaded_at": string,"uploaded_by": string | null
@@ -931,6 +977,15 @@ isOneToOne: false
               "board_marks": number,"board_papers": number,"chapter_id": string,"quiz_sections": number,"test_ready": boolean
             }[]
                            },
+"board_style_clean_answers":
+{ Args: { "p": Omit<Database["public"]['Tables']["board_style_papers"]['Row'], Database["public"]['Tables']["board_style_papers"]['ComputedFields']>,"p_answers": Json }; Returns: Json
+                           },
+"board_style_paper_key":
+{ Args: { "p_paper_id": string }; Returns: Json
+                           },
+"board_style_paper_view":
+{ Args: { "p": Omit<Database["public"]['Tables']["board_style_papers"]['Row'], Database["public"]['Tables']["board_style_papers"]['ComputedFields']> }; Returns: Json
+                           },
 "can_create_learner_login":
 { Args: { "p_student_id": string }; Returns: boolean
                            },
@@ -1114,6 +1169,9 @@ isOneToOne: false
 "note_sign_in_place":
 { Args: { "p_city": string,"p_country": string,"p_region": string }; Returns: undefined
                            },
+"open_board_style_paper":
+{ Args: { "p_paper_id": string }; Returns: Json
+                           },
 "parent_approve_friend":
 { Args: { "p_friendship_id": string }; Returns: boolean
                            },
@@ -1147,6 +1205,9 @@ isOneToOne: false
                            },
 "revision_today":
 { Args: { "p_student_id": string }; Returns: Json
+                           },
+"save_board_style_answers":
+{ Args: { "p_answers": Json,"p_paper_id": string }; Returns: boolean
                            },
 "save_exam_answers":
 { Args: { "p_answers": Json,"p_attempt_id": string }; Returns: boolean
@@ -1214,6 +1275,9 @@ isOneToOne: false
 { Args: { "p_student_id": string }; Returns: {
               "at": string,"kind": string,"xp": number
             }[]
+                           },
+"submit_board_style_paper":
+{ Args: { "p_answers": Json,"p_paper_id": string }; Returns: Json
                            },
 "submit_chapter_exam":
 { Args: { "p_answers": Json,"p_attempt_id": string }; Returns: Json

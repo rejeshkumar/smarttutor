@@ -57,3 +57,16 @@ function hasMaths(text: string): boolean {
 /** How Maths is written on lesson pages: as symbols a student would write, never spelled out in words. */
 export const MATHS_NOTATION_RULE =
   'Write maths with symbols, as a student writes it: x², √6, 3/2, ×, ÷, −, ≠, ≤, π, ∠ABC, △ABC, for example "2x² − 5x + 3 = 0", never in words like "2x squared minus 5x plus 3 equals 0".';
+
+/**
+ * How CBSE examiners mark Maths answers, from the board's marking schemes (2026, Mathematics 241
+ * and 041): marks for each value point, never a double penalty for one mistake, full marks for any
+ * correct method. Used for chapter tests and board-style papers alike.
+ */
+export const MATHS_MARKING_RULES = `This is Maths, so mark the way CBSE board examiners mark (their marking scheme rules):
+- The marking scheme gives value points: steps an examiner looks for. Award each step that is shown and correct, in whole or half marks, even when the final answer is wrong.
+- A mistake is penalised only once. If an early slip (say, an arithmetic error) is carried forward and the later steps are right for the wrong number, give the marks for those later steps. Only the step with the slip and the final answer lose marks.
+- Any correct method gets full marks, even if it is not the method in the model answer ("Aliter"): award its steps against the value points that match in spirit.
+- A correct final answer with no working at all gets only the marks of the final-answer point. A proof without reasons gets only part of each step's marks.
+- Use the full scale: don't hold back full marks when the answer deserves them, and give 0 to an answer that is wrong throughout.
+- Don't take marks off for presentation, spelling or a missing unit unless the scheme has a point for it.`;

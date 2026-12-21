@@ -3,6 +3,7 @@ import { io } from "next/cache";
 import { featureRule } from "@/lib/billing/access";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/layout/AppHeader";
+import { ParentPapers } from "@/components/papers/ParentPapers";
 import { loadChildReport, loadExamAttempts, loadQuizAttempts, type ExamAttemptRow } from "@/lib/parent/load";
 import { buildQuizReport, type QuizReport } from "@/lib/parent/quiz";
 import { type ChildReport, formatDuration, formatLastActive } from "@/lib/parent/report";
@@ -30,7 +31,7 @@ async function ParentProgress({ searchParams }: { searchParams: SearchParams }) 
   const { supabase, admin, children, family, consent, consentCurrent } = ctx;
   const child = children.find((c) => c.id === picked) ?? children[0];
   const now = new Date();
-  const [report, attempts, tests, ready] = child
+  const [report, attempts, tests, ready, papers] = child
     ? await Promise.all([
         loadChildReport(supabase, child, now),
         loadQuizAttempts(supabase, [child.id]).catch((error: unknown) => {
@@ -42,8 +43,15 @@ async function ParentProgress({ searchParams }: { searchParams: SearchParams }) 
           return [];
         }),
         loadReadiness(supabase, child, now),
+        supabase
+          .from("board_style_papers")
+          .select("id, title, total_marks, created_at, submitted_at, score")
+          .eq("student_id", child.id)
+          .order("created_at", { ascending: false })
+          .limit(5)
+          .then(({ data }) => (data ?? []).map((p) => ({ ...p, score: p.score === null ? null : Number(p.score) }))),
       ])
-    : [null, [], [], null];
+    : [null, [], [], null, []];
   const quiz = report ? buildQuizReport(report, attempts) : null;
   // Scores and "Talk with your child tonight" are parent extras: paid-only when switched on.
   const extrasRule = await featureRule(supabase, "parent_extras");
@@ -69,6 +77,9 @@ async function ParentProgress({ searchParams }: { searchParams: SearchParams }) 
         )}
 
         {child && report && quiz && <ChildProgress child={child} report={report} quiz={quiz} tests={tests} ready={ready} now={now} extrasLocked={extrasLocked} />}
+        {child && (child.gradeLevel === "9" || child.gradeLevel === "10") && (
+          <ParentPapers childId={child.id} childName={child.displayName} papers={papers} />
+        )}
 
         {family && (
           <p className="text-sm text-slate-600">

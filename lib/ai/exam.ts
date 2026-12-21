@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { fitMarkingPoints, settleMark, type MarkingPoint, type WrittenMark } from "@/lib/exam/paper";
-import { MATHS_WRITTEN_RULES, isMathsSubject } from "@/lib/exam/subject-style";
+import { MATHS_MARKING_RULES, MATHS_WRITTEN_RULES, isMathsSubject } from "@/lib/exam/subject-style";
 import type { ChapterContext } from "./chapter-draft";
 import { AiProviderError, type AiProvider } from "./types";
 
@@ -207,7 +207,10 @@ const MarkingReply = z.object({
   ),
 });
 
-export function markingInstructions(chapter: ChapterContext, answers: AnswerToMark[]): string {
+/** What is being marked: a chapter's test, or a board-style paper named by `paperName`. */
+export type MarkingContext = ChapterContext & { paperName?: string };
+
+export function markingInstructions(chapter: MarkingContext, answers: AnswerToMark[]): string {
   let photoNumber = 0;
   const list = answers
     .map((a, i) => {
@@ -230,8 +233,12 @@ ${a.answer.slice(0, 5000) || "(nothing typed)"}
 >>>${photoNote}`;
     })
     .join("\n\n");
-  return `You are a fair, encouraging ${chapter.board} Class ${chapter.grade} ${chapter.subject} examiner marking a chapter test (Chapter ${chapter.chapterNumber}, "${chapter.chapterTitle}") the way a school teacher marks a paper.
-
+  const what = chapter.paperName
+    ? `a board-style practice paper ("${chapter.paperName}") the way a CBSE board examiner marks`
+    : `a chapter test (Chapter ${chapter.chapterNumber}, "${chapter.chapterTitle}") the way a school teacher marks a paper`;
+  const maths = isMathsSubject(chapter.subject) ? `\n${MATHS_MARKING_RULES}\n` : "";
+  return `You are a fair, encouraging ${chapter.board} Class ${chapter.grade} ${chapter.subject} examiner marking ${what}.
+${maths}
 For each answer, return its answer_number, and for every point of its marking scheme the marks you award for that point (0 up to the point's marks, in whole or half marks) with a short comment, plus feedback.
 - Give a point's marks when the student's answer shows the idea, in any words. Don't require the model answer's wording, and ignore spelling and grammar mistakes.
 - Give half marks when a point is partly there. For numericals, give the method marks even when the final answer is wrong.
@@ -247,7 +254,7 @@ ${list}`;
 /** Mark typed answers. Each answer's marks are clamped to its scheme, whatever the AI says. */
 export async function markWrittenAnswers(
   provider: AiProvider,
-  chapter: ChapterContext,
+  chapter: MarkingContext,
   answers: AnswerToMark[],
 ): Promise<Map<string, WrittenMark>> {
   if (answers.length === 0) return new Map();
