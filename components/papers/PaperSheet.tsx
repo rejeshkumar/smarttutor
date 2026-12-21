@@ -7,19 +7,12 @@ import { AnswerPhotos, type Photo, type PhotoActions } from "@/components/exam/A
 import { Icon } from "@/components/ui/Icon";
 import { clock, secondsLeft } from "@/lib/exam/paper";
 import { blueprintFor, generalInstructions, isPaperSize } from "@/lib/papers/blueprint";
-import { groupBySection, itemLabel, orKey, type PaperItem, type PaperView } from "@/lib/papers/paper";
+import { groupBySection, itemLabel, orKey, type PaperItem, type PaperLayout, type PaperView } from "@/lib/papers/paper";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 
 const LETTERS = ["A", "B", "C", "D"];
 const SAVE_DELAY_MS = 1500;
 const PHOTO_ACTIONS: PhotoActions = { add: addPaperPhoto, remove: removePaperPhoto };
-const SECTION_NAMES: Record<string, string> = {
-  A: "Multiple choice",
-  B: "Very short answer",
-  C: "Short answer",
-  D: "Long answer",
-  E: "Case study",
-};
 
 type Props = {
   paperId: string;
@@ -30,16 +23,19 @@ type Props = {
   /** False for a parent looking at a paper their child sits on their own login. */
   canSit: boolean;
   studentName: string;
+  /** Section names and general instructions saved with the paper (older Maths papers have none). */
+  layout?: PaperLayout;
 };
 
 type Stage = "intro" | "loading" | "paper" | "handing-in" | "marking";
 
 /**
  * Sitting a board-style paper: the intro with the board's general instructions, then the paper
- * in Sections A to E with internal choices and case studies. Answers save as the learner writes
+ * in its sections (A to E for Maths; Biology, Chemistry and Physics for Science) with internal
+ * choices and case studies. Answers save as the learner writes
  * (and on this device in case the connection drops); the paper is handed in when time is up.
  */
-export function PaperSheet({ paperId, title, totalMarks, minutes, started, canSit, studentName }: Props) {
+export function PaperSheet({ paperId, title, totalMarks, minutes, started, canSit, studentName, layout }: Props) {
   const router = useRouter();
   const [stage, setStage] = useState<Stage>("intro");
   const [paper, setPaper] = useState<PaperView | null>(null);
@@ -55,6 +51,7 @@ export function PaperSheet({ paperId, title, totalMarks, minutes, started, canSi
   const backupKey = `st-paper-${paperId}`;
 
   const b = isPaperSize(totalMarks) ? blueprintFor(totalMarks) : null;
+  const instructions = layout?.instructions ?? (b ? generalInstructions(b) : null);
 
   async function open() {
     setStage("loading");
@@ -170,11 +167,11 @@ export function PaperSheet({ paperId, title, totalMarks, minutes, started, canSi
             <Stat label="Maximum marks" value={String(totalMarks)} />
             <Stat label="Time allowed" value={minutes >= 120 ? `${minutes / 60} hours` : `${minutes} min`} />
           </div>
-          {b && (
+          {instructions && (
             <div>
               <p className="text-sm font-semibold">General instructions</p>
               <ol className="mt-1 flex list-decimal flex-col gap-1 pl-5 text-sm text-slate-700">
-                {generalInstructions(b).map((line) => (
+                {instructions.map((line) => (
                   <li key={line}>{line}</li>
                 ))}
                 <li>Type your answers, or write them on paper like in the board exam and add a photo.</li>
@@ -223,7 +220,7 @@ export function PaperSheet({ paperId, title, totalMarks, minutes, started, canSi
     );
   }
 
-  const sections = groupBySection(paper);
+  const sections = groupBySection({ ...paper, layout });
   const isAnswered = (i: PaperItem) =>
     i.kind === "written" ? String(answers[i.id] ?? "").trim().length > 0 || (photos[i.id]?.length ?? 0) > 0 : typeof answers[i.id] === "number";
   const answered = paper.items.filter(isAnswered).length;
@@ -272,33 +269,33 @@ export function PaperSheet({ paperId, title, totalMarks, minutes, started, canSi
             <div className="flex items-baseline justify-between gap-3">
               <h2 id={`sec-${s.id}`} className="text-lg font-bold">
                 Section {s.id}
-                <span className="ml-2 text-sm font-normal text-slate-500">{SECTION_NAMES[s.id]}</span>
+                <span className="ml-2 text-sm font-normal text-slate-500">{s.name}</span>
               </h2>
               <span className="shrink-0 text-sm text-slate-500">{s.marks} marks</span>
             </div>
-            {s.id === "E"
-              ? s.cases.map((c) => (
-                  <article key={c.number} className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-                    <div className="flex gap-3">
-                      <span className="shrink-0 font-semibold text-slate-500">{c.number}.</span>
-                      <div className="flex-1">
-                        <p className="font-semibold">{c.title}</p>
-                        <p className="mt-1 leading-relaxed whitespace-pre-line text-slate-800">{c.stem}</p>
-                      </div>
-                      <span className="shrink-0 self-start rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">4 marks</span>
+            {s.blocks.map(({ number, items, case: c }) =>
+              c ? (
+                <article key={number} className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+                  <div className="flex gap-3">
+                    <span className="shrink-0 font-semibold text-slate-500">{c.number}.</span>
+                    <div className="flex-1">
+                      <p className="font-semibold">{c.title}</p>
+                      <p className="mt-1 leading-relaxed whitespace-pre-line text-slate-800">{c.stem}</p>
                     </div>
-                    {s.items
-                      .filter((i) => i.number === c.number)
-                      .map((i) => (
-                        <Question key={i.id} item={i} {...{ answers, answer, flush, photos, setPhotos, paperId: paper.id }} />
-                      ))}
-                  </article>
-                ))
-              : s.items.map((i) => (
+                    <span className="shrink-0 self-start rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">4 marks</span>
+                  </div>
+                  {items.map((i) => (
+                    <Question key={i.id} item={i} {...{ answers, answer, flush, photos, setPhotos, paperId: paper.id }} />
+                  ))}
+                </article>
+              ) : (
+                items.map((i) => (
                   <article key={i.id} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
                     <Question item={i} {...{ answers, answer, flush, photos, setPhotos, paperId: paper.id }} />
                   </article>
-                ))}
+                ))
+              ),
+            )}
           </section>
         ))}
 

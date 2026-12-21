@@ -8,7 +8,7 @@ import { Icon } from "@/components/ui/Icon";
 import { previewIncludesDrafts } from "@/lib/curriculum/preview";
 import { listCurriculum } from "@/lib/curriculum/repository";
 import { formatMarks, percent } from "@/lib/exam/paper";
-import { isMathsSubject } from "@/lib/exam/subject-style";
+import { isMathsSubject, isScienceSubject } from "@/lib/exam/subject-style";
 import { getActiveStudent, isLearnerAccount, listAccessibleStudents } from "@/lib/students/active";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -53,10 +53,11 @@ async function Papers({ searchParams }: { searchParams: Promise<Record<string, s
       .limit(30),
   ]);
   const subjects = curriculum
-    .filter((v) => isMathsSubject(v.subject))
+    .filter((v) => isMathsSubject(v.subject) || isScienceSubject(v.subject))
     .map((v) => ({
       id: v.id,
       name: v.subject,
+      style: isMathsSubject(v.subject) ? ("maths" as const) : ("science" as const),
       textbook: v.textbook,
       grade: v.grade,
       chapters: v.chapters.map((c) => ({ id: c.id, number: c.chapter_number, title: c.title })),
@@ -67,18 +68,21 @@ async function Papers({ searchParams }: { searchParams: Promise<Record<string, s
       <AppHeader studentId={active?.id} studentName={active?.displayName} showParent={!learner} />
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6">
         <div className="flex flex-col gap-1">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Class {student.gradeLevel} · Maths</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Class {student.gradeLevel} · {subjects.length > 0 ? [...new Set(subjects.map((s) => (s.style === "maths" ? "Maths" : "Science")))].join(" and ") : "Maths and Science"}
+          </p>
           <h1 className="text-2xl font-bold leading-snug">Board-style papers</h1>
           <p className="text-slate-600">
-            A new paper every time, set the way CBSE sets the board exam: Sections A to E, internal choices, case studies, and marking by
-            value points.
+            A new paper every time, set the way CBSE sets the board exam: the board&apos;s sections, internal choices, case studies, and
+            marking by value points.
             {forChild ? ` This paper will be for ${student.displayName} to sit on their own login.` : ""}
           </p>
         </div>
 
         {subjects.length === 0 ? (
           <p className="rounded-2xl border border-slate-200 bg-white p-5 text-slate-700">
-            The Class {student.gradeLevel} Maths book isn&apos;t in SmartTutor yet. Board-style papers will appear here when it is.
+            The Class {student.gradeLevel} Maths and Science books aren&apos;t in SmartTutor yet. Board-style papers will appear here when they
+            are.
           </p>
         ) : (
           <PaperMaker studentId={student.id} subjects={subjects} />

@@ -1,14 +1,14 @@
 import "server-only";
 import { z } from "zod";
-import { ASSERTION_REASON_OPTIONS, type PaperLevel, type SectionId, type Slot } from "@/lib/papers/blueprint";
+import { ASSERTION_REASON_OPTIONS, type PaperLevel, type Slot } from "@/lib/papers/blueprint";
 import { fitMarkingPoints, type MarkingPoint } from "@/lib/exam/paper";
 import { MATHS_NOTATION_RULE } from "@/lib/exam/subject-style";
 import type { BoardPaper, PaperCase, PaperItem, PaperKey } from "@/lib/papers/paper";
 import { AiProviderError, type AiProvider } from "./types";
 
 /**
- * Writing a board-style Maths paper. The paper is split into four requests that run at the same
- * time (Section A; Sections B and C; Section D; Section E) so a full 80-mark paper comes back in
+ * Writing a board-style Maths or Science paper. The paper is split into four requests that run at
+ * the same time (multiple choice; 2- and 3-mark; 5-mark; case studies) so a full 80-mark paper comes back in
  * about the time of one. Each reply is checked: wrong option counts, a marking scheme that can't
  * add up to the question's marks, a missing OR question. Questions that fail are asked for once
  * more; if any are still missing the paper isn't made.
@@ -20,7 +20,9 @@ export type PaperContext = {
   subject: string;
   textbook: string;
   level: PaperLevel;
-  chapters: Array<{ id: string; number: number; title: string; sections: string[] }>;
+  /** Maths (Sections A to E by question type) or Science (sections by Biology, Chemistry, Physics). */
+  style: "maths" | "science";
+  chapters: Array<{ id: string; number: number; title: string; sections: string[]; discipline?: string }>;
 };
 
 // ---------------------------------------------------------------------------
@@ -34,6 +36,7 @@ function levelRule(ctx: PaperContext): string {
 }
 
 export function paperRules(ctx: PaperContext): string {
+  if (ctx.style === "science") return scienceRules(ctx);
   const syllabus = ctx.chapters
     .map((c) => `- Chapter ${c.number}: ${c.title}${c.sections.length ? ` (topics: ${c.sections.join("; ")})` : ""}`)
     .join("\n");
@@ -70,6 +73,56 @@ function slotLines(slots: Slot[], ctx: PaperContext): string {
     })
     .join("\n");
 }
+
+// ---------------------------------------------------------------------------
+// Science (CBSE 086, 2026 papers and marking schemes)
+// ---------------------------------------------------------------------------
+export function scienceRules(ctx: PaperContext): string {
+  const syllabus = ctx.chapters
+    .map(
+      (c) =>
+        `- Chapter ${c.number}: ${c.title}${c.discipline ? ` [${c.discipline}]` : ""}${c.sections.length ? ` (topics: ${c.sections.join("; ")})` : ""}`,
+    )
+    .join("\n");
+  return `You are a CBSE paper setter writing the ${ctx.board} Class ${ctx.grade} Science (code 086) board examination paper, exactly the way the board set the 2026 papers and their marking schemes. The textbook is NCERT "${ctx.textbook}".
+The 2026 paper has three sections by subject (Biology, Chemistry, Physics). About half the marks test competencies: applying ideas to a new situation, reading data, an experiment or a real-life case. The rest test knowing and understanding the NCERT text.
+
+Chapters this paper covers (use only these; each question says which chapter it must test):
+${syllabus}
+
+How CBSE Science board questions look:
+- Use CBSE exam words: state, name, define, give reasons, explain, list, differentiate (two points), write the balanced chemical equation, calculate, identify, predict what happens, draw/describe.
+- Stay within the NCERT text and activities. Use your own wording; don't copy a textbook or past-paper question word for word.
+- Mix the kinds the board uses: a fact or definition, "give reason", an activity or experiment and its observation, a daily-life application (a doctor, a farmer, a kitchen, a lab), a table or data to read, a numerical (Physics: electricity, lenses and mirrors, motion, work and energy, sound; Chemistry: pH or formulae), and chemical equations.
+- The paper has no pictures. When a question needs a figure or a set-up, describe it fully in words (for example "A convex lens of focal length 15 cm; an object is placed 20 cm from it ..." or "In an activity, a student adds zinc granules to dilute HCl in a test tube ..."), never "in the given figure". A question may ask the student to draw a labelled diagram (they can photograph it), but no more than one question in a section, and never in multiple choice.
+- Numericals: numbers that work out cleanly, with SI units. Chemical equations: balanced, with states where it matters.
+- Check every answer yourself before you write it.
+
+Marking schemes, the CBSE way ("value points"): each point is an idea or step an examiner looks for, with its marks in whole or half marks, and the points add up exactly to the question's marks. For example "Correct reason 1", "Balanced chemical equation 1", "Formula ½, substitution ½, answer with unit 1", "Diagram 1, any two labels ½ + ½", "Any two differences 1 + 1". When several right answers exist, say "(any two)" or "(or any other correct example)" in the point. model_answer: what a full-marks student would write, to the point, in simple English.`;
+}
+
+const SCIENCE_MCQ_RULES = `Multiple choice and Assertion-Reason (1 mark each), as in the 2026 Science paper:
+- Each question has exactly 4 options and one right answer. Use the board's kinds: a direct question; "Which of the following ...?"; a statement list "(i) ... (ii) ... (iii) ... (iv) ..." with options like "(i) and (ii)", "(ii) and (iv)"; an observation from an activity; a numerical with a single value.
+- Wrong options should be the misconceptions students really have.
+- working: answer it briefly first (not shown to the student), then write the options so exactly one is right, and give correct_option (0 = first option).
+- explanation: one or two lines the student sees after the paper.
+- Assertion-Reason questions: prompt is two lines, "Assertion (A): ..." and "Reason (R): ...". Leave options as an empty list; the paper prints the standard four options:
+  0 = Both A and R are true and R is the correct explanation of A.
+  1 = Both A and R are true but R is not the correct explanation of A.
+  2 = A is true but R is false.
+  3 = A is false but R is true.
+  Vary which one is right.`;
+
+const SCIENCE_WRITTEN_RULES = `Written questions, as in the 2026 Science paper:
+- 2 marks (very short answer): two points or one short reasoning, for example "Why is transpiration called a necessary evil?", "Write two differences ...", "State the law and give its SI unit", a one-step numerical.
+- 3 marks (short answer): three points, or parts (a), (b), (c) of 1 mark each, a monohybrid cross with ratios, a two-step numerical, a reaction with its balanced equation and type, or "give reasons" for three facts.
+- 5 marks (long answer): parts that build on each other, as on the board paper: explain a process (photosynthesis, the nephron, the reflex arc), identify substances A, B, C from what an activity shows and write their equations, a lens or mirror question with the lens formula and the nature of the image, or a circuit numerical (series/parallel, power, energy cost in units). Parts (i), (ii), (iii) or (a), (b), (c) with their marks.
+- A question "with an internal choice" also gets or_question: a different question of the same marks and difficulty from the same chapter, with its own model answer and marking scheme. Other questions have or_question null.`;
+
+const SCIENCE_CASE_RULES = `Case-based questions (4 marks each), as on the 2026 Science paper:
+- title: a short heading. stem: a passage of 4 to 7 sentences: a real situation, an experiment, a data table or a short news item, with every fact or number the parts need.
+- parts: exactly three, in order: (i) 1 mark, (ii) 1 mark, (iii) 2 marks. Each has its own model answer and marking scheme. Parts test understanding and applying the passage, not just copying it.
+- When the slot says part (iii) has an OR question, give part (iii) an or_question of 2 marks on the same passage; otherwise or_question is null.`;
 
 const SECTION_A_RULES = `Section A, multiple choice (1 mark each):
 - Each question has exactly 4 options and one right answer. Most make the student work something out; wrong options are the answers that common mistakes give.
@@ -255,7 +308,7 @@ export function parseMcqReply(json: unknown, slots: Slot[], ctx: PaperContext): 
       id,
       number: slot.number,
       part: null,
-      section: "A",
+      section: slot.section,
       kind: ar ? "assertion_reason" : "mcq",
       marks: 1,
       chapter: chapterNumber(ctx, slot),
@@ -334,7 +387,7 @@ export function parseCaseReply(json: unknown, slots: Slot[], ctx: PaperContext):
         id,
         number: slot.number,
         part,
-        section: "E",
+        section: slot.section,
         kind: "written",
         marks,
         chapter: chapterNumber(ctx, slot),
@@ -359,13 +412,44 @@ export function parseCaseReply(json: unknown, slots: Slot[], ctx: PaperContext):
 // ---------------------------------------------------------------------------
 // Writing the paper
 // ---------------------------------------------------------------------------
-type Group = { name: string; sections: SectionId[]; rules: string; schema: Record<string, unknown>; parse: typeof parseMcqReply };
+type Group = {
+  name: string;
+  has: (slot: Slot) => boolean;
+  rules: (ctx: PaperContext) => string;
+  schema: Record<string, unknown>;
+  parse: typeof parseMcqReply;
+};
 
+const science = (ctx: PaperContext) => ctx.style === "science";
 const GROUPS: Group[] = [
-  { name: "section_a", sections: ["A"], rules: SECTION_A_RULES, schema: MCQ_SCHEMA, parse: parseMcqReply },
-  { name: "sections_b_c", sections: ["B", "C"], rules: WRITTEN_RULES, schema: WRITTEN_SCHEMA, parse: parseWrittenReply },
-  { name: "section_d", sections: ["D"], rules: WRITTEN_RULES, schema: WRITTEN_SCHEMA, parse: parseWrittenReply },
-  { name: "section_e", sections: ["E"], rules: CASE_RULES, schema: CASE_SCHEMA, parse: parseCaseReply },
+  {
+    name: "section_a",
+    has: (s) => s.kind === "mcq" || s.kind === "assertion_reason",
+    rules: (ctx) => (science(ctx) ? SCIENCE_MCQ_RULES : SECTION_A_RULES),
+    schema: MCQ_SCHEMA,
+    parse: parseMcqReply,
+  },
+  {
+    name: "sections_b_c",
+    has: (s) => s.kind === "written" && s.marks <= 3,
+    rules: (ctx) => (science(ctx) ? SCIENCE_WRITTEN_RULES : WRITTEN_RULES),
+    schema: WRITTEN_SCHEMA,
+    parse: parseWrittenReply,
+  },
+  {
+    name: "section_d",
+    has: (s) => s.kind === "written" && s.marks > 3,
+    rules: (ctx) => (science(ctx) ? SCIENCE_WRITTEN_RULES : WRITTEN_RULES),
+    schema: WRITTEN_SCHEMA,
+    parse: parseWrittenReply,
+  },
+  {
+    name: "section_e",
+    has: (s) => s.kind === "case_study",
+    rules: (ctx) => (science(ctx) ? SCIENCE_CASE_RULES : CASE_RULES),
+    schema: CASE_SCHEMA,
+    parse: parseCaseReply,
+  },
 ];
 
 function done(built: Built, slot: Slot): boolean {
@@ -378,7 +462,7 @@ async function writeGroup(provider: AiProvider, ctx: PaperContext, group: Group,
   // One more try for questions that came back unusable.
   for (let attempt = 0; attempt < 2 && missing.length > 0; attempt++) {
     const json = await provider.generateJson({
-      system: `${paperRules(ctx)}\n\n${group.rules}`,
+      system: `${paperRules(ctx)}\n\n${group.rules(ctx)}`,
       prompt: `Write these questions of the paper, one for each line, with the question number given:\n${slotLines(missing, ctx)}`,
       schema: group.schema,
       schemaName: `board_paper_${group.name}`,
@@ -400,7 +484,7 @@ async function writeGroup(provider: AiProvider, ctx: PaperContext, group: Group,
 export async function writeBoardPaper(provider: AiProvider, ctx: PaperContext, slots: Slot[]): Promise<{ paper: BoardPaper; key: PaperKey }> {
   const parts = await Promise.all(
     GROUPS.map((g) => {
-      const mine = slots.filter((s) => g.sections.includes(s.section));
+      const mine = slots.filter(g.has);
       return mine.length > 0 ? writeGroup(provider, ctx, g, mine) : Promise.resolve<Built>({ items: [], cases: [], key: {} });
     }),
   );

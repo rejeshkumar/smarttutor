@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Buddy } from "@/components/buddy/Buddy";
 import { Icon } from "@/components/ui/Icon";
 import { cheer, primeAudio } from "@/lib/look/feedback";
-import { FACTS, STAGES, TARA_LINES, TIPS, WARM_UPS, progressAt, shuffled } from "@/lib/papers/waiting-fun";
+import { STAGES, TARA_LINES, progressAt, shuffled, waitingFun } from "@/lib/papers/waiting-fun";
 
 type Tab = "warmup" | "fact" | "tip";
 
@@ -18,10 +18,13 @@ const TABS: Array<{ id: Tab; label: string }> = [
  * cheering them on, and quick warm-up sums, maths facts and exam tips to tap through. Nothing is
  * saved; it is only there so the wait feels short and gets the brain going.
  */
-export function WhileYouWait({ marks, seconds }: { marks: number; seconds: number }) {
+export function WhileYouWait({ marks, seconds, style = "maths" }: { marks: number; seconds: number; style?: "maths" | "science" }) {
   // Shuffled once per wait, so each paper brings different puzzles. This only renders after a tap,
   // never on the server, so random order can't cause a hydration mismatch.
-  const [deck] = useState(() => ({ warmUps: shuffled(WARM_UPS), facts: shuffled(FACTS), tips: shuffled(TIPS), lines: shuffled(TARA_LINES) }));
+  const [deck] = useState(() => {
+    const fun = waitingFun(style);
+    return { warmUps: shuffled(fun.warmUps), facts: shuffled(fun.facts), tips: shuffled(fun.tips), lines: shuffled(TARA_LINES) };
+  });
   const [tab, setTab] = useState<Tab>("warmup");
   const [w, setW] = useState(0);
   const [chosen, setChosen] = useState<number | null>(null);

@@ -19,7 +19,16 @@ export type PaperItem = {
   or_prompt: string | null;
 };
 export type PaperCase = { number: number; title: string; stem: string };
-export type BoardPaper = { cases: PaperCase[]; items: PaperItem[] };
+/**
+ * How the paper is laid out, saved with Science papers (Maths papers made before Science came
+ * have none and use the Maths section names): each section's name, and the general instructions.
+ */
+export type PaperLayout = {
+  style: "maths" | "science";
+  sections: Array<{ id: SectionId; name: string }>;
+  instructions: string[];
+};
+export type BoardPaper = { cases: PaperCase[]; items: PaperItem[]; layout?: PaperLayout };
 
 export type WrittenKey = {
   model_answer: string;
@@ -60,11 +69,32 @@ const Item = z.object({
   or_prompt: z.string().nullable(),
 });
 const Case = z.object({ number: z.number(), title: z.string(), stem: z.string() });
-const Paper = z.object({ cases: z.array(Case).default([]), items: z.array(Item) });
+const Layout = z.object({
+  style: z.enum(["maths", "science"]),
+  sections: z.array(z.object({ id: z.enum(["A", "B", "C", "D", "E"]), name: z.string() })),
+  instructions: z.array(z.string()),
+});
+const Paper = z.object({ cases: z.array(Case).default([]), items: z.array(Item), layout: Layout.optional().catch(undefined) });
 
 export function parsePaper(raw: unknown): BoardPaper {
   const p = Paper.safeParse(raw);
-  return p.success ? p.data : { cases: [], items: [] };
+  if (!p.success) return { cases: [], items: [] };
+  const { layout, ...rest } = p.data;
+  return layout ? { ...rest, layout } : rest;
+}
+
+/** The Maths section names, as CBSE prints them. */
+export const MATHS_SECTION_NAMES: Record<SectionId, string> = {
+  A: "Multiple choice",
+  B: "Very short answer",
+  C: "Short answer",
+  D: "Long answer",
+  E: "Case study",
+};
+
+/** A section's name on this paper: "Biology" on a Science paper, "Short answer" on a Maths one. */
+export function sectionName(layout: PaperLayout | undefined, id: SectionId): string {
+  return layout?.sections.find((s) => s.id === id)?.name ?? MATHS_SECTION_NAMES[id];
 }
 
 const KeyEntry = z.union([
@@ -100,19 +130,32 @@ export function itemLabel(item: Pick<PaperItem, "number" | "part">): string {
   return item.part ? `Q${item.number} (${item.part})` : `Q${item.number}`;
 }
 
-/** Sections in order, each with its questions and case studies. */
-export function groupBySection(paper: { items: PaperItem[]; cases: PaperCase[] }) {
+/** One question on the paper as it is printed: a single question, or a case study with its parts. */
+export type PaperBlock = { number: number; items: PaperItem[]; case: PaperCase | null };
+
+/**
+ * Sections in order, each with its questions and case studies. On a Maths paper the case studies
+ * are all in Section E; on a Science paper each subject's section has its own case.
+ */
+export function groupBySection(paper: { items: PaperItem[]; cases: PaperCase[]; layout?: PaperLayout }) {
   const ids: SectionId[] = ["A", "B", "C", "D", "E"];
   return ids
     .map((id) => {
       const items = paper.items.filter((i) => i.section === id);
       const numbers = [...new Set(items.map((i) => i.number))];
+      const blocks: PaperBlock[] = numbers.map((n) => {
+        const parts = items.filter((i) => i.number === n);
+        const isCase = parts.some((i) => i.part !== null);
+        return { number: n, items: parts, case: isCase ? (paper.cases.find((c) => c.number === n) ?? null) : null };
+      });
       return {
         id,
+        name: sectionName(paper.layout, id),
         items,
+        blocks,
         marks: items.reduce((n, i) => n + i.marks, 0),
         questions: numbers.length,
-        cases: id === "E" ? paper.cases.filter((c) => numbers.includes(c.number)) : [],
+        cases: paper.cases.filter((c) => numbers.includes(c.number)),
       };
     })
     .filter((s) => s.items.length > 0);

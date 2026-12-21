@@ -18,13 +18,6 @@ import { createServerSupabase } from "@/lib/supabase/server";
 // Handing in (and "Mark again") marks the written answers with AI in this request.
 export const maxDuration = 300;
 
-const SECTION_NAMES: Record<string, string> = {
-  A: "Multiple choice",
-  B: "Very short answer",
-  C: "Short answer",
-  D: "Long answer",
-  E: "Case study",
-};
 
 export default function PaperPage({ params }: PageProps<"/papers/[paperId]">) {
   return (
@@ -70,6 +63,7 @@ async function Paper({ params }: { params: Promise<{ paperId: string }> }) {
           started={row.started_at !== null}
           canSit={Boolean(canSit)}
           studentName={studentName}
+          layout={parsePaper(row.paper).layout}
         />
       </>
     );
@@ -138,9 +132,9 @@ async function Paper({ params }: { params: Promise<{ paperId: string }> }) {
               {sections.map((s) => (
                 <tr key={s.id} className="border-t border-slate-100">
                   <td className="py-1.5 font-semibold">Section {s.id}</td>
-                  <td className="py-1.5 text-slate-600">{SECTION_NAMES[s.id]}</td>
+                  <td className="py-1.5 text-slate-600">{s.name}</td>
                   <td className="py-1.5 text-right font-medium">
-                    {s.id === "A" || marked ? formatMarks(sectionScore(s.items)) : "–"} / {s.marks}
+                    {s.items.every((i) => i.kind !== "written") || marked ? formatMarks(sectionScore(s.items)) : "–"} / {s.marks}
                   </td>
                 </tr>
               ))}
@@ -152,7 +146,7 @@ async function Paper({ params }: { params: Promise<{ paperId: string }> }) {
           <section key={s.id} className="flex flex-col gap-4" aria-labelledby={`r-${s.id}`}>
             <h2 id={`r-${s.id}`} className="text-lg font-bold">
               Section {s.id}
-              <span className="ml-2 text-sm font-normal text-slate-500">{SECTION_NAMES[s.id]}</span>
+              <span className="ml-2 text-sm font-normal text-slate-500">{s.name}</span>
             </h2>
             {s.items.map((i) => {
               const k = key[i.id];

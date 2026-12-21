@@ -5,12 +5,14 @@ import { makePaper } from "@/app/papers/actions";
 import { Icon } from "@/components/ui/Icon";
 import { WhileYouWait } from "./WhileYouWait";
 import { PAPER_SIZES, blueprintFor, type PaperLevel, type PaperSize } from "@/lib/papers/blueprint";
+import { scienceMixSummary } from "@/lib/papers/science";
 
 type Subject = {
   id: string;
   name: string;
   textbook: string;
   grade: string;
+  style: "maths" | "science";
   chapters: Array<{ id: string; number: number; title: string }>;
 };
 
@@ -20,7 +22,7 @@ const SIZE_NOTE: Record<PaperSize, string> = {
   80: "Full board paper",
 };
 
-/** Pick chapters, marks and (Class 10) Standard or Basic, then the AI sets a new paper. */
+/** Pick a subject, chapters, marks and (Class 10 Maths) Standard or Basic, then the AI sets a new paper. */
 export function PaperMaker({ studentId, subjects }: { studentId: string; subjects: Subject[] }) {
   const router = useRouter();
   const [subjectId, setSubjectId] = useState(subjects[0].id);
@@ -66,7 +68,7 @@ export function PaperMaker({ studentId, subjects }: { studentId: string; subject
     setError(result.error);
   }
 
-  if (busy) return <WhileYouWait marks={marks} seconds={seconds} />;
+  if (busy) return <WhileYouWait marks={marks} seconds={seconds} style={subject.style} />;
 
   return (
     <section className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="make-heading">
@@ -75,23 +77,29 @@ export function PaperMaker({ studentId, subjects }: { studentId: string; subject
       </h2>
 
       {subjects.length > 1 && (
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Book
-          <select
-            value={subjectId}
-            onChange={(e) => {
-              setSubjectId(e.target.value);
-              setPicked([]);
-            }}
-            className="h-11 rounded-xl border border-slate-300 bg-white px-3"
-          >
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-sm font-semibold">Subject</legend>
+          <div className="grid grid-cols-2 gap-2" role="radiogroup">
             {subjects.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name} ({s.textbook})
-              </option>
+              <button
+                key={s.id}
+                type="button"
+                role="radio"
+                aria-checked={s.id === subject.id}
+                onClick={() => {
+                  setSubjectId(s.id);
+                  setPicked([]);
+                }}
+                className={`flex flex-col items-center rounded-xl border-2 px-2 py-2.5 ${
+                  s.id === subject.id ? "border-brand-600 bg-brand-50" : "border-slate-200 hover:border-slate-300"
+                }`}
+              >
+                <span className="font-bold">{s.name}</span>
+                {s.textbook !== s.name && <span className="text-xs text-slate-500">{s.textbook}</span>}
+              </button>
             ))}
-          </select>
-        </label>
+          </div>
+        </fieldset>
       )}
 
       <fieldset className="flex flex-col gap-2">
@@ -148,12 +156,14 @@ export function PaperMaker({ studentId, subjects }: { studentId: string; subject
           ))}
         </div>
         <p className="text-xs text-slate-500">
-          {b.sections.map((s) => `${s.id}: ${s.count} × ${s.marks}`).join(" · ")}
+          {subject.style === "science"
+            ? `Biology, Chemistry and Physics sections as on the board paper · ${scienceMixSummary(marks)}`
+            : b.sections.map((s) => `${s.id}: ${s.count} × ${s.marks}`).join(" · ")}
           {picked.length > 1 ? " · marks shared between chapters by the CBSE weightage" : ""}
         </p>
       </fieldset>
 
-      {subject.grade === "10" && (
+      {subject.grade === "10" && subject.style === "maths" && (
         <fieldset className="flex flex-col gap-2">
           <legend className="text-sm font-semibold">3. Paper</legend>
           <div className="grid grid-cols-2 gap-2" role="radiogroup">

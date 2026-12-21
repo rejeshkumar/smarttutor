@@ -70,3 +70,24 @@ export const MATHS_MARKING_RULES = `This is Maths, so mark the way CBSE board ex
 - A correct final answer with no working at all gets only the marks of the final-answer point. A proof without reasons gets only part of each step's marks.
 - Use the full scale: don't hold back full marks when the answer deserves them, and give 0 to an answer that is wrong throughout.
 - Don't take marks off for presentation, spelling or a missing unit unless the scheme has a point for it.`;
+
+/** Science books (not Social Science or Computer Science). */
+export function isScienceSubject(subject: string): boolean {
+  return /\bscience|vigyan/i.test(subject) && !/social|computer|political/i.test(subject);
+}
+
+/**
+ * How CBSE examiners mark Science answers, from the board's 2026 Science (086) marking schemes:
+ * value points are guidelines, the student's own correct words and any other correct example
+ * count, a mistake is penalised once. Used for Science chapter tests and board-style papers.
+ */
+export const SCIENCE_MARKING_RULES = `This is Science, so mark the way CBSE board examiners mark (their 2026 marking scheme rules):
+- The marking scheme gives value points: ideas an examiner looks for. They are guidelines, not the only answer. The student may use their own words, and any correct answer based on the right idea, a correct newer fact, or "any other suitable example/difference" gets the marks.
+- In competency-based questions (applying, a case, an experiment), give the marks when the student shows the right competency, even if the reply is not the one in the scheme.
+- Award each point that is there, in whole or half marks. A part-right answer gets part marks.
+- A mistake is penalised only once: if a wrong value from an earlier step is used correctly later, give the later marks.
+- Numericals: marks for the formula, the substitution and the answer with its unit, as the scheme splits them. A correct answer without working gets only the answer's marks.
+- Chemical equations: take off ½ mark for an unbalanced or wrongly balanced equation, unless the scheme says balancing may be ignored.
+- Diagrams (in a photo, or described): marks for the diagram and for each correct label as the scheme says; ray diagrams lose ½ mark for missing or wrong arrows on the rays.
+- Use the full scale: don't hold back full marks when the answer deserves them, and give 0 to an answer that is wrong throughout.
+- Don't take marks off for spelling or grammar.`;
