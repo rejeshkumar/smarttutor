@@ -226,3 +226,25 @@ describe("instructions", () => {
     expect(science).toContain("chapter test (Chapter 2");
   });
 });
+
+describe("Class 9 Ganita Manjari chapter weights", () => {
+  const titles = [
+    "Orienting Yourself: The Use of Coordinates",
+    "Introduction to Linear Polynomials",
+    "The World of Numbers",
+    "Exploring Algebraic Identities",
+    "I’m Up and Down, and Round and Round",
+    "Measuring Space: Perimeter and Area",
+    "The Mathematics of Maybe: Introduction to Probability",
+    "Predicting What Comes Next: Exploring Sequences and Progressions",
+    "Propositions and their Converses",
+    "How Quantities Combine: Understanding Data",
+    "The World of Algorithms",
+    "Quadrilaterals",
+    "Two Variables, One Line",
+    "Math of Space: Surface Area and Volume",
+  ];
+  it("matches every chapter of the live book to a CBSE unit share", () => {
+    expect(titles.map((t) => chapterWeight("9", t))).toEqual([4, 5, 7, 5, 8, 6, 4, 5, 9, 6, 3, 8, 5, 8]);
+  });
+});
