@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { makePaper } from "@/app/papers/actions";
 import { Icon } from "@/components/ui/Icon";
+import { WhileYouWait } from "./WhileYouWait";
 import { PAPER_SIZES, blueprintFor, type PaperLevel, type PaperSize } from "@/lib/papers/blueprint";
 
 type Subject = {
@@ -65,22 +66,7 @@ export function PaperMaker({ studentId, subjects }: { studentId: string; subject
     setError(result.error);
   }
 
-  if (busy) {
-    return (
-      <section className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-white p-8 text-center" aria-live="polite">
-        <span className="h-10 w-10 animate-spin rounded-full border-4 border-brand-100 border-t-brand-600" aria-hidden />
-        <h2 className="text-lg font-bold">Setting your {marks}-mark paper…</h2>
-        <p className="max-w-md text-sm text-slate-600">
-          {seconds < 20
-            ? "Sharing the marks between your chapters the way CBSE does."
-            : seconds < 45
-              ? "Writing the questions, the OR choices and the case studies, and checking every answer."
-              : "Almost there: writing the marking scheme for each step."}
-        </p>
-        <p className="text-xs text-slate-500">This usually takes under a minute. Please keep this page open.</p>
-      </section>
-    );
-  }
+  if (busy) return <WhileYouWait marks={marks} seconds={seconds} />;
 
   return (
     <section className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="make-heading">
