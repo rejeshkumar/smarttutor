@@ -4,6 +4,12 @@ import { addAnswerPhoto, removeAnswerPhoto } from "@/app/exam/actions";
 import { Icon } from "@/components/ui/Icon";
 
 export type Photo = { path: string; url: string };
+type PhotoResult = { ok: true; photos: Photo[] } | { ok: false; error: string };
+export type PhotoActions = {
+  add: (form: FormData) => Promise<PhotoResult>;
+  remove: (paperId: string, questionId: string, path: string) => Promise<PhotoResult>;
+};
+const CHAPTER_TEST_PHOTOS: PhotoActions = { add: addAnswerPhoto, remove: removeAnswerPhoto };
 
 const MAX_PHOTOS = 3;
 /** Long side of the photo sent to the server: enough to read handwriting, small enough to upload fast. */
@@ -33,12 +39,15 @@ export function AnswerPhotos({
   number,
   photos,
   onChange,
+  actions = CHAPTER_TEST_PHOTOS,
 }: {
   attemptId: string;
   questionId: string;
   number: number;
   photos: Photo[];
   onChange: (photos: Photo[]) => void;
+  /** Where photos are saved: chapter tests by default, or board-style papers. */
+  actions?: PhotoActions;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<"adding" | "removing" | null>(null);
@@ -53,7 +62,7 @@ export function AnswerPhotos({
       form.set("attemptId", attemptId);
       form.set("questionId", questionId);
       form.set("photo", new File([blob], "answer.jpg", { type: blob.type || "image/jpeg" }));
-      const result = await addAnswerPhoto(form);
+      const result = await actions.add(form);
       if (result.ok) onChange(result.photos);
       else setError(result.error);
     } catch {
@@ -67,7 +76,7 @@ export function AnswerPhotos({
   async function remove(path: string) {
     setError(null);
     setBusy("removing");
-    const result = await removeAnswerPhoto(attemptId, questionId, path).catch(() => null);
+    const result = await actions.remove(attemptId, questionId, path).catch(() => null);
     setBusy(null);
     if (result?.ok) onChange(result.photos);
     else setError(result?.error ?? "Couldn't remove the photo. Please try again.");

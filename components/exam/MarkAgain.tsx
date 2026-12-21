@@ -2,12 +2,13 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { markExam } from "@/app/exam/actions";
+import { markPaper } from "@/app/papers/actions";
 
 /**
  * Marks the written answers when the result page opens without marks (the learner closed the
  * tab while marking, or the AI was busy), and offers a button if that fails.
  */
-export function MarkAgain({ attemptId }: { attemptId: string }) {
+export function MarkAgain({ attemptId, kind = "test" }: { attemptId: string; kind?: "test" | "paper" }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -16,7 +17,7 @@ export function MarkAgain({ attemptId }: { attemptId: string }) {
   async function mark() {
     setBusy(true);
     setError(null);
-    const result = await markExam(attemptId).catch(() => ({ ok: false as const, error: "Marking failed. Please try again." }));
+    const result = await (kind === "paper" ? markPaper : markExam)(attemptId).catch(() => ({ ok: false as const, error: "Marking failed. Please try again." }));
     setBusy(false);
     if (result.ok) router.refresh();
     else setError(result.error);
