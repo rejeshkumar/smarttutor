@@ -40,6 +40,7 @@ const ctx: PaperContext = {
   subject: "Mathematics",
   textbook: "Mathematics",
   level: "standard",
+  style: "maths",
   chapters: CLASS_10.map((c) => ({ ...c, sections: [] })),
 };
 
@@ -222,7 +223,8 @@ describe("instructions", () => {
     expect(text).toContain("A mistake is penalised only once");
     expect(text).toContain("Any correct method gets full marks");
     const science = markingInstructions({ ...ctx, subject: "Science", chapterNumber: 2, chapterTitle: "Acids" }, []);
-    expect(science).not.toContain("penalised only once");
+    expect(science).not.toContain("Any correct method gets full marks");
+    expect(science).toContain("This is Science");
     expect(science).toContain("chapter test (Chapter 2");
   });
 });

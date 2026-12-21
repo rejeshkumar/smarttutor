@@ -5,11 +5,12 @@ import { alertOutOfCredit, isOutOfCredit } from "@/lib/ai/credit-alert";
 import { aiProvider } from "@/lib/ai/provider";
 import { AiProviderError } from "@/lib/ai/types";
 import { previewIncludesDrafts } from "@/lib/curriculum/preview";
-import { isMathsSubject } from "@/lib/exam/subject-style";
+import { isMathsSubject, isScienceSubject } from "@/lib/exam/subject-style";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import type { ServerSupabase } from "@/lib/supabase/server";
-import { blueprintFor, chaptersLabel, planSlots, type PaperLevel, type PaperSize } from "./blueprint";
-import { PAPERS_PER_DAY, paperMarks } from "./paper";
+import { blueprintFor, chaptersLabel, generalInstructions, planSlots, type PaperLevel, type PaperSize } from "./blueprint";
+import { MATHS_SECTION_NAMES, PAPERS_PER_DAY, paperMarks, type PaperLayout } from "./paper";
+import { DISCIPLINE_NAMES, planScience, scienceChapter, scienceInstructions } from "./science";
 
 export type MakePaperInput = {
   studentId: string;
@@ -42,7 +43,8 @@ export async function makeBoardPaper(supabase: ServerSupabase, input: MakePaperI
   if (!subject || subject.status === "retired" || (subject.status !== "published" && !includeDrafts)) {
     return { ok: false, error: "That subject wasn't found." };
   }
-  if (!isMathsSubject(subject.subject)) return { ok: false, error: "Board-style papers are for Maths." };
+  const style = isMathsSubject(subject.subject) ? "maths" : isScienceSubject(subject.subject) ? "science" : null;
+  if (!style) return { ok: false, error: "Board-style papers are for Maths and Science." };
   if (subject.grade !== student.grade_level && !includeDrafts) {
     return { ok: false, error: `That book isn't for Class ${student.grade_level}.` };
   }
@@ -71,20 +73,38 @@ export async function makeBoardPaper(supabase: ServerSupabase, input: MakePaperI
     return { ok: false, error: `That's ${PAPERS_PER_DAY} new papers in a day. Finish one of them, or make another tomorrow.` };
   }
 
-  const blueprint = blueprintFor(input.marks);
-  const level: PaperLevel = subject.grade === "10" ? input.level : "standard";
+  const level: PaperLevel = style === "maths" && subject.grade === "10" ? input.level : "standard";
   const paperChapters = chapters.map((c) => ({ id: c.id, number: c.chapter_number, title: c.title }));
-  const slots = planSlots(blueprint, paperChapters, subject.grade);
+  let total: PaperSize;
+  let minutes: number;
+  let slots;
+  let layout: PaperLayout;
+  if (style === "science") {
+    const plan = planScience(input.marks, paperChapters, subject.grade);
+    ({ total, minutes, slots } = plan);
+    layout = { style, sections: plan.sections.map((s) => ({ id: s.id, name: s.name })), instructions: scienceInstructions(plan) };
+  } else {
+    const blueprint = blueprintFor(input.marks);
+    ({ total, minutes } = blueprint);
+    slots = planSlots(blueprint, paperChapters, subject.grade);
+    layout = {
+      style,
+      sections: blueprint.sections.map((s) => ({ id: s.id, name: MATHS_SECTION_NAMES[s.id] })),
+      instructions: generalInstructions(blueprint),
+    };
+  }
   const ctx: PaperContext = {
     board: subject.board,
     grade: subject.grade,
     subject: subject.subject,
     textbook: subject.textbook,
     level,
+    style,
     chapters: chapters.map((c) => ({
       id: c.id,
       number: c.chapter_number,
       title: c.title,
+      ...(style === "science" ? { discipline: DISCIPLINE_NAMES[scienceChapter(subject.grade, c.title).discipline] } : {}),
       sections: [...(c.sections ?? [])].sort((a, b) => a.sequence - b.sequence).map((s) => `${s.section_code} ${s.title}`),
     })),
   };
@@ -101,13 +121,13 @@ export async function makeBoardPaper(supabase: ServerSupabase, input: MakePaperI
     console.error("board paper: AI failed", e);
     return { ok: false, error: "Couldn't make the paper. Please try again." };
   }
-  const total = paperMarks(written.paper.items);
-  if (total !== blueprint.total) {
-    console.error("board paper: marks don't add up", total, blueprint.total);
+  const got = paperMarks(written.paper.items);
+  if (got !== total) {
+    console.error("board paper: marks don't add up", got, total);
     return { ok: false, error: "Couldn't make the full paper. Please try again." };
   }
 
-  const title = `${subject.subject} · ${chaptersLabel(chapters.map((c) => c.chapter_number))} · ${blueprint.total} marks${level === "basic" ? " (Basic)" : ""}`;
+  const title = `${subject.subject} · ${chaptersLabel(chapters.map((c) => c.chapter_number))} · ${total} marks${level === "basic" ? " (Basic)" : ""}`;
   const { data: saved, error } = await admin
     .from("board_style_papers")
     .insert({
@@ -117,9 +137,9 @@ export async function makeBoardPaper(supabase: ServerSupabase, input: MakePaperI
       chapter_ids: chapters.map((c) => c.id),
       title,
       level,
-      total_marks: blueprint.total,
-      duration_minutes: blueprint.minutes,
-      paper: written.paper,
+      total_marks: total,
+      duration_minutes: minutes,
+      paper: { ...written.paper, layout },
     })
     .select("id")
     .single();

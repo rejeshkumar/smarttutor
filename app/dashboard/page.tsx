@@ -26,7 +26,7 @@ import { loadChallengeStatus, loadMotivation, type ChallengeStatus } from "@/lib
 import { celebration, type Motivation } from "@/lib/motivation/summary";
 import { ReadyCard } from "@/components/ready/ReadyCard";
 import { PapersCard } from "@/components/papers/PapersCard";
-import { isMathsSubject } from "@/lib/exam/subject-style";
+import { isMathsSubject, isScienceSubject } from "@/lib/exam/subject-style";
 import { loadReadiness, type Readiness } from "@/lib/ready/load";
 import { AddStudentForm } from "./AddStudentForm";
 import { PlacesPrompt } from "./PlacesPrompt";
@@ -323,7 +323,7 @@ async function Dashboard() {
         {active && challenge && <ChallengeCard status={challenge} />}
         {active && friends && !previewing && <FriendsCard f={friends} />}
         {active && curriculum.length > 0 && <RevisionCard today={revision} />}
-        {active && curriculum.some((v) => isMathsSubject(v.subject)) && <PapersCard />}
+        {active && curriculum.some((v) => isMathsSubject(v.subject) || isScienceSubject(v.subject)) && <PapersCard />}
 
         {active && (
           <section aria-labelledby="chapters" className="flex flex-col gap-4">

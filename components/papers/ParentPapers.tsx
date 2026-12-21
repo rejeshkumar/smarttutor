@@ -11,16 +11,16 @@ export type ParentPaperRow = {
   score: number | null;
 };
 
-/** Parent view: the child's board-style Maths papers, and a button to set a new one. */
+/** Parent view: the child's board-style Maths and Science papers, and a button to set a new one. */
 export function ParentPapers({ childId, childName, papers }: { childId: string; childName: string; papers: ParentPaperRow[] }) {
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="papers-heading">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="papers-heading" className="text-lg font-semibold">
-            Board-style Maths papers
+            Board-style papers
           </h2>
-          <p className="text-sm text-slate-600">Pick chapters and 25, 50 or 80 marks: a new paper set the CBSE way, marked step by step.</p>
+          <p className="text-sm text-slate-600">Maths or Science, chosen chapters, 25, 50 or 80 marks: a new paper set the CBSE way, marked step by step.</p>
         </div>
         <Link
           href={`/papers?student=${childId}`}

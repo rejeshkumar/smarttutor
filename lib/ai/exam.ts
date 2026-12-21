@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { fitMarkingPoints, settleMark, type MarkingPoint, type WrittenMark } from "@/lib/exam/paper";
-import { MATHS_MARKING_RULES, MATHS_WRITTEN_RULES, isMathsSubject } from "@/lib/exam/subject-style";
+import { MATHS_MARKING_RULES, MATHS_WRITTEN_RULES, SCIENCE_MARKING_RULES, isMathsSubject, isScienceSubject } from "@/lib/exam/subject-style";
 import type { ChapterContext } from "./chapter-draft";
 import { AiProviderError, type AiProvider } from "./types";
 
@@ -236,7 +236,11 @@ ${a.answer.slice(0, 5000) || "(nothing typed)"}
   const what = chapter.paperName
     ? `a board-style practice paper ("${chapter.paperName}") the way a CBSE board examiner marks`
     : `a chapter test (Chapter ${chapter.chapterNumber}, "${chapter.chapterTitle}") the way a school teacher marks a paper`;
-  const maths = isMathsSubject(chapter.subject) ? `\n${MATHS_MARKING_RULES}\n` : "";
+  const maths = isMathsSubject(chapter.subject)
+    ? `\n${MATHS_MARKING_RULES}\n`
+    : isScienceSubject(chapter.subject)
+      ? `\n${SCIENCE_MARKING_RULES}\n`
+      : "";
   return `You are a fair, encouraging ${chapter.board} Class ${chapter.grade} ${chapter.subject} examiner marking ${what}.
 ${maths}
 For each answer, return its answer_number, and for every point of its marking scheme the marks you award for that point (0 up to the point's marks, in whole or half marks) with a short comment, plus feedback.

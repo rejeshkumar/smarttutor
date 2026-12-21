@@ -95,3 +95,66 @@ export function shuffled<T>(list: readonly T[], random: () => number = Math.rand
   }
   return out;
 }
+
+// ---------------------------------------------------------------------------
+// Science: the same kinds of things for a Science paper (Class 9 and 10 NCERT).
+// ---------------------------------------------------------------------------
+export const SCIENCE_WARM_UPS: WarmUp[] = [
+  { q: "pH of pure water at room temperature?", options: ["0", "7", "14", "1"], answer: 1, why: "Pure water is neutral: pH 7. Below 7 is acidic, above 7 is basic." },
+  { q: "Which gas turns lime water milky?", options: ["Oxygen", "Hydrogen", "Carbon dioxide", "Nitrogen"], answer: 2, why: "CO₂ + Ca(OH)₂ → CaCO₃ (white, insoluble) + H₂O." },
+  { q: "SI unit of electric current?", options: ["Volt", "Ohm", "Watt", "Ampere"], answer: 3, why: "Current is measured in amperes (A); volt is potential difference, ohm is resistance." },
+  { q: "Where does photosynthesis happen in a leaf cell?", options: ["Mitochondria", "Chloroplast", "Nucleus", "Vacuole"], answer: 1, why: "Chloroplasts hold chlorophyll, which captures light energy." },
+  { q: "The 'powerhouse of the cell' is the…", options: ["Ribosome", "Golgi body", "Mitochondrion", "Lysosome"], answer: 2, why: "Mitochondria release energy from food as ATP." },
+  { q: "Rust is mainly…", options: ["Iron oxide", "Iron sulphide", "Iron carbonate", "Pure iron"], answer: 0, why: "Iron reacts with oxygen and water to form hydrated iron(III) oxide." },
+  { q: "A concave lens always forms an image that is…", options: ["Real and inverted", "Virtual and diminished", "Real and enlarged", "Virtual and enlarged"], answer: 1, why: "A diverging lens gives a virtual, erect, smaller image for any object position." },
+  { q: "V = 12 V, R = 4 Ω. Current I = ?", options: ["48 A", "3 A", "0.33 A", "16 A"], answer: 1, why: "Ohm's law: I = V/R = 12/4 = 3 A." },
+  { q: "Tall (TT) × dwarf (tt) pea plants. The F1 plants are…", options: ["All dwarf", "Half tall, half dwarf", "All tall", "3 tall : 1 dwarf"], answer: 2, why: "Every F1 plant is Tt, and tall (T) is dominant." },
+  { q: "Which is NOT a mixture?", options: ["Air", "Sea water", "Brass", "Distilled water"], answer: 3, why: "Distilled water is a pure compound, H₂O. Brass is an alloy, a mixture of copper and zinc." },
+  { q: "The danger sign of a short circuit is that the current…", options: ["Drops to zero", "Rises sharply", "Changes direction", "Stays the same"], answer: 1, why: "Resistance falls almost to zero, so a very large current flows and the fuse melts." },
+  { q: "Speed of sound is fastest in…", options: ["Air", "Water", "Steel", "Vacuum"], answer: 2, why: "Sound travels fastest in solids, slower in liquids, slower still in gases, and not at all in vacuum." },
+  { q: "Which hormone is called the 'emergency hormone'?", options: ["Insulin", "Thyroxine", "Adrenaline", "Growth hormone"], answer: 2, why: "Adrenaline gets the body ready to face danger: faster heartbeat, more blood to muscles." },
+  { q: "Baking soda is…", options: ["Na₂CO₃", "NaHCO₃", "NaOH", "NaCl"], answer: 1, why: "Sodium hydrogen carbonate. Washing soda is Na₂CO₃·10H₂O." },
+  { q: "Energy flowing to the next trophic level is about…", options: ["1%", "10%", "50%", "90%"], answer: 1, why: "The 10% law: most energy is lost as heat at each level." },
+  { q: "Which part of the eye controls how much light enters?", options: ["Cornea", "Retina", "Iris", "Lens"], answer: 2, why: "The iris changes the size of the pupil." },
+  { q: "Atomic number of carbon?", options: ["12", "4", "6", "8"], answer: 2, why: "Carbon has 6 protons (and mass number 12)." },
+  { q: "A force of 10 N moves a box 3 m in its direction. Work done?", options: ["30 J", "13 J", "3.3 J", "0 J"], answer: 0, why: "W = F × s = 10 × 3 = 30 J." },
+];
+
+export const SCIENCE_FACTS: string[] = [
+  "Your blood vessels, laid end to end, would go around the Earth more than twice.",
+  "C. V. Raman won the Nobel Prize in 1930 for the Raman effect, found with simple equipment in Kolkata.",
+  "The sky is blue because air scatters blue light more than red. At sunset the light travels through more air, so we see the reds.",
+  "Bananas are a little radioactive, thanks to potassium-40. You'd need about ten million at once for it to matter.",
+  "A rainbow is really a full circle. From the ground we only see the top half.",
+  "Gold is so unreactive that gold coins from 2,000 years ago still shine.",
+  "Mendel worked out the laws of heredity with about 28,000 pea plants, decades before anyone knew about DNA.",
+  "Lightning heats the air around it to about 30,000 °C, hotter than the surface of the Sun.",
+  "Diamond and graphite (pencil lead) are both pure carbon. Only the way the atoms join is different.",
+  "A single tree can lift hundreds of litres of water a day from its roots to its leaves, pulled up by transpiration.",
+  "Jagadish Chandra Bose showed over 100 years ago that plants respond to stimuli, with instruments he built himself.",
+  "Sound needs a medium, so space is silent. Astronauts talk by radio.",
+  "Your stomach makes hydrochloric acid with a pH of about 1 to 2. A layer of mucus stops it from digesting the stomach itself.",
+  "Electric eels can make about 600 volts, nearly three times a household socket in India.",
+];
+
+export const SCIENCE_TIPS: string[] = [
+  "Write balanced chemical equations. An unbalanced one loses ½ mark in the board exam.",
+  "Numericals: formula, then values with units, then the answer with its unit. Each step has marks.",
+  "Draw diagrams with a pencil and label them clearly. Labels carry marks of their own.",
+  "Ray diagrams: put arrows on every ray. Missing arrows cost ½ mark.",
+  "\"Give reason\" questions: write the cause, not just the fact. Use \"because\".",
+  "Differences: write them as a table, point against point, the way the marking scheme does.",
+  "Assertion-Reason: check if A is true, then if R is true, then if R really explains A.",
+  "Case-based questions: read the passage once, underline the key facts, then answer part by part.",
+  "In an OR choice, pick the one you can finish completely, not the one that just looks shorter.",
+  "Use NCERT words: examiners look for key terms like 'tropism', 'displacement reaction', 'refractive index'.",
+  "Roughly 2 minutes a mark: a 5-mark question deserves about 10 minutes, a 1-mark MCQ about 1–2.",
+  "Keep 10 minutes at the end to check your answers and any question you skipped.",
+];
+
+/** The warm-ups, facts and tips for a Maths or a Science paper. */
+export function waitingFun(style: "maths" | "science") {
+  return style === "science"
+    ? { warmUps: SCIENCE_WARM_UPS, facts: SCIENCE_FACTS, tips: SCIENCE_TIPS }
+    : { warmUps: WARM_UPS, facts: FACTS, tips: TIPS };
+}
