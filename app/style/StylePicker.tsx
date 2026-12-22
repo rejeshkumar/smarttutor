@@ -74,11 +74,11 @@ export function StylePicker({
         </span>
         <div className="min-w-0">
           <h1 className="text-2xl font-extrabold">Make it yours</h1>
-          <p className="text-white/90">
+          <p className="text-white">
             Level {level} · {levelTitle(level)}
           </p>
           {next && (
-            <p className="mt-1 text-sm text-white/80">
+            <p className="mt-1 text-sm text-white">
               Level {next.level} opens: {next.names.join(", ")}
             </p>
           )}
@@ -188,14 +188,14 @@ export function StylePicker({
           <button
             type="button"
             onClick={() => cheer("right")}
-            className="min-h-10 rounded-xl bg-slate-100 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-200"
+            className="min-h-11 rounded-xl bg-slate-100 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-200"
           >
             Hear a right answer
           </button>
           <button
             type="button"
             onClick={() => cheer("levelUp")}
-            className="min-h-10 rounded-xl bg-slate-100 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-200"
+            className="min-h-11 rounded-xl bg-slate-100 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-200"
           >
             Hear a level-up
           </button>

@@ -111,7 +111,7 @@ export function ChallengePlayer({
           <Icon name="bolt" className="h-12 w-12" />
         </span>
         <h1 className="text-3xl font-extrabold">Daily challenge</h1>
-        <p className="max-w-xs text-white/90">
+        <p className="max-w-xs text-white">
           One question. 60 seconds. Everyone in your class gets the same one today. Faster right answers earn more XP.
         </p>
         <ul className="flex flex-wrap justify-center gap-2 text-sm">
@@ -199,7 +199,7 @@ export function ChallengePlayer({
             <p className="text-2xl font-extrabold text-violet-900">
               {result.correct ? "Nailed it!" : result.chosenOption === null ? "Time's up!" : "Not this time"}
             </p>
-            <span className="st-xp-float rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-3 py-1 font-bold text-white">
+            <span className="st-xp-float rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-3 py-1 font-bold text-[#451a03]">
               +{result.xp} XP
             </span>
           </div>

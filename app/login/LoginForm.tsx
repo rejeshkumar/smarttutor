@@ -32,7 +32,7 @@ export function LoginForm({ next }: { next?: string }) {
       {mode === "signup" && (
         <label className="flex flex-col gap-1 text-sm font-medium">
           Your name (parent or guardian)
-          <input name="displayName" autoComplete="name" className="rounded-md border border-slate-300 px-3 py-2" />
+          <input name="displayName" autoComplete="name" className="h-12 rounded-xl border border-slate-300 px-3" />
         </label>
       )}
       <label className="flex flex-col gap-1 text-sm font-medium">
@@ -43,7 +43,7 @@ export function LoginForm({ next }: { next?: string }) {
           required
           autoCapitalize="none"
           autoComplete={mode === "signin" ? "username" : "email"}
-          className="rounded-md border border-slate-300 px-3 py-2"
+          className="h-12 rounded-xl border border-slate-300 px-3"
         />
       </label>
       {mode !== "forgot" && (
@@ -54,7 +54,7 @@ export function LoginForm({ next }: { next?: string }) {
             required
             minLength={mode === "signup" ? 8 : undefined}
             autoComplete={mode === "signin" ? "current-password" : "new-password"}
-            className="rounded-md border border-slate-300 px-3 py-2"
+            className="h-12 rounded-xl border border-slate-300 px-3"
           />
         </label>
       )}
@@ -66,7 +66,7 @@ export function LoginForm({ next }: { next?: string }) {
             required
             minLength={8}
             autoComplete="new-password"
-            className="rounded-md border border-slate-300 px-3 py-2"
+            className="h-12 rounded-xl border border-slate-300 px-3"
           />
         </label>
       )}
@@ -79,19 +79,19 @@ export function LoginForm({ next }: { next?: string }) {
       <button
         type="submit"
         disabled={pending}
-        className="rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+        className="h-12 rounded-xl bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
       >
         {pending ? "Please wait…" : SUBMIT_LABEL[mode]}
       </button>
       {mode === "signin" && (
-        <button type="button" onClick={() => setMode("forgot")} className="text-sm text-brand-700 underline">
+        <button type="button" onClick={() => setMode("forgot")} className="min-h-11 text-sm text-brand-700 underline">
           Forgot your password?
         </button>
       )}
       <button
         type="button"
         onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
-        className="text-sm text-brand-700 underline"
+        className="min-h-11 text-sm text-brand-700 underline"
       >
         {mode === "signin" ? "New here? Create a family account" : "Back to sign in"}
       </button>

@@ -112,7 +112,7 @@ export function ChapterRow({ c, linked = true }: { c: ChapterReady; linked?: boo
           <span className="text-slate-500">Ch {c.number}.</span> {c.title}
         </span>
         {linked && step.kind !== "keep" ? (
-          <Link href={stepHref(step, c.slug)} className="self-start text-sm font-medium text-brand-700 hover:underline">
+          <Link href={stepHref(step, c.slug)} className="flex min-h-11 items-center self-start text-sm font-medium text-brand-700 hover:underline">
             {stepText(step)}
           </Link>
         ) : (

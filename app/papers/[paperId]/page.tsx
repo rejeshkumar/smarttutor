@@ -97,7 +97,7 @@ async function Paper({ params }: { params: Promise<{ paperId: string }> }) {
     <>
       {header}
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6">
-        <Link href="/papers" className="flex items-center gap-1 text-sm text-brand-700">
+        <Link href="/papers" className="-my-2.5 flex min-h-11 items-center gap-1 self-start text-sm text-brand-700">
           <Icon name="chevronLeft" className="h-4 w-4" /> All papers
         </Link>
         <section className="flex flex-col items-center gap-2 rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-200">
@@ -105,7 +105,7 @@ async function Paper({ params }: { params: Promise<{ paperId: string }> }) {
           {marked && score !== null ? (
             <>
               <p className="text-4xl font-bold">
-                {formatMarks(score)} <span className="text-2xl text-slate-400">/ {row.total_marks}</span>
+                {formatMarks(score)} <span className="text-2xl text-slate-500">/ {row.total_marks}</span>
               </p>
               <p className="font-semibold text-brand-700">
                 {pct}% · Grade {gradeBand(pct)}
@@ -173,7 +173,7 @@ async function Paper({ params }: { params: Promise<{ paperId: string }> }) {
                             {useOr ? "You answered the OR question (B)." : "You answered question (A); there was an OR choice."}
                           </p>
                         )}
-                        <p className="mt-1 text-xs text-slate-400">Chapter {i.chapter}</p>
+                        <p className="mt-1 text-xs text-slate-500">Chapter {i.chapter}</p>
                       </div>
                       <span
                         className={`shrink-0 self-start rounded-full px-2 py-0.5 text-xs font-semibold ${

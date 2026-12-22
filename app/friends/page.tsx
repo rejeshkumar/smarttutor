@@ -38,7 +38,7 @@ async function Friends() {
     <>
       <AppHeader studentName={active.displayName} showAdmin={admin} showParent={!learner} />
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:py-10">
-        <Link href="/dashboard" className="flex items-center gap-1 text-sm font-semibold text-slate-600 hover:text-slate-900">
+        <Link href="/dashboard" className="-my-2.5 flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-slate-600 hover:text-slate-900">
           <Icon name="chevronLeft" className="h-4 w-4" /> Home
         </Link>
         {!f ? (
@@ -94,20 +94,20 @@ function FriendsOn({ f, name }: { f: Extract<FriendsHome, { on: true }>; name: s
   return (
     <>
       <section aria-labelledby="league-title" className="overflow-hidden rounded-3xl border border-amber-200 bg-white shadow-sm">
-        <div className="bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 p-5 text-white">
+        <div className="bg-gradient-to-br from-[#c2410c] via-[#be3a1a] to-[#be123c] p-5 text-white">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h1 id="league-title" className="flex items-center gap-2 text-2xl font-extrabold">
                 <Icon name="trophy" className="h-7 w-7" /> Weekly league
               </h1>
-              <p className="text-sm text-white/90">
+              <p className="text-sm text-white">
                 {dayFmt.format(new Date(f.weekStart))} to {dayFmt.format(weekEnd)} · resets every Monday
               </p>
             </div>
           </div>
           <p className="mt-3 text-lg font-bold">{leagueLine(f.league, daysLeftInWeek(new Date()))}</p>
           {f.lastWeek && (
-            <p className="text-sm text-white/90">
+            <p className="text-sm text-white">
               Last week you came {ordinal(f.lastWeek.place)} of {f.lastWeek.of} with {f.lastWeek.points} points.
             </p>
           )}
@@ -192,7 +192,7 @@ function FriendsOn({ f, name }: { f: Extract<FriendsHome, { on: true }>; name: s
           ),
         )}
         <details className="rounded-3xl border border-dashed border-violet-300 bg-white p-5" open={f.squads.length === 0 && f.friends.length > 0}>
-          <summary className="cursor-pointer font-bold text-violet-700">+ Start a squad</summary>
+          <summary className="min-h-11 cursor-pointer content-center font-bold text-violet-700">+ Start a squad</summary>
           <p className="mt-2 mb-3 text-sm text-slate-600">
             Team up with up to 5 friends. Pick a weekly goal: when everyone hits it, your squad streak grows.
           </p>
@@ -239,12 +239,12 @@ function FriendsOn({ f, name }: { f: Extract<FriendsHome, { on: true }>; name: s
                   {x.name} <span className="font-normal text-slate-500">· Class {x.grade}</span>
                 </span>
                 <details className="relative">
-                  <summary className="cursor-pointer list-none rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100" aria-label={`More for ${x.name}`}>
+                  <summary className="cursor-pointer list-none rounded-lg grid h-11 w-11 place-items-center text-slate-500 hover:bg-slate-100" aria-label={`More for ${x.name}`}>
                     <Icon name="more" className="h-5 w-5" />
                   </summary>
                   <form action={removeFriend} className="absolute right-0 z-10 mt-1 rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
                     <input type="hidden" name="friendshipId" value={x.friendshipId} />
-                    <button className="whitespace-nowrap rounded-lg px-3 py-2 text-sm text-red-700 hover:bg-red-50">Remove friend</button>
+                    <button className="whitespace-nowrap min-h-11 rounded-lg px-3 text-sm text-red-700 hover:bg-red-50">Remove friend</button>
                   </form>
                 </details>
               </li>
@@ -253,7 +253,7 @@ function FriendsOn({ f, name }: { f: Extract<FriendsHome, { on: true }>; name: s
         )}
         <form action={renewCode} className="text-xs text-slate-500">
           Shared your code too widely?{" "}
-          <button className="underline hover:text-slate-800">Get a new code</button> (friends you have stay).
+          <button className="inline-flex min-h-11 items-center underline hover:text-slate-800">Get a new code</button> (friends you have stay).
         </form>
       </section>
     </>
@@ -295,7 +295,7 @@ function LeagueItem({ row, canCheer }: { row: LeagueRow; canCheer: boolean }) {
                 value={c}
                 title={CHEERS[c].label}
                 aria-label={`Send ${row.name} "${CHEERS[c].label}"`}
-                className="grid h-10 w-10 place-items-center rounded-full bg-slate-100 text-lg hover:scale-110 hover:bg-amber-100"
+                className="grid h-11 w-11 place-items-center rounded-full bg-slate-100 text-lg hover:scale-110 hover:bg-amber-100"
               >
                 {CHEERS[c].emoji}
               </button>
@@ -327,7 +327,7 @@ function SquadCard({ squad, invitable }: { squad: Squad; invitable: { studentId:
             <Icon name="flame" className="h-5 w-5" />
             {squad.streak}
           </span>
-          <span className="text-[11px] font-semibold text-slate-500">week streak</span>
+          <span className="text-xs font-semibold text-slate-500">week streak</span>
         </span>
       </header>
       <ul className="flex flex-col gap-2">

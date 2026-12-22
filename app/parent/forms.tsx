@@ -3,9 +3,9 @@ import { useActionState } from "react";
 import { createChildLogin, type FormState, giveConsent, resetChildPassword, sendTestEmail } from "./actions";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 
-const input = "rounded-md border border-slate-300 px-3 py-2";
-const primary = "rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-700 disabled:opacity-60";
-const secondary = "rounded-lg border border-slate-300 bg-white px-4 py-2 font-medium hover:bg-slate-50 disabled:opacity-60";
+const input = "h-12 rounded-xl border border-slate-300 bg-white px-3";
+const primary = "min-h-12 rounded-xl bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700 disabled:opacity-60";
+const secondary = "min-h-12 rounded-xl border border-slate-300 bg-white px-4 font-medium hover:bg-slate-50 disabled:opacity-60";
 
 function Status({ state }: { state: FormState }) {
   if (state.error)
@@ -72,12 +72,12 @@ export function ConsentForm({ defaultName }: { defaultName: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(giveConsent, {});
   return (
     <form action={action} className="flex flex-col gap-4">
-      <label className="flex items-start gap-3 text-sm">
-        <input type="checkbox" name="declaredAdultParent" required className="mt-1" />
+      <label className="flex min-h-11 items-start gap-3 text-sm">
+        <input type="checkbox" name="declaredAdultParent" required className="mt-0.5 h-5 w-5 shrink-0" />
         <span>I am over 18 and I am the parent or legal guardian of the children I add to this account.</span>
       </label>
-      <label className="flex items-start gap-3 text-sm">
-        <input type="checkbox" name="agreed" required className="mt-1" />
+      <label className="flex min-h-11 items-start gap-3 text-sm">
+        <input type="checkbox" name="agreed" required className="mt-0.5 h-5 w-5 shrink-0" />
         <span>I have read the notice above and I agree to SmartTutor using my children&apos;s data as it describes.</span>
       </label>
       <label className="flex max-w-sm flex-col gap-1 text-sm font-medium">

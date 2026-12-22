@@ -19,7 +19,7 @@ export function WeekStrip({ days }: { days: { day: string; seconds: number }[] }
           const on = d.seconds >= 60;
           const today = i === days.length - 1;
           return (
-            <li key={d.day} className={`flex flex-1 flex-col items-center gap-1 text-xs ${today ? "font-semibold text-slate-900" : "text-slate-400"}`}>
+            <li key={d.day} className={`flex flex-1 flex-col items-center gap-1 text-xs ${today ? "font-semibold text-slate-900" : "text-slate-600"}`}>
               <span className={`h-2 w-full rounded-full ${on ? "bg-brand-600" : "bg-slate-200"}`} aria-hidden />
               <span aria-hidden>{letter(d.day)}</span>
               <span className="sr-only">

@@ -39,7 +39,7 @@ export function ChallengeCard({ status }: { status: ChallengeStatus }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-lg font-bold">Daily challenge</span>
-        <span className="block text-sm text-white/85">
+        <span className="block text-sm text-white">
           {status.started ? "Your clock is running. Jump back in!" : "60 seconds, one question, same for your whole class. Up to 30 XP."}
         </span>
       </span>

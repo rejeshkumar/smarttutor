@@ -98,7 +98,7 @@ export function WhileYouWait({ marks, seconds, style = "maths" }: { marks: numbe
           {STAGES.map((s, i) => (
             <li
               key={s.label}
-              className={`flex items-center gap-1.5 ${i < stage ? "text-emerald-700" : i === stage ? "font-semibold text-slate-900" : "text-slate-400"}`}
+              className={`flex items-center gap-1.5 ${i < stage ? "text-emerald-700" : i === stage ? "font-semibold text-slate-900" : "text-slate-500"}`}
             >
               {i < stage ? (
                 <Icon name="check" className="h-3.5 w-3.5 shrink-0" />
@@ -167,7 +167,7 @@ export function WhileYouWait({ marks, seconds, style = "maths" }: { marks: numbe
                         : state === "wrong"
                           ? "border-rose-400 bg-rose-50 text-rose-800"
                           : state === "dim"
-                            ? "border-slate-200 bg-white text-slate-400"
+                            ? "border-slate-200 bg-white text-slate-500"
                             : "border-slate-200 bg-white hover:border-brand-400"
                     }`}
                   >

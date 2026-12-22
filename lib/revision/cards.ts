@@ -96,10 +96,10 @@ export function setLine(right: number, total: number): string {
 
 /** Colours for a card by subject, matching the subject tabs (Science teal, Maths violet). */
 export function cardTheme(subject: string, kind: RevisionCard["kind"]): string {
-  if (kind === "flash") return "from-amber-400 via-orange-500 to-rose-500";
-  if (kind === "word") return "from-sky-500 via-blue-600 to-indigo-700";
+  if (kind === "flash") return "from-[#c2410c] via-[#be3a1a] to-[#be123c]";
+  if (kind === "word") return "from-[#0369a1] via-[#1d4ed8] to-[#4338ca]";
   const s = subject.toLowerCase();
-  if (s.includes("math")) return "from-violet-500 via-violet-600 to-indigo-700";
-  if (s.includes("science")) return "from-teal-500 via-teal-600 to-cyan-700";
+  if (s.includes("math")) return "from-[#6d28d9] via-[#5b21b6] to-[#3730a3]";
+  if (s.includes("science")) return "from-[#0f766e] via-[#0d6d72] to-[#155e75]";
   return "from-brand-600 via-indigo-600 to-indigo-800";
 }

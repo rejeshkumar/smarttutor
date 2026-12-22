@@ -2,15 +2,18 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { isAdmin } from "@/lib/admin/auth";
 import { CONSENT_NOTICE_VERSION } from "@/lib/parent/consent";
+import { requireParentOpen } from "@/lib/parent/gate";
 import { listAccessibleStudents } from "@/lib/students/active";
 import { createServerSupabase } from "@/lib/supabase/server";
 
-/** What both Parent pages need: the signed-in parent's children and family settings. */
-export async function loadParentContext() {
+/** What both Parent pages need: the signed-in parent's children and family settings. Asks for the PIN first if one is set. */
+export async function loadParentContext(path: string) {
   const supabase = await createServerSupabase();
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims?.sub;
   if (!userId) redirect("/login");
+
+  const gate = await requireParentOpen(supabase, path);
 
   const [students, links, admin, family] = await Promise.all([
     listAccessibleStudents(supabase),
@@ -24,6 +27,7 @@ export async function loadParentContext() {
   const consent = family.data?.consent_status ?? "pending";
   return {
     supabase,
+    gate,
     admin,
     children,
     family: family.data,

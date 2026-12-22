@@ -13,6 +13,7 @@ import { ParentReady } from "@/components/ready/ParentReady";
 import { loadReadiness, type Readiness } from "@/lib/ready/load";
 import type { StudentSummary } from "@/lib/students/active";
 import { loadParentContext } from "./context";
+import { PinPrompt } from "./pin-ui";
 import { ChapterTests, ParentTabs, ProgressBar, QuickChecks, SetupCard, TalkPoints, WeekStrip } from "./ui";
 
 type SearchParams = Promise<{ child?: string }>;
@@ -27,8 +28,9 @@ export default function ParentPage({ searchParams }: { searchParams: SearchParam
 
 async function ParentProgress({ searchParams }: { searchParams: SearchParams }) {
   await io(); // "last active", this week and the revision plan depend on the current time
-  const [{ child: picked }, ctx] = await Promise.all([searchParams, loadParentContext()]);
-  const { supabase, admin, children, family, consent, consentCurrent } = ctx;
+  const { child: picked } = await searchParams;
+  const ctx = await loadParentContext(picked ? `/parent?child=${picked}` : "/parent");
+  const { supabase, gate, admin, children, family, consent, consentCurrent } = ctx;
   const child = children.find((c) => c.id === picked) ?? children[0];
   const now = new Date();
   const [report, attempts, tests, ready, papers] = child
@@ -61,8 +63,9 @@ async function ParentProgress({ searchParams }: { searchParams: SearchParams }) 
     <>
       <AppHeader showAdmin={admin} />
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
-        <ParentTabs current="progress" />
+        <ParentTabs current="progress" locks={gate.hasPin} />
         {family && !consentCurrent && <SetupCard again={consent === "granted"} hasChild={children.length > 0} />}
+        {family && consentCurrent && <PinPrompt gate={gate} />}
 
         {children.length === 0 ? (
           <p className="text-slate-600">
@@ -106,14 +109,14 @@ function ChildPicker({ kids, selected }: { kids: StudentSummary[]; selected: str
           key={c.id}
           href={`/parent?child=${c.id}`}
           aria-current={c.id === selected ? "true" : undefined}
-          className={`rounded-full border px-4 py-2 text-sm font-semibold ${
+          className={`flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold ${
             c.id === selected ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 bg-white text-slate-700 hover:border-slate-400"
           }`}
         >
           {c.displayName} · Grade {c.gradeLevel}
         </Link>
       ))}
-      <Link href="/dashboard" className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700 hover:border-slate-400">
+      <Link href="/dashboard" className="flex min-h-11 items-center rounded-full border border-slate-300 bg-white px-4 text-sm text-slate-700 hover:border-slate-400">
         + Add a child
       </Link>
     </div>
@@ -228,7 +231,7 @@ function ChildProgress({
             </div>
             <ProgressBar done={done} total={total} label={`${subject.label} pages done`} />
             <details className="group">
-              <summary className="cursor-pointer font-medium text-brand-700">{subject.chapters.length === 1 ? "See the chapter" : `See all ${subject.chapters.length} chapters`}</summary>
+              <summary className="flex min-h-11 cursor-pointer items-center font-medium text-brand-700">{subject.chapters.length === 1 ? "See the chapter" : `See all ${subject.chapters.length} chapters`}</summary>
               <ul className="mt-3 flex flex-col divide-y divide-slate-100 text-sm">
                 {subject.chapters.map((ch) => (
                   <li key={ch.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
