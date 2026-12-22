@@ -1,5 +1,6 @@
 import type { BankChapter } from "./define";
 import { MATHS_9 } from "./maths-9";
+import { SCIENCE_9 } from "./science-9";
 
 /**
  * The saved question bank: papers for these books are put together from it at once, with no AI
@@ -8,7 +9,10 @@ import { MATHS_9 } from "./maths-9";
  */
 type BankBook = { code: string; grade: string; style: "maths" | "science"; chapters: BankChapter[] };
 
-export const BANK_BOOKS: BankBook[] = [{ code: "m9", grade: "9", style: "maths", chapters: MATHS_9 }];
+export const BANK_BOOKS: BankBook[] = [
+  { code: "m9", grade: "9", style: "maths", chapters: MATHS_9 },
+  { code: "s9", grade: "9", style: "science", chapters: SCIENCE_9 },
+];
 
 /** A chapter's saved questions, with the code its question ids start with ("m9-3"). */
 export type FoundChapter = { code: string; bank: BankChapter };

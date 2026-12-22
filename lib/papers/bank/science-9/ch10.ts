@@ -1,0 +1,53 @@
+import { ar, caseStudy, mcq, q, type BankChapter } from "../define";
+
+/** Chapter 10: Sound Waves: Characteristics and Applications */
+export const ch10: BankChapter = {
+  match: /sound/i,
+  mcq: [
+    mcq("Sound cannot travel through", "vacuum", "steel", "water", "air", "Sound is a mechanical wave and needs a material medium."),
+    mcq("20 compressions pass a point in 4 seconds. The frequency of the sound wave is", "5 Hz", "80 Hz", "0.2 Hz", "24 Hz", "Frequency = 20/4 = 5 oscillations per second."),
+    mcq("The time period of a sound wave of frequency 500 Hz is", "0.002 s", "500 s", "0.02 s", "2 s", "T = 1/ν = 1/500 = 0.002 s."),
+    mcq("In a sound wave a region where the density of the medium is higher than average is called a", "compression", "rarefaction", "trough", "wavelength", "Particles are crowded together in a compression."),
+    mcq("Sound with a frequency above 20 kHz is called", "ultrasonic", "infrasonic", "audible", "supersonic", "Humans usually hear from 20 Hz to 20 kHz; above this range the sound is ultrasonic."),
+    mcq("In which of these does sound travel the fastest?", "Steel", "Water", "Air", "Hydrogen gas in a balloon", "Sound generally travels fastest in solids, slower in liquids and slowest in gases."),
+    mcq("When the frequency of a sound in air is increased, its wavelength", "decreases", "increases", "stays the same", "becomes zero", "The speed in air stays the same, and speed = wavelength × frequency."),
+    mcq("Sound waves in air are longitudinal because the particles of air vibrate", "parallel to the direction of the wave", "at right angles to the direction of the wave", "in circles", "only upwards", "In a longitudinal wave the vibration is along the direction in which the wave travels."),
+    mcq("A louder sound of the same pitch has a greater", "amplitude", "frequency", "speed", "wavelength", "A wave with a larger amplitude carries more energy and sounds louder."),
+    mcq("The SI unit of frequency is the", "hertz", "metre", "second", "decibel", "1 hertz is one oscillation per second."),
+  ],
+  ar: [
+    ar("Astronauts on the Moon cannot hear each other directly.", "Sound needs a medium to travel.", 0, "The Moon has almost no atmosphere, so there is no medium to carry the sound."),
+    ar("When a sound wave passes through air, the particles of air travel with it to the listener.", "Sound transfers energy through a medium.", 3, "The particles only vibrate about their mean positions. It is the disturbance and its energy that travel."),
+  ],
+  two: [
+    q("A wave of wavelength 3.44 m travels at 344 m/s. Find its frequency and time period.", "ν = v/λ = 344/3.44 = 100 Hz\nT = 1/ν = 1/100 = 0.01 s", "1 100 Hz | 1 0.01 s"),
+    q("In a film a spacecraft explodes in space, and the flash and the bang come at the same time. What are the two mistakes?", "There is no medium in space, so no sound can be heard.\nEven where there is air, light travels much faster than sound, so the flash would be seen before the bang is heard.", "1 No sound in space | 1 Light arrives before sound"),
+    q("Differentiate between an echo and reverberation.", "An echo is a reflected sound heard separately from the original sound (after at least 0.1 s).\nReverberation is the persistence of sound in a hall because of repeated reflections that reach the ear too quickly to be heard separately.", "1 Echo | 1 Reverberation"),
+    q("Why do we see lightning before we hear thunder, though both are produced at the same time?", "Light travels at about 3 × 10⁸ m/s, while sound travels at only about 340 m/s in air.\nSo light reaches us almost at once and sound takes much longer.", "1 Light is much faster than sound | 1 Sound takes longer to reach us"),
+  ],
+  three: [
+    q("A ship sends a sonar signal to the sea bed and gets the echo after 5 s. The speed of ultrasonic waves in sea water is 1525 m/s. Find the depth of the sea there.", "Distance travelled by the signal = 1525 × 5 = 7625 m\nThis is twice the depth.\nDepth = 7625/2 = 3812.5 m (about 3.8 km)", "1 Distance 7625 m | 1 Twice the depth | 1 3812.5 m"),
+    q("Define wavelength, frequency and amplitude of a sound wave, with the SI unit of the first two.", "Wavelength is the distance between two consecutive crests (or troughs). Unit: metre.\nFrequency is the number of density oscillations at a point in one second. Unit: hertz.\nAmplitude is the greatest change in the density of the medium from its average value.", "1 Wavelength | 1 Frequency | 1 Amplitude"),
+    q("The speed of sound in air is 331 m/s at 0 °C and 344 m/s at 22 °C. Find the extra time that sound takes to travel 1720 m at 0 °C compared with 22 °C.", "At 22 °C: t = 1720/344 = 5 s\nAt 0 °C: t = 1720/331 ≈ 5.2 s\nExtra time ≈ 0.2 s", "1 5 s at 22 °C | 1 About 5.2 s at 0 °C | 1 About 0.2 s"),
+    q("Explain how sound travels through air from a vibrating drum to your ear.", "When the drum skin moves outwards it pushes the air near it and makes a compression. When it moves inwards it makes a rarefaction.\nThe air particles collide with those ahead and pass on the disturbance, while they only vibrate about their mean positions.\nCompressions and rarefactions travel to the ear and make the eardrum vibrate.", "1 Compressions and rarefactions formed | 1 Particles pass on the disturbance and only vibrate | 1 Eardrum vibrates"),
+    q("Give three uses of ultrasonic waves.", "To find the depth of the sea or objects under water (sonar).\nTo see organs inside the body or a growing foetus (ultrasound scan).\nTo detect cracks in metal blocks, or to clean hard-to-reach parts, or in parking sensors of cars. (Any three)", "1 First use | 1 Second use | 1 Third use"),
+  ],
+  five: [
+    q("(i) Derive the relation between speed, frequency and wavelength of a sound wave.\n(ii) Humans hear from 20 Hz to 20 kHz. Find the wavelengths of these two sounds in air. (Speed = 344 m/s)\n(iii) What are sounds below 20 Hz called? Name one animal that can hear them.", "(i) A wave travels one wavelength λ in one time period T, so v = λ/T.\nSince ν = 1/T, v = λν.\n(ii) At 20 Hz: λ = 344/20 = 17.2 m\nAt 20,000 Hz: λ = 344/20,000 = 0.0172 m = 1.72 cm\n(iii) Infrasonic sounds; elephants (or whales) can hear them.", "1 v = λ/T | ½ v = λν | 1 17.2 m | 1 0.0172 m | 1½ Infrasonic, with an animal"),
+    q("(i) What is an echo? What is the least distance of a wall for its echo to be heard, if the ear can separate two sounds that are 0.1 s apart? (Speed of sound = 344 m/s)\n(ii) A boy claps in front of a cliff and hears the echo after 3 s. How far is the cliff?\n(iii) How is too much reverberation in a hall reduced?", "(i) An echo is a sound heard again after reflection from a distant surface.\nDistance travelled in 0.1 s = 34.4 m, so the wall must be at least 17.2 m away.\n(ii) Distance = 344 × 3/2 = 516 m\n(iii) By covering the walls and ceiling with materials that absorb sound, such as curtains, carpets or fibre boards.", "1 Meaning of an echo | 1½ 17.2 m | 1½ 516 m | 1 Sound-absorbing materials"),
+    q("Describe the density-distance graph of a sound wave. In your answer:\n(i) say what the crests and troughs stand for,\n(ii) show how wavelength and amplitude are read from it,\n(iii) say how the graph changes for a louder sound of the same frequency,\n(iv) say how it changes for a sound of higher frequency in the same medium.", "(i) The curve rises and falls about the average density. Crests are the points of greatest density (compressions) and troughs of least density (rarefactions).\n(ii) Wavelength is the distance between two consecutive crests; amplitude is the height of a crest above the average density line.\n(iii) The crests are higher and the troughs deeper, but the wavelength is the same.\n(iv) The crests are closer together, because the wavelength is shorter.", "1 Crests and troughs | 1 Wavelength | 1 Amplitude | 1 Louder: greater amplitude | 1 Higher frequency: shorter wavelength"),
+    q("(i) Describe an activity to show that sound needs a medium.\n(ii) Describe an activity to show that sound carries energy.\n(iii) Why does sound become fainter as we move away from its source?", "(i) An electric bell rings inside a closed glass jar. As a pump takes the air out, the sound becomes fainter although the hammer is still seen striking. When air is let in the sound is heard again.\n(ii) Stretch a rubber sheet over a bowl and sprinkle a few grains on it. A loud sound made near it, without touching it, makes the grains jump, because sound energy makes the sheet vibrate.\n(iii) The same energy spreads over a larger area as the wave moves out, so the intensity decreases.", "1 Bell jar set-up | 1 Sound fades as air is removed | 1 Grains on a stretched sheet | 1 Grains jump, so sound has energy | 1 Energy spreads over a larger area"),
+  ],
+  cases: [
+    caseStudy("Parking sensor", "A car has a sensor on its back bumper that sends out ultrasonic waves of 40 kHz. The waves reflect from an obstacle and return to the sensor. The sensor measures the time and starts to beep when the obstacle is 1.2 m away. The speed of sound in air is 345 m/s.",
+      ["Can the driver hear the ultrasonic waves?", "No, because 40 kHz is above the range of human hearing (20 kHz)."],
+      ["Which property of sound does the sensor use?", "Reflection of sound (echolocation)."],
+      ["Find the time between sending and receiving the wave when the beep starts.", "Distance there and back = 2 × 1.2 = 2.4 m\nt = 2.4/345 ≈ 0.007 s", "1 2.4 m | 1 About 0.007 s"],
+      ["Find the wavelength of the waves used.", "λ = v/ν = 345/40,000\n≈ 0.0086 m, or about 0.86 cm", "1 Formula and substitution | 1 About 0.0086 m"]),
+    caseStudy("Two tuning forks", "In a laboratory, tuning fork P makes 256 vibrations in a second and tuning fork Q makes 512. Both are struck with the same force and held in the same room, where the speed of sound is 344 m/s. A student then strikes P again, much harder.",
+      ["Which fork gives the sound with the higher pitch?", "Q, because its frequency is higher."],
+      ["Which of the two sounds travels faster in the room?", "Both travel at the same speed, 344 m/s."],
+      ["Find the wavelength of the sound from P. How does the wavelength of Q compare with it?", "λ of P = 344/256 ≈ 1.34 m\nQ has double the frequency, so its wavelength is half of this, about 0.67 m.", "1 About 1.34 m | 1 Q has half the wavelength"],
+      ["What changes and what stays the same in the sound when P is struck harder?", "The amplitude, and so the loudness, increases.\nThe frequency, wavelength and speed stay the same.", "1 Amplitude or loudness increases | 1 Frequency (or wavelength, speed) unchanged"]),
+  ],
+};
