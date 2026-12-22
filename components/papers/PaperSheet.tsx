@@ -25,6 +25,8 @@ type Props = {
   studentName: string;
   /** Section names and general instructions saved with the paper (older Maths papers have none). */
   layout?: PaperLayout;
+  /** Made from the saved question bank: the written answers are marked at home, not by AI. */
+  fromBank?: boolean;
 };
 
 type Stage = "intro" | "loading" | "paper" | "handing-in" | "marking";
@@ -35,7 +37,7 @@ type Stage = "intro" | "loading" | "paper" | "handing-in" | "marking";
  * choices and case studies. Answers save as the learner writes
  * (and on this device in case the connection drops); the paper is handed in when time is up.
  */
-export function PaperSheet({ paperId, title, totalMarks, minutes, started, canSit, studentName, layout }: Props) {
+export function PaperSheet({ paperId, title, totalMarks, minutes, started, canSit, studentName, layout, fromBank = false }: Props) {
   const router = useRouter();
   const [stage, setStage] = useState<Stage>("intro");
   const [paper, setPaper] = useState<PaperView | null>(null);
@@ -122,11 +124,15 @@ export function PaperSheet({ paperId, title, totalMarks, minutes, started, canSi
       return;
     }
     localStorage.removeItem(backupKey);
+    if (fromBank) {
+      router.refresh();
+      return;
+    }
     setStage("marking");
     // If marking fails (AI busy), the result page offers to mark again.
     await markPaper(paper.id).catch(() => null);
     router.refresh();
-  }, [paper, answers, backupKey, router]);
+  }, [paper, answers, backupKey, router, fromBank]);
 
   const left = paper?.started_at ? secondsLeft(paper.started_at, paper.duration_minutes, now) : 0;
   const handInRef = useRef(handIn);
@@ -175,6 +181,7 @@ export function PaperSheet({ paperId, title, totalMarks, minutes, started, canSi
                   <li key={line}>{line}</li>
                 ))}
                 <li>Type your answers, or write them on paper like in the board exam and add a photo.</li>
+                {fromBank && <li>After you hand in, mark your written answers step by step with the model answers. A parent can help.</li>}
               </ol>
             </div>
           )}

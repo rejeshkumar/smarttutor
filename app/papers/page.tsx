@@ -9,10 +9,12 @@ import { previewIncludesDrafts } from "@/lib/curriculum/preview";
 import { listCurriculum } from "@/lib/curriculum/repository";
 import { formatMarks, percent } from "@/lib/exam/paper";
 import { isMathsSubject, isScienceSubject } from "@/lib/exam/subject-style";
+import { bankChapter } from "@/lib/papers/bank";
+import { bankCounts } from "@/lib/papers/from-bank";
 import { getActiveStudent, isLearnerAccount, listAccessibleStudents } from "@/lib/students/active";
 import { createServerSupabase } from "@/lib/supabase/server";
 
-// Making a paper runs the AI in this request (four requests at once, usually under a minute).
+// Papers on books outside the question bank are written by AI in this request (usually under a minute).
 export const maxDuration = 300;
 
 export default function PapersPage({ searchParams }: PageProps<"/papers">) {
@@ -60,7 +62,10 @@ async function Papers({ searchParams }: { searchParams: Promise<Record<string, s
       style: isMathsSubject(v.subject) ? ("maths" as const) : ("science" as const),
       textbook: v.textbook,
       grade: v.grade,
-      chapters: v.chapters.map((c) => ({ id: c.id, number: c.chapter_number, title: c.title })),
+      chapters: v.chapters.map((c) => {
+        const saved = bankChapter(v.grade, isMathsSubject(v.subject) ? "maths" : "science", c.title);
+        return { id: c.id, number: c.chapter_number, title: c.title, bank: saved ? bankCounts(saved.bank) : null };
+      }),
     }));
 
   return (
