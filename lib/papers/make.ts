@@ -116,7 +116,7 @@ export async function makeBoardPaper(supabase: ServerSupabase, input: MakePaperI
       group: style === "science" ? scienceChapter(subject.grade, c.title).discipline : style,
       ...c.bank!,
     }));
-    written = paperFromBank(slots, sources, countUsed(earlier ?? []));
+    written = paperFromBank(slots, sources, countUsed(earlier ?? []), Math.random, level);
     if (!written) return { ok: false, error: `There aren't enough questions for ${total} marks on ${chapters.length === 1 ? "this chapter" : "these chapters"} yet. Add a chapter or pick fewer marks.` };
   } else {
     const ctx: PaperContext = {

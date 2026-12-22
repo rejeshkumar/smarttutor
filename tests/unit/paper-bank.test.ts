@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ncertBook } from "@/lib/ncert/catalogue";
 import { BANK_BOOKS, bankChapter } from "@/lib/papers/bank";
 import { points } from "@/lib/papers/bank/define";
 import { bankFits } from "@/lib/papers/bank-fit";
@@ -7,9 +8,9 @@ import { bankCounts, countUsed, paperFromBank, type BankSource } from "@/lib/pap
 import { isWrittenKey, markedAtHome, paperMarks, parseKey, parsePaper, settleHomeMarks } from "@/lib/papers/paper";
 import { planScience, scienceChapter } from "@/lib/papers/science";
 
-/** The live Class 9 books' chapter titles. */
+/** The live books' chapter titles, by class and subject. */
 const TITLES: Record<string, string[]> = {
-  maths: [
+  "9 maths": [
     "Orienting Yourself: The Use of Coordinates",
     "Introduction to Linear Polynomials",
     "The World of Numbers",
@@ -25,7 +26,7 @@ const TITLES: Record<string, string[]> = {
     "Two Variables, One Line",
     "Math of Space: Surface Area and Volume",
   ],
-  science: [
+  "9 science": [
     "Exploration: Entering the World of Secondary Science",
     "Cell: The Building Block of Life",
     "Tissues in Action",
@@ -40,9 +41,11 @@ const TITLES: Record<string, string[]> = {
     "Patterns in Life: Diversity and Classification",
     "Earth as a System: Energy, Matter, and Life",
   ],
+  "10 maths": ncertBook("class-10-maths")!.chapters.map((c) => c.title),
+  "10 science": ncertBook("class-10-science")!.chapters.map((c) => c.title),
 };
-const BOOKS = BANK_BOOKS.map((b) => ({ ...b, titles: TITLES[b.style] }));
-const chaptersOf = (style: string): PaperChapter[] => TITLES[style].map((title, i) => ({ id: `${style}${i + 1}`, number: i + 1, title }));
+const BOOKS = BANK_BOOKS.map((b) => ({ ...b, titles: TITLES[`${b.grade} ${b.style}`] }));
+const chaptersOf = (grade: string, style: string): PaperChapter[] => TITLES[`${grade} ${style}`].map((title, i) => ({ id: `${style}${i + 1}`, number: i + 1, title }));
 
 /** A repeatable random number generator, so a failing paper can be made again. */
 function seeded(seed: number) {
@@ -55,13 +58,13 @@ function seeded(seed: number) {
   };
 }
 
-function setUp(style: "maths" | "science", picked: PaperChapter[], size: PaperSize): { slots: Slot[]; sources: BankSource[]; fits: boolean } {
-  const slots = style === "science" ? planScience(size, picked, "9").slots : planSlots(blueprintFor(size), picked, "9");
+function setUp(grade: string, style: "maths" | "science", picked: PaperChapter[], size: PaperSize): { slots: Slot[]; sources: BankSource[]; fits: boolean } {
+  const slots = style === "science" ? planScience(size, picked, grade).slots : planSlots(blueprintFor(size), picked, grade);
   const sources = picked.map((c) => ({
-    ...bankChapter("9", style, c.title)!,
+    ...bankChapter(grade, style, c.title)!,
     id: c.id,
     number: c.number,
-    group: style === "science" ? scienceChapter("9", c.title).discipline : style,
+    group: style === "science" ? scienceChapter(grade, c.title).discipline : style,
   }));
   return { slots, sources, fits: bankFits(slots, sources.map((s) => ({ id: s.id, group: s.group, counts: bankCounts(s.bank) }))) };
 }
@@ -91,9 +94,9 @@ describe.each(BOOKS)("saved questions: Class $grade $style", (book) => {
   });
 
   it("one chapter is enough for 25 and 50 marks, and two 25-mark papers don't repeat a question", () => {
-    for (const c of chaptersOf(book.style)) {
-      expect(setUp(book.style, [c], 50).fits, c.title).toBe(true);
-      const { slots, sources, fits } = setUp(book.style, [c], 25);
+    for (const c of chaptersOf(book.grade, book.style)) {
+      expect(setUp(book.grade, book.style, [c], 50).fits, c.title).toBe(true);
+      const { slots, sources, fits } = setUp(book.grade, book.style, [c], 25);
       expect(fits, c.title).toBe(true);
       const first = paperFromBank(slots, sources, new Map(), seeded(1))!;
       const second = paperFromBank(slots, sources, countUsed([first.paper].map((p) => ({ bank: p.bank }))), seeded(2))!;
@@ -109,7 +112,7 @@ describe.each(BOOKS)("saved questions: Class $grade $style", (book) => {
 
   it("makes whole-book papers of every size that add up and have a full answer key", () => {
     for (const size of PAPER_SIZES) {
-      const { slots, sources, fits } = setUp(book.style, chaptersOf(book.style), size);
+      const { slots, sources, fits } = setUp(book.grade, book.style, chaptersOf(book.grade, book.style), size);
       expect(fits).toBe(true);
       for (let seed = 1; seed <= 20; seed++) {
         const made = paperFromBank(slots, sources, new Map(), seeded(seed))!;
@@ -130,9 +133,9 @@ describe.each(BOOKS)("saved questions: Class $grade $style", (book) => {
 });
 
 describe("paperFromBank", () => {
-  const [c1] = chaptersOf("maths");
+  const [c1] = chaptersOf("9", "maths");
   it("shuffles the options and keeps the key on the right one", () => {
-    const { slots, sources } = setUp("maths", [c1], 25);
+    const { slots, sources } = setUp("9", "maths", [c1], 25);
     const places = new Set<number>();
     for (let seed = 1; seed <= 30; seed++) {
       const { paper, key } = paperFromBank(slots, sources, new Map(), seeded(seed))!;
@@ -147,13 +150,43 @@ describe("paperFromBank", () => {
     expect(places).toEqual(new Set([0, 1, 2, 3]));
   });
   it("says no to a paper one chapter can't fill, in the maker and in the server alike", () => {
-    const { slots, sources, fits } = setUp("maths", [c1], 80);
+    const { slots, sources, fits } = setUp("9", "maths", [c1], 80);
     expect(fits).toBe(false);
     expect(paperFromBank(slots, sources, new Map())).toBeNull();
   });
   it("has no saved chapter for other classes, so those papers are still written by AI", () => {
-    expect(bankChapter("10", "maths", "Quadratic Equations")).toBeNull();
+    expect(bankChapter("8", "maths", "Linear Equations in One Variable")).toBeNull();
     expect(bankChapter("9", "maths", "A chapter we don't know")).toBeNull();
+  });
+});
+
+describe("Maths Basic and Standard", () => {
+  const all = chaptersOf("10", "maths");
+  const harder = (id: string) => {
+    const [, chapter, kind, n] = id.split("-");
+    const stretch = bankChapter("10", "maths", all[Number(chapter) - 1].title)!.bank.stretch!;
+    return stretch[kind as keyof typeof stretch]?.includes(Number(n)) ?? false;
+  };
+  it("marks only questions that exist as harder, and leaves direct ones of every kind", () => {
+    for (const c of all) {
+      const { bank } = bankChapter("10", "maths", c.title)!;
+      for (const kind of ["mcq", "ar", "two", "three", "five"] as const) {
+        const numbers = bank.stretch![kind]!;
+        expect(numbers.every((n) => n >= 1 && n <= bank[kind].length), `${c.title} ${kind}`).toBe(true);
+        expect(numbers.length, `${c.title} ${kind}`).toBeLessThan(bank[kind].length);
+      }
+    }
+  });
+  it("a first Basic paper on the whole book has no harder question; Standard papers do", () => {
+    const { slots, sources } = setUp("10", "maths", all, 80);
+    const count = (level: "basic" | "standard", seed: number) => paperFromBank(slots, sources, new Map(), seeded(seed), level)!.paper.bank!.filter(harder).length;
+    const seeds = Array.from({ length: 20 }, (_, i) => i + 1);
+    expect(seeds.map((s) => count("basic", s))).toEqual(seeds.map(() => 0));
+    expect(seeds.every((s) => count("standard", s) > 0)).toBe(true);
+  });
+  it("Basic still fills a 50-mark paper on one chapter, using the harder questions at the end", () => {
+    const { slots, sources } = setUp("10", "maths", [all[0]], 50);
+    expect(paperFromBank(slots, sources, new Map(), seeded(1), "basic")).not.toBeNull();
   });
 });
 
