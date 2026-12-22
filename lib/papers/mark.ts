@@ -5,11 +5,11 @@ import { markWrittenAnswers, type AnswerToMark } from "@/lib/ai/exam";
 import { aiProvider } from "@/lib/ai/provider";
 import { AiProviderError } from "@/lib/ai/types";
 import { PAID_NOTE, featureRule, mayUse, studentOnPaidPlan } from "@/lib/billing/access";
-import { blankMark, isBlankAnswer, type Marking } from "@/lib/exam/paper";
+import { blankMark, isBlankAnswer, parseMarking, type Marking } from "@/lib/exam/paper";
 import { downloadPhotos, parseAnswerPhotos } from "@/lib/exam/photos";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import type { ServerSupabase } from "@/lib/supabase/server";
-import { answeredOr, isWrittenKey, itemLabel, parseKey, parsePaper } from "./paper";
+import { answeredOr, isWrittenKey, itemLabel, markedAtHome, parseKey, parsePaper, settleHomeMarks } from "./paper";
 
 export type MarkResult = { ok: true } | { ok: false; error: string };
 
@@ -124,5 +124,39 @@ export async function markBoardPaper(supabase: ServerSupabase, paperId: string):
     console.error("board paper marking: save failed", saveError);
     return { ok: false, error: "Couldn't save the marks. Please try again." };
   }
+  return { ok: true };
+}
+
+/**
+ * Save marks given at home with the marking steps, by anyone who may read the paper (the learner,
+ * a parent or a teacher). They can be changed later; marks the AI gave can't be replaced this way.
+ */
+export async function markPaperAtHome(supabase: ServerSupabase, paperId: string, given: Record<string, number[]>): Promise<MarkResult> {
+  const { data: visible } = await supabase.from("board_style_papers").select("id").eq("id", paperId).maybeSingle();
+  if (!visible) return { ok: false, error: "That paper wasn't found." };
+  const admin = createAdminSupabase();
+  if (!admin) return { ok: false, error: "Marking isn't set up on this server yet (SUPABASE_SECRET_KEY is missing)." };
+
+  const [{ data: row }, { data: keyRow }] = await Promise.all([
+    admin.from("board_style_papers").select("id, paper, answers, answer_photos, submitted_at, marked_at, marking, mcq_score").eq("id", paperId).maybeSingle(),
+    admin.from("board_style_paper_keys").select("key").eq("paper_id", paperId).maybeSingle(),
+  ]);
+  if (!row || !keyRow) return { ok: false, error: "Couldn't read the paper. Please try again." };
+  if (!row.submitted_at) return { ok: false, error: "Hand in the paper first." };
+  if (row.marked_at && !markedAtHome(parseMarking(row.marking))) return { ok: false, error: "This paper has already been marked." };
+
+  const marking = settleHomeMarks(parsePaper(row.paper), parseKey(keyRow.key), (row.answers ?? {}) as Record<string, unknown>, parseAnswerPhotos(row.answer_photos), given);
+  const written = Object.values(marking).reduce((n, m) => n + m.awarded, 0);
+  const update = admin
+    .from("board_style_papers")
+    .update({ marking, written_score: written, score: (row.mcq_score ?? 0) + written, marked_at: new Date().toISOString() })
+    .eq("id", paperId);
+  // Only replace what was read above, so marks saved meanwhile (by AI, or on another phone) aren't lost.
+  const { data: saved, error } = await (row.marked_at ? update.eq("marked_at", row.marked_at) : update.is("marked_at", null)).select("id");
+  if (error) {
+    console.error("board paper home marking: save failed", error);
+    return { ok: false, error: "Couldn't save the marks. Please try again." };
+  }
+  if ((saved ?? []).length === 0) return { ok: false, error: "This paper was marked just now somewhere else. Open it again to see the marks." };
   return { ok: true };
 }

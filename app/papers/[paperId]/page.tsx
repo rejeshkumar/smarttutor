@@ -6,11 +6,13 @@ import { z } from "zod";
 import { MarkAgain } from "@/components/exam/MarkAgain";
 import { McqReview, WrittenReview } from "@/components/exam/Review";
 import { AppHeader } from "@/components/layout/AppHeader";
+import { HomeMarkSteps, HomeMarking } from "@/components/papers/HomeMarking";
 import { PaperSheet } from "@/components/papers/PaperSheet";
 import { Icon } from "@/components/ui/Icon";
-import { formatMarks, gradeBand, parseMarking, percent } from "@/lib/exam/paper";
+import { aiProvider } from "@/lib/ai/provider";
+import { formatMarks, gradeBand, isBlankAnswer, parseMarking, percent } from "@/lib/exam/paper";
 import { parseAnswerPhotos, signedPhotoUrls } from "@/lib/exam/photos";
-import { answeredOr, groupBySection, isWrittenKey, parseKey, parsePaper, type PaperItem } from "@/lib/papers/paper";
+import { answeredOr, groupBySection, isWrittenKey, itemLabel, markedAtHome, parseKey, parsePaper, type PaperItem } from "@/lib/papers/paper";
 import { getActiveStudent, isLearnerAccount } from "@/lib/students/active";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -19,15 +21,21 @@ import { createServerSupabase } from "@/lib/supabase/server";
 export const maxDuration = 300;
 
 
-export default function PaperPage({ params }: PageProps<"/papers/[paperId]">) {
+export default function PaperPage({ params, searchParams }: PageProps<"/papers/[paperId]">) {
   return (
     <Suspense fallback={<p className="mx-auto max-w-3xl px-6 py-10 text-slate-500">Loading the paper…</p>}>
-      <Paper params={params} />
+      <Paper params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Paper({ params }: { params: Promise<{ paperId: string }> }) {
+async function Paper({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ paperId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const id = z.uuid().safeParse((await params).paperId);
   if (!id.success) notFound();
   await io(); // sign-in checks and the paper clock depend on the current time
@@ -64,6 +72,7 @@ async function Paper({ params }: { params: Promise<{ paperId: string }> }) {
           canSit={Boolean(canSit)}
           studentName={studentName}
           layout={parsePaper(row.paper).layout}
+          fromBank={parsePaper(row.paper).bank !== undefined}
         />
       </>
     );
@@ -83,26 +92,47 @@ async function Paper({ params }: { params: Promise<{ paperId: string }> }) {
   const photoPaths = parseAnswerPhotos(row.answer_photos);
   const photoUrls = admin && Object.keys(photoPaths).length > 0 ? await signedPhotoUrls(admin, photoPaths) : {};
 
+  // Written answers are marked at home (each step against the model answer) for papers from the
+  // question bank, for any paper when asked (?mark=home), and to change marks given at home.
+  const askedHome = (await searchParams).mark === "home";
+  const atHome = marked && markedAtHome(marking);
+  const homeMarking = marked ? atHome && askedHome : askedHome || paper.bank !== undefined;
+  const chose = (i: PaperItem) => i.or_prompt !== null && answeredOr(answers, i.id);
+  const schemeOf = (i: PaperItem) => {
+    const k = key[i.id];
+    return isWrittenKey(k) ? (chose(i) && k.or ? k.or : k) : undefined;
+  };
+  const wasAnswered = (i: PaperItem) => !isBlankAnswer(answers[i.id]) || (photoPaths[i.id]?.length ?? 0) > 0;
+  const toMark = paper.items.filter((i) => i.kind === "written" && schemeOf(i) && wasAnswered(i));
+
   const sections = groupBySection(paper);
   const gotFor = (i: PaperItem): number | null => {
     if (i.kind !== "written") {
       const k = key[i.id];
       return k && !isWrittenKey(k) ? (answers[i.id] === k.correct_option ? 1 : 0) : null;
     }
-    return marking[i.id]?.awarded ?? null;
+    return homeMarking ? (wasAnswered(i) ? null : 0) : (marking[i.id]?.awarded ?? null);
   };
   const sectionScore = (items: PaperItem[]) => items.reduce((n, i) => n + (gotFor(i) ?? 0), 0);
 
-  return (
-    <>
-      {header}
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6">
+  const result = (
+      <main className={`mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pt-6 sm:px-6 ${homeMarking ? "pb-32" : "pb-6"}`}>
         <Link href="/papers" className="-my-2.5 flex min-h-11 items-center gap-1 self-start text-sm text-brand-700">
           <Icon name="chevronLeft" className="h-4 w-4" /> All papers
         </Link>
         <section className="flex flex-col items-center gap-2 rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-200">
           <p className="text-sm text-slate-500">{row.title}</p>
-          {marked && score !== null ? (
+          {homeMarking ? (
+            <>
+              <p className="text-lg font-semibold">Multiple choice: {row.mcq_score ?? 0} marks</p>
+              <p className="max-w-md text-sm text-slate-600">
+                {toMark.length > 0
+                  ? "Now mark the written answers. Read each model answer, then give every step the marks it earned. A correct step counts even if the final answer is wrong, and any correct method is fine. Ask a parent to check."
+                  : "No written questions were answered, so there is nothing to mark. Save to finish."}
+              </p>
+              {!marked && toMark.length > 0 && aiProvider() !== null && <MarkAgain attemptId={row.id} kind="paper" optional />}
+            </>
+          ) : marked && score !== null ? (
             <>
               <p className="text-4xl font-bold">
                 {formatMarks(score)} <span className="text-2xl text-slate-500">/ {row.total_marks}</span>
@@ -119,12 +149,23 @@ async function Paper({ params }: { params: Promise<{ paperId: string }> }) {
                       ? "Good effort. Read the marking scheme for each answer: the marks are in the steps."
                       : "Keep going. Revise these chapters, then try another paper."}
               </p>
+              {atHome && (
+                <p className="text-sm text-slate-600">
+                  Written answers were marked at home with the marking steps.{" "}
+                  <Link href={`/papers/${row.id}?mark=home`} className="inline-flex min-h-11 items-center font-medium text-brand-700 underline">
+                    Change the marks
+                  </Link>
+                </p>
+              )}
             </>
           ) : (
             <>
               <p className="text-lg font-semibold">Multiple choice: {row.mcq_score ?? 0} marks</p>
               <p className="text-sm text-slate-600">The written answers aren&apos;t marked yet.</p>
               <MarkAgain attemptId={row.id} kind="paper" />
+              <Link href={`/papers/${row.id}?mark=home`} className="flex min-h-11 items-center text-sm font-medium text-brand-700 underline">
+                Mark it yourself with the model answers
+              </Link>
             </>
           )}
           <table className="mt-2 w-full max-w-sm text-left text-sm">
@@ -134,7 +175,7 @@ async function Paper({ params }: { params: Promise<{ paperId: string }> }) {
                   <td className="py-1.5 font-semibold">Section {s.id}</td>
                   <td className="py-1.5 text-slate-600">{s.name}</td>
                   <td className="py-1.5 text-right font-medium">
-                    {s.items.every((i) => i.kind !== "written") || marked ? formatMarks(sectionScore(s.items)) : "–"} / {s.marks}
+                    {s.items.every((i) => i.kind !== "written") || (marked && !homeMarking) ? formatMarks(sectionScore(s.items)) : "–"} / {s.marks}
                   </td>
                 </tr>
               ))}
@@ -152,7 +193,8 @@ async function Paper({ params }: { params: Promise<{ paperId: string }> }) {
               const k = key[i.id];
               const got = gotFor(i);
               const c = i.part === "i" ? paper.cases.find((x) => x.number === i.number) : undefined;
-              const useOr = i.kind === "written" && i.or_prompt !== null && answeredOr(answers, i.id);
+              const useOr = i.kind === "written" && chose(i);
+              const scheme = schemeOf(i);
               return (
                 <div key={i.id} className="flex flex-col gap-3">
                   {c && (
@@ -188,9 +230,10 @@ async function Paper({ params }: { params: Promise<{ paperId: string }> }) {
                     ) : (
                       <WrittenReview
                         answer={typeof answers[i.id] === "string" ? (answers[i.id] as string) : ""}
-                        keyItem={isWrittenKey(k) ? (useOr && k.or ? k.or : k) : undefined}
-                        mark={marking[i.id] ?? null}
+                        keyItem={scheme}
+                        mark={homeMarking ? null : (marking[i.id] ?? null)}
                         photos={photoUrls[i.id] ?? []}
+                        marker={homeMarking && scheme && wasAnswered(i) ? <HomeMarkSteps id={i.id} scheme={scheme.marking_points} /> : undefined}
                       />
                     )}
                   </article>
@@ -207,6 +250,24 @@ async function Paper({ params }: { params: Promise<{ paperId: string }> }) {
           Make another paper
         </Link>
       </main>
+  );
+
+  return (
+    <>
+      {header}
+      {homeMarking ? (
+        <HomeMarking
+          paperId={row.id}
+          questions={toMark.map((i) => ({ id: i.id, label: itemLabel(i), steps: schemeOf(i)!.marking_points.length, marks: i.marks }))}
+          initial={marked ? Object.fromEntries(Object.entries(marking).map(([id, m]) => [id, m.points.map((p) => p.awarded)])) : null}
+          mcqScore={row.mcq_score ?? 0}
+          totalMarks={row.total_marks}
+        >
+          {result}
+        </HomeMarking>
+      ) : (
+        result
+      )}
     </>
   );
 }

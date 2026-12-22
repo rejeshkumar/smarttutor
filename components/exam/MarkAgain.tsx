@@ -8,7 +8,16 @@ import { markPaper } from "@/app/papers/actions";
  * Marks the written answers when the result page opens without marks (the learner closed the
  * tab while marking, or the AI was busy), and offers a button if that fails.
  */
-export function MarkAgain({ attemptId, kind = "test" }: { attemptId: string; kind?: "test" | "paper" }) {
+export function MarkAgain({
+  attemptId,
+  kind = "test",
+  optional = false,
+}: {
+  attemptId: string;
+  kind?: "test" | "paper";
+  /** AI marking is only an extra (the paper is being marked at home): wait to be asked. */
+  optional?: boolean;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,7 +33,7 @@ export function MarkAgain({ attemptId, kind = "test" }: { attemptId: string; kin
   }
 
   useEffect(() => {
-    if (tried.current) return;
+    if (optional || tried.current) return;
     tried.current = true;
     mark();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -35,8 +44,16 @@ export function MarkAgain({ attemptId, kind = "test" }: { attemptId: string; kin
       {busy ? (
         <p className="text-sm text-slate-600">Marking your written answers…</p>
       ) : (
-        <button type="button" onClick={mark} className="h-11 rounded-2xl bg-brand-600 px-5 font-semibold text-white hover:bg-brand-700">
-          Mark my answers
+        <button
+          type="button"
+          onClick={mark}
+          className={
+            optional
+              ? "min-h-11 px-3 text-sm font-medium text-brand-700 underline"
+              : "h-11 rounded-2xl bg-brand-600 px-5 font-semibold text-white hover:bg-brand-700"
+          }
+        >
+          {optional ? "Ask AI to mark it instead" : "Mark my answers"}
         </button>
       )}
       {error && <p className="text-sm text-rose-700">{error}</p>}

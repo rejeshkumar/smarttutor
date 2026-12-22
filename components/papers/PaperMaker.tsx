@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import { makePaper } from "@/app/papers/actions";
 import { Icon } from "@/components/ui/Icon";
 import { WhileYouWait } from "./WhileYouWait";
-import { PAPER_SIZES, blueprintFor, type PaperLevel, type PaperSize } from "@/lib/papers/blueprint";
-import { scienceMixSummary } from "@/lib/papers/science";
+import { PAPER_SIZES, blueprintFor, planSlots, type PaperLevel, type PaperSize } from "@/lib/papers/blueprint";
+import { bankFits, type BankCounts } from "@/lib/papers/bank-fit";
+import { planScience, scienceChapter, scienceMixSummary } from "@/lib/papers/science";
 
 type Subject = {
   id: string;
@@ -13,7 +14,7 @@ type Subject = {
   textbook: string;
   grade: string;
   style: "maths" | "science";
-  chapters: Array<{ id: string; number: number; title: string }>;
+  chapters: Array<{ id: string; number: number; title: string; /** Saved questions, when the chapter is in the question bank. */ bank: BankCounts | null }>;
 };
 
 const SIZE_NOTE: Record<PaperSize, string> = {
@@ -22,7 +23,7 @@ const SIZE_NOTE: Record<PaperSize, string> = {
   80: "Full board paper",
 };
 
-/** Pick a subject, chapters, marks and (Class 10 Maths) Standard or Basic, then the AI sets a new paper. */
+/** Pick a subject, chapters, marks and (Class 10 Maths) Standard or Basic, then get a new paper: at once from the saved question bank, or set by AI. */
 export function PaperMaker({ studentId, subjects }: { studentId: string; subjects: Subject[] }) {
   const router = useRouter();
   const [subjectId, setSubjectId] = useState(subjects[0].id);
@@ -41,6 +42,19 @@ export function PaperMaker({ studentId, subjects }: { studentId: string; subject
     return () => clearInterval(id);
   }, [busy]);
 
+  const chosen = subject.chapters.filter((c) => picked.includes(c.id));
+  // Papers on chapters in the question bank are ready at once and only need enough saved questions.
+  const fromBank = chosen.length > 0 && chosen.every((c) => c.bank !== null);
+  const fits = (size: PaperSize) => {
+    if (!fromBank) return true;
+    const slots = subject.style === "science" ? planScience(size, chosen, subject.grade).slots : planSlots(blueprintFor(size), chosen, subject.grade);
+    return bankFits(
+      slots,
+      chosen.map((c) => ({ id: c.id, counts: c.bank!, group: subject.style === "science" ? scienceChapter(subject.grade, c.title).discipline : subject.style })),
+    );
+  };
+  const tooBig = PAPER_SIZES.filter((m) => !fits(m));
+
   const all = picked.length === subject.chapters.length;
   const b = blueprintFor(marks);
 
@@ -51,6 +65,10 @@ export function PaperMaker({ studentId, subjects }: { studentId: string; subject
   async function make() {
     if (picked.length === 0) {
       setError("Pick at least one chapter.");
+      return;
+    }
+    if (tooBig.includes(marks)) {
+      setError(`Pick more chapters for a ${marks}-mark paper, or choose fewer marks.`);
       return;
     }
     setError(null);
@@ -68,7 +86,7 @@ export function PaperMaker({ studentId, subjects }: { studentId: string; subject
     setError(result.error);
   }
 
-  if (busy) return <WhileYouWait marks={marks} seconds={seconds} style={subject.style} />;
+  if (busy && !fromBank) return <WhileYouWait marks={marks} seconds={seconds} style={subject.style} />;
 
   return (
     <section className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="make-heading">
@@ -161,6 +179,9 @@ export function PaperMaker({ studentId, subjects }: { studentId: string; subject
             : b.sections.map((s) => `${s.id}: ${s.count} × ${s.marks}`).join(" · ")}
           {picked.length > 1 ? " · marks shared between chapters by the CBSE weightage" : ""}
         </p>
+        {tooBig.length > 0 && (
+          <p className="text-sm text-slate-700">Pick more chapters to make a paper of {tooBig.join(" or ")} marks.</p>
+        )}
       </fieldset>
 
       {subject.grade === "10" && subject.style === "maths" && (
@@ -199,9 +220,10 @@ export function PaperMaker({ studentId, subjects }: { studentId: string; subject
       <button
         type="button"
         onClick={make}
-        className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-brand-600 px-6 font-semibold text-white hover:bg-brand-700 sm:self-start"
+        disabled={busy}
+        className="disabled:opacity-60 flex h-12 items-center justify-center gap-2 rounded-2xl bg-brand-600 px-6 font-semibold text-white hover:bg-brand-700 sm:self-start"
       >
-        Make my paper
+        {busy ? "Making your paper…" : "Make my paper"}
         <Icon name="arrowRight" className="h-5 w-5" />
       </button>
     </section>

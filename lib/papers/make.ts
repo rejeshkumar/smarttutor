@@ -9,7 +9,9 @@ import { isMathsSubject, isScienceSubject } from "@/lib/exam/subject-style";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import type { ServerSupabase } from "@/lib/supabase/server";
 import { blueprintFor, chaptersLabel, generalInstructions, planSlots, type PaperLevel, type PaperSize } from "./blueprint";
-import { MATHS_SECTION_NAMES, PAPERS_PER_DAY, paperMarks, type PaperLayout } from "./paper";
+import { bankChapter } from "./bank";
+import { countUsed, paperFromBank } from "./from-bank";
+import { BANK_PAPERS_PER_DAY, MATHS_SECTION_NAMES, PAPERS_PER_DAY, paperMarks, type BoardPaper, type PaperKey, type PaperLayout } from "./paper";
 import { DISCIPLINE_NAMES, planScience, scienceChapter, scienceInstructions } from "./science";
 
 export type MakePaperInput = {
@@ -23,8 +25,9 @@ export type MakePaperResult = { ok: true; id: string } | { ok: false; error: str
 
 /**
  * Make a board-style paper for a learner. The signed-in user must be able to see the learner
- * (the learner, a parent or a teacher: Row Level Security decides). The paper and its answer key
- * are saved with the server secret key.
+ * (the learner, a parent or a teacher: Row Level Security decides). The paper comes from the saved
+ * question bank when it covers the picked chapters, and is written by AI otherwise. The paper and
+ * its answer key are saved with the server secret key.
  */
 export async function makeBoardPaper(supabase: ServerSupabase, input: MakePaperInput): Promise<MakePaperResult> {
   const { data: claims } = await supabase.auth.getClaims();
@@ -60,17 +63,24 @@ export async function makeBoardPaper(supabase: ServerSupabase, input: MakePaperI
 
   const admin = createAdminSupabase();
   if (!admin) return { ok: false, error: "Papers aren't set up on this server yet (SUPABASE_SECRET_KEY is missing)." };
-  const provider = aiProvider();
-  if (!provider) return { ok: false, error: "AI isn't switched on yet. Add GEMINI_API_KEY to the server." };
+
+  // Saved questions for every picked chapter: the paper comes from the bank, with no AI request.
+  const found = chapters.map((c) => ({ id: c.id, number: c.chapter_number, title: c.title, bank: bankChapter(subject.grade, style, c.title) }));
+  const fromBank = found.every((c) => c.bank !== null);
+  const provider = fromBank ? null : aiProvider();
+  if (!fromBank && !provider) return { ok: false, error: "AI isn't switched on yet. Add GEMINI_API_KEY to the server." };
 
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  const { count } = await admin
+  const recent = admin
     .from("board_style_papers")
     .select("id", { count: "exact", head: true })
     .eq("student_id", student.id)
     .gte("created_at", since);
-  if ((count ?? 0) >= PAPERS_PER_DAY) {
-    return { ok: false, error: `That's ${PAPERS_PER_DAY} new papers in a day. Finish one of them, or make another tomorrow.` };
+  // Free papers from the bank don't use up the day's AI papers.
+  const { count } = await (fromBank ? recent : recent.is("paper->bank", null));
+  const perDay = fromBank ? BANK_PAPERS_PER_DAY : PAPERS_PER_DAY;
+  if ((count ?? 0) >= perDay) {
+    return { ok: false, error: `That's ${perDay} new papers in a day. Finish one of them, or make another tomorrow.` };
   }
 
   const level: PaperLevel = style === "maths" && subject.grade === "10" ? input.level : "standard";
@@ -93,33 +103,49 @@ export async function makeBoardPaper(supabase: ServerSupabase, input: MakePaperI
       instructions: generalInstructions(blueprint),
     };
   }
-  const ctx: PaperContext = {
-    board: subject.board,
-    grade: subject.grade,
-    subject: subject.subject,
-    textbook: subject.textbook,
-    level,
-    style,
-    chapters: chapters.map((c) => ({
+  let written: { paper: BoardPaper; key: PaperKey } | null;
+  if (fromBank) {
+    const { data: earlier } = await admin
+      .from("board_style_papers")
+      .select("bank:paper->bank")
+      .eq("student_id", student.id)
+      .eq("curriculum_version_id", subject.id);
+    const sources = found.map((c) => ({
       id: c.id,
-      number: c.chapter_number,
-      title: c.title,
-      ...(style === "science" ? { discipline: DISCIPLINE_NAMES[scienceChapter(subject.grade, c.title).discipline] } : {}),
-      sections: [...(c.sections ?? [])].sort((a, b) => a.sequence - b.sequence).map((s) => `${s.section_code} ${s.title}`),
-    })),
-  };
+      number: c.number,
+      group: style === "science" ? scienceChapter(subject.grade, c.title).discipline : style,
+      ...c.bank!,
+    }));
+    written = paperFromBank(slots, sources, countUsed(earlier ?? []));
+    if (!written) return { ok: false, error: `There aren't enough questions for ${total} marks on ${chapters.length === 1 ? "this chapter" : "these chapters"} yet. Add a chapter or pick fewer marks.` };
+  } else {
+    const ctx: PaperContext = {
+      board: subject.board,
+      grade: subject.grade,
+      subject: subject.subject,
+      textbook: subject.textbook,
+      level,
+      style,
+      chapters: chapters.map((c) => ({
+        id: c.id,
+        number: c.chapter_number,
+        title: c.title,
+        ...(style === "science" ? { discipline: DISCIPLINE_NAMES[scienceChapter(subject.grade, c.title).discipline] } : {}),
+        sections: [...(c.sections ?? [])].sort((a, b) => a.sequence - b.sequence).map((s) => `${s.section_code} ${s.title}`),
+      })),
+    };
 
-  let written;
-  try {
-    written = await writeBoardPaper(provider, ctx, slots);
-  } catch (e) {
-    if (isOutOfCredit(e)) {
-      after(() => alertOutOfCredit(e, "making a board-style paper"));
-      return { ok: false, error: "Making papers is taking a short break. Please try again later today." };
+    try {
+      written = await writeBoardPaper(provider!, ctx, slots);
+    } catch (e) {
+      if (isOutOfCredit(e)) {
+        after(() => alertOutOfCredit(e, "making a board-style paper"));
+        return { ok: false, error: "Making papers is taking a short break. Please try again later today." };
+      }
+      if (e instanceof AiProviderError) return { ok: false, error: e.message };
+      console.error("board paper: AI failed", e);
+      return { ok: false, error: "Couldn't make the paper. Please try again." };
     }
-    if (e instanceof AiProviderError) return { ok: false, error: e.message };
-    console.error("board paper: AI failed", e);
-    return { ok: false, error: "Couldn't make the paper. Please try again." };
   }
   const got = paperMarks(written.paper.items);
   if (got !== total) {

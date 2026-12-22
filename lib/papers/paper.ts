@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MarkingPoints, type MarkingPoint } from "@/lib/exam/paper";
+import { MarkingPoints, blankMark, isBlankAnswer, settleMark, type Marking, type MarkingPoint } from "@/lib/exam/paper";
 import type { SectionId } from "./blueprint";
 
 /** One question (or one part of a case study) as the learner sees it: no answers. */
@@ -28,7 +28,13 @@ export type PaperLayout = {
   sections: Array<{ id: SectionId; name: string }>;
   instructions: string[];
 };
-export type BoardPaper = { cases: PaperCase[]; items: PaperItem[]; layout?: PaperLayout };
+export type BoardPaper = {
+  cases: PaperCase[];
+  items: PaperItem[];
+  layout?: PaperLayout;
+  /** Ids of the saved questions it was made from (lib/papers/bank); missing on papers written by AI. */
+  bank?: string[];
+};
 
 export type WrittenKey = {
   model_answer: string;
@@ -74,13 +80,13 @@ const Layout = z.object({
   sections: z.array(z.object({ id: z.enum(["A", "B", "C", "D", "E"]), name: z.string() })),
   instructions: z.array(z.string()),
 });
-const Paper = z.object({ cases: z.array(Case).default([]), items: z.array(Item), layout: Layout.optional().catch(undefined) });
+const Paper = z.object({ cases: z.array(Case).default([]), items: z.array(Item), layout: Layout.optional().catch(undefined), bank: z.array(z.string()).optional().catch(undefined) });
 
 export function parsePaper(raw: unknown): BoardPaper {
   const p = Paper.safeParse(raw);
   if (!p.success) return { cases: [], items: [] };
-  const { layout, ...rest } = p.data;
-  return layout ? { ...rest, layout } : rest;
+  const { layout, bank, ...rest } = p.data;
+  return { ...rest, ...(layout ? { layout } : {}), ...(bank ? { bank } : {}) };
 }
 
 /** The Maths section names, as CBSE prints them. */
@@ -166,5 +172,40 @@ export function paperMarks(items: PaperItem[]): number {
   return items.reduce((n, i) => n + i.marks, 0);
 }
 
-/** How many new papers one learner may have made per day (each costs an AI request). */
+/** How many new papers one learner may have made by AI per day (each costs an AI request). */
 export const PAPERS_PER_DAY = 5;
+/** The same for papers from the saved question bank, which are free: only there to stop runaway tapping. */
+export const BANK_PAPERS_PER_DAY = 20;
+
+/**
+ * Marks given at home, with the marking steps, instead of by AI: the learner or a parent gives
+ * each step of each written answer its marks. Every step is held to its own marks (in halves),
+ * and a blank answer gets 0 whatever was sent.
+ */
+export function settleHomeMarks(
+  paper: Pick<BoardPaper, "items">,
+  key: PaperKey,
+  answers: Record<string, unknown>,
+  photos: Record<string, string[]>,
+  given: Record<string, number[]>,
+): Marking {
+  const marking: Marking = {};
+  for (const item of paper.items) {
+    const k = key[item.id];
+    if (item.kind !== "written" || !isWrittenKey(k)) continue;
+    const scheme = (item.or_prompt !== null && answeredOr(answers, item.id) && k.or ? k.or : k).marking_points;
+    const blank = isBlankAnswer(answers[item.id]) && !(photos[item.id]?.length > 0);
+    const steps = given[item.id] ?? [];
+    marking[item.id] = {
+      ...(blank ? blankMark(scheme) : settleMark(scheme, steps.map((awarded) => ({ awarded, comment: null })), null)),
+      by: "home",
+    };
+  }
+  return marking;
+}
+
+/** True when the written answers were marked at home, not by AI: those marks can be changed. */
+export function markedAtHome(marking: Marking): boolean {
+  const all = Object.values(marking);
+  return all.length > 0 && all.every((m) => m.by === "home");
+}

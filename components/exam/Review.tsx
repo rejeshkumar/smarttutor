@@ -46,6 +46,7 @@ export function WrittenReview({
   keyItem,
   mark,
   photos,
+  marker,
 }: {
   answer: string;
   keyItem: { model_answer: string; marking_points: unknown } | undefined;
@@ -56,6 +57,8 @@ export function WrittenReview({
     transcript?: string | null;
   } | null;
   photos: string[];
+  /** While the answer is being marked at home: the steps to give marks to, shown under the model answer. */
+  marker?: React.ReactNode;
 }) {
   const scheme = parseMarkingPoints(keyItem?.marking_points);
   return (
@@ -92,7 +95,7 @@ export function WrittenReview({
           {mark.feedback}
         </p>
       )}
-      {scheme.length > 0 && (
+      {!marker && scheme.length > 0 && (
         <div>
           <p className="text-xs font-semibold text-slate-500">Where the marks are</p>
           <ul className="mt-1 flex flex-col gap-1.5">
@@ -131,7 +134,7 @@ export function WrittenReview({
         </div>
       )}
       {keyItem && (
-        <details className="group rounded-xl border border-slate-200">
+        <details className="group rounded-xl border border-slate-200" open={Boolean(marker)}>
           <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 font-semibold text-brand-700">
             <Icon name="chevronRight" className="h-4 w-4 transition group-open:rotate-90" />
             Model answer
@@ -139,6 +142,7 @@ export function WrittenReview({
           <p className="px-3 pb-3 leading-relaxed whitespace-pre-line text-slate-700">{keyItem.model_answer}</p>
         </details>
       )}
+      {marker}
     </div>
   );
 }

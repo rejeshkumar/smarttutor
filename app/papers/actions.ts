@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { isPaperSize } from "@/lib/papers/blueprint";
 import { makeBoardPaper, type MakePaperResult } from "@/lib/papers/make";
-import { markBoardPaper, type MarkResult } from "@/lib/papers/mark";
+import { markBoardPaper, markPaperAtHome, type MarkResult } from "@/lib/papers/mark";
 import { parsePaper } from "@/lib/papers/paper";
 import {
   ANSWER_PHOTO_BUCKET,
@@ -24,7 +24,7 @@ const MakeInput = z.object({
   level: z.enum(["standard", "basic"]),
 });
 
-/** Make a new board-style paper with AI (takes about half a minute to a minute). */
+/** Make a new board-style paper: at once from the saved question bank, or with AI (up to a minute). */
 export async function makePaper(input: unknown): Promise<MakePaperResult> {
   const parsed = MakeInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Pick at least one chapter and the marks." };
@@ -40,6 +40,16 @@ export async function markPaper(paperId: string): Promise<MarkResult> {
   if (!id.success) return { ok: false, error: "That paper wasn't found." };
   const supabase = await createServerSupabase();
   return markBoardPaper(supabase, id.data);
+}
+
+/** Save the marks the learner or a parent gave each step of the written answers. No AI. */
+export async function saveHomeMarks(paperId: string, given: unknown): Promise<MarkResult> {
+  const input = z
+    .object({ id: z.uuid(), given: z.record(z.string().max(10), z.array(z.number().min(0).max(5)).max(8)) })
+    .safeParse({ id: paperId, given });
+  if (!input.success) return { ok: false, error: "Those marks couldn't be saved. Please try again." };
+  const supabase = await createServerSupabase();
+  return markPaperAtHome(supabase, input.data.id, input.data.given);
 }
 
 // ---------------------------------------------------------------------------
