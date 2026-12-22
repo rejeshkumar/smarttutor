@@ -24,7 +24,7 @@ export function ExamDateForm({
   }, {});
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="text-sm font-semibold text-brand-700 hover:underline">
+      <button type="button" onClick={() => setOpen(true)} className="min-h-11 text-sm font-semibold text-brand-700 hover:underline">
         {source === "guess" ? "Set your exam date" : "Change date"}
       </button>
     );

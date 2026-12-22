@@ -12,6 +12,7 @@ import { removeChildLogin, setWeeklyEmail, withdrawConsent } from "../actions";
 import { loadParentContext } from "../context";
 import { CreateLoginForm, ResetPasswordForm, TestEmailButton } from "../forms";
 import { PlacesForm } from "../PlacesForm";
+import { PinSettings } from "../pin-ui";
 import { ParentTabs, SetupCard } from "../ui";
 
 export default function ParentSettingsPage() {
@@ -24,7 +25,7 @@ export default function ParentSettingsPage() {
 
 async function ParentSettings() {
   await io(); // sign-in checks depend on the current time
-  const { supabase, admin, children, family, consent, consentCurrent } = await loadParentContext();
+  const { supabase, gate, admin, children, family, consent, consentCurrent } = await loadParentContext("/parent/settings");
   const friends = family && children.length > 0 ? await loadParentFriends(supabase) : null;
   const usernames = new Map<string, string | null>();
   const schools = new Map<string, string | null>();
@@ -40,7 +41,7 @@ async function ParentSettings() {
     <>
       <AppHeader showAdmin={admin} />
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
-        <ParentTabs current="settings" />
+        <ParentTabs current="settings" locks={gate.hasPin} />
         {family && !consentCurrent && <SetupCard again={consent === "granted"} hasChild={children.length > 0} />}
         {children.length > 0 && (
           <section aria-labelledby="logins" className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-6">
@@ -52,6 +53,7 @@ async function ParentSettings() {
             ))}
           </section>
         )}
+        {family && <PinSettings gate={gate} />}
         {friends && <FriendsSettings f={friends} />}
         {family && (
           <section aria-labelledby="places" className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-6">
@@ -124,12 +126,12 @@ function FriendsSettings({ f }: { f: ParentFriends }) {
                     {x.status === "needs_you" && (
                       <form action={approveFriend}>
                         <input type="hidden" name="friendshipId" value={x.friendshipId} />
-                        <button className="rounded-lg bg-brand-600 px-3 py-1.5 font-semibold text-white hover:bg-brand-700">Okay</button>
+                        <button className="min-h-11 rounded-lg bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700">Okay</button>
                       </form>
                     )}
                     <form action={removeFriend}>
                       <input type="hidden" name="friendshipId" value={x.friendshipId} />
-                      <button className="text-red-700 underline">{x.status === "friends" ? "Remove" : x.status === "needs_you" ? "Decline" : "Cancel"}</button>
+                      <button className="min-h-11 px-1 text-red-700 underline">{x.status === "friends" ? "Remove" : x.status === "needs_you" ? "Decline" : "Cancel"}</button>
                     </form>
                   </li>
                 ))}
@@ -157,7 +159,7 @@ const timeFmt = new Intl.DateTimeFormat("en-IN", {
 function ChildLogin({ child, username, consentGranted }: { child: StudentSummary; username: string | null; consentGranted: boolean }) {
   return (
     <details className="rounded-xl border border-slate-200 px-4 py-3">
-      <summary className="cursor-pointer font-semibold">
+      <summary className="min-h-11 cursor-pointer content-center font-semibold">
         {child.displayName}&apos;s own login{" "}
         <span className="font-normal text-slate-500">· {child.hasOwnLogin ? `username: ${username ?? "set"}` : "none yet"}</span>
       </summary>
@@ -171,7 +173,7 @@ function ChildLogin({ child, username, consentGranted }: { child: StudentSummary
             <ResetPasswordForm studentId={child.id} />
             <form action={removeChildLogin}>
               <input type="hidden" name="studentId" value={child.id} />
-              <button type="submit" className="text-sm text-red-700 underline">
+              <button type="submit" className="min-h-11 text-sm text-red-700 underline">
                 Remove this login (progress is kept)
               </button>
             </form>
@@ -225,7 +227,7 @@ function FamilySettings({
           <span className="text-sm">
             Weekly email is <strong>{weeklyEmail ? "on" : "off"}</strong>.
           </span>
-          <button type="submit" className="text-sm text-brand-700 underline">
+          <button type="submit" className="min-h-11 text-sm text-brand-700 underline">
             Turn {weeklyEmail ? "off" : "on"}
           </button>
         </form>
@@ -242,7 +244,7 @@ function FamilySettings({
               </Link>
             </p>
             <form action={withdrawConsent}>
-              <button type="submit" className="text-sm text-red-700 underline">
+              <button type="submit" className="min-h-11 text-sm text-red-700 underline">
                 Withdraw consent (deletes your children&apos;s own logins and stops weekly emails)
               </button>
             </form>

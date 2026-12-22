@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 
-/** Home: board-style Maths papers, for learners whose class has a Maths book. */
+/** Home: board-style Maths and Science papers, for learners whose class has either book. */
 export function PapersCard() {
   return (
     <Link
@@ -12,8 +12,8 @@ export function PapersCard() {
         <Icon name="file" className="h-6 w-6" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-lg font-bold">Board-style Maths paper</span>
-        <span className="block text-sm text-slate-600">Pick chapters and 25, 50 or 80 marks. A new paper, set and marked the CBSE way.</span>
+        <span className="block text-lg font-bold">Board-style paper</span>
+        <span className="block text-sm text-slate-600">Maths or Science: pick chapters and 25, 50 or 80 marks. A new paper, set and marked the CBSE way.</span>
       </span>
       <Icon name="chevronRight" className="h-5 w-5 shrink-0 text-slate-400" />
     </Link>

@@ -125,7 +125,7 @@ export function RevisionFeed({
           <Link
             href={back}
             aria-label="Close quick revision"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/15 backdrop-blur hover:bg-white/25"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/15 backdrop-blur hover:bg-white/25"
           >
             <Icon name="x" className="h-5 w-5" />
           </Link>
@@ -141,11 +141,11 @@ export function RevisionFeed({
             >
               <div className="h-full rounded-full bg-amber-300 transition-[width] duration-1000" style={{ width: `${goalPct * 100}%` }} />
             </div>
-            <p className="mt-1 text-xs text-white/75">
+            <p className="mt-1 text-xs text-white/90">
               {goalPct >= 1 ? "5-minute goal done!" : `${minutesLeft} min to your 5-minute goal`}
             </p>
           </div>
-          <span className="shrink-0 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-3 py-1.5 text-sm font-bold shadow">
+          <span className="shrink-0 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-3 py-1.5 text-sm font-bold text-[#451a03] shadow">
             +{sessionXp} XP
           </span>
         </header>
@@ -182,7 +182,7 @@ export function RevisionFeed({
                 <h2 className="text-2xl font-extrabold">
                   {cards.length === 0 ? "Nothing to revise yet" : "You've revised everything for now"}
                 </h2>
-                <p className="max-w-xs text-white/80">
+                <p className="max-w-xs text-white">
                   {cards.length === 0
                     ? "Open a chapter and read a few pages first. Its key words and questions will show up here."
                     : `${setLine(sessionRight, session.length)} Cards you missed come back in 10 minutes, the rest tomorrow.`}
@@ -192,7 +192,7 @@ export function RevisionFeed({
                 </Link>
               </>
             ) : (
-              <p className="text-white/70">Shuffling more cards…</p>
+              <p className="text-white/90">Shuffling more cards…</p>
             )}
           </section>
         </div>
@@ -262,9 +262,9 @@ function CardBody({
     <>
       {result?.correct && active && <Confetti count={18} />}
       <div className="flex items-center gap-2 text-xs font-semibold">
-        <span className="rounded-full bg-white/20 px-2.5 py-1 uppercase tracking-wide">{label}</span>
+        <span className="rounded-full bg-black/25 px-2.5 py-1 uppercase tracking-wide">{label}</span>
         {card.missedBefore && !result && <span className="rounded-full bg-black/20 px-2.5 py-1">Try again</span>}
-        <span className="ml-auto truncate text-white/80">
+        <span className="ml-auto truncate text-white">
           {card.chapter.subject} · Ch {card.chapter.number}
         </span>
       </div>
@@ -289,10 +289,10 @@ function CardBody({
                           : wrongPick
                             ? "bg-rose-500 text-white"
                             : result
-                              ? "bg-white/10 text-white/60"
+                              ? "bg-black/10 text-white/80"
                               : pending && answered === null
-                                ? "bg-white/15"
-                                : "bg-white/20 hover:bg-white/30"
+                                ? "bg-black/20"
+                                : "bg-black/25 hover:bg-black/35"
                       }`}
                     >
                       <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-black/15 text-sm">
@@ -357,7 +357,7 @@ function CardBody({
 
         {card.kind === "word" && (
           <>
-            <p className="text-sm font-semibold uppercase tracking-wide text-white/80">Which word means…</p>
+            <p className="text-sm font-semibold uppercase tracking-wide text-white">Which word means…</p>
             <h2 className="text-2xl font-bold leading-snug [text-wrap:pretty]">&ldquo;{card.meaning}&rdquo;</h2>
             <div className="flex flex-col gap-2.5">
               {card.choices.map((w, i) => {
@@ -370,7 +370,7 @@ function CardBody({
                     disabled={!!result || pending}
                     onClick={() => onAnswer(null, w === card.term, w)}
                     className={`flex min-h-13 items-center gap-3 rounded-2xl px-4 py-3 text-left text-lg font-bold transition active:scale-[.98] ${
-                      right ? "bg-emerald-400 text-emerald-950" : wrongPick ? "bg-rose-500" : result ? "bg-white/10 text-white/60" : "bg-white/20 hover:bg-white/30"
+                      right ? "bg-emerald-400 text-emerald-950" : wrongPick ? "bg-rose-500" : result ? "bg-black/10 text-white/80" : "bg-black/25 hover:bg-black/35"
                     }`}
                   >
                     <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-black/15 text-sm">
@@ -392,7 +392,7 @@ function CardBody({
               <p className="text-lg font-extrabold">
                 {card.kind === "flash" ? (result.correct ? "Nice, you know it!" : "It'll come back soon.") : result.correct ? "Correct!" : "Not quite"}
               </p>
-              {result.explanation && <p className="mt-1 line-clamp-4 text-sm text-white/90">{result.explanation}</p>}
+              {result.explanation && <p className="mt-1 line-clamp-4 text-sm text-white">{result.explanation}</p>}
               {!result.correct && card.chapter.slug && (
                 <Link href={`/learn/${card.chapter.slug}`} className="mt-2 inline-block text-sm font-semibold underline underline-offset-2">
                   Read the chapter again
@@ -400,7 +400,7 @@ function CardBody({
               )}
             </div>
             {result.xp > 0 && (
-              <span className="st-xp-float shrink-0 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-3 py-1 text-sm font-bold">
+              <span className="st-xp-float shrink-0 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-3 py-1 text-sm font-bold text-[#451a03]">
                 +{result.xp} XP
               </span>
             )}
@@ -418,7 +418,7 @@ function CardBody({
         </div>
       )}
       {!result && card.kind !== "flash" && (
-        <p className="text-center text-xs text-white/70">
+        <p className="text-center text-xs text-white/90">
           <span className="[@media(pointer:fine)]:hidden">Tap an answer, or swipe up to skip</span>
           <span className="hidden [@media(pointer:fine)]:inline">Click an answer (or press 1-4), or press ↓ to skip</span>
         </p>

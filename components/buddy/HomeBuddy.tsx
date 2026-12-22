@@ -28,12 +28,12 @@ export function HomeBuddy({
       <BuddySays mood={greeting.mood}>
         <p>{greeting.text}</p>
       </BuddySays>
-      <div className="ml-[4.5rem] flex flex-col gap-2">
+      <div className="ml-[4.5rem] -mt-2 flex flex-col gap-2">
         <button
           type="button"
           aria-expanded={picking}
           onClick={() => setPicking((p) => !p)}
-          className="flex items-center gap-1 self-start text-xs font-medium text-slate-500 hover:text-slate-800"
+          className="flex min-h-11 items-center gap-1 self-start text-left text-sm font-medium text-slate-600 hover:text-slate-800"
         >
           {BUDDY_NAME} talks in {STYLE_LABELS[style].label}
           <Icon name="chevronRight" className={`h-3.5 w-3.5 transition-transform ${picking ? "rotate-90" : ""}`} />

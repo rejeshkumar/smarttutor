@@ -100,7 +100,7 @@ export function Celebration({
       <Confetti />
       <div className="flex min-h-full items-center justify-center p-4">
         <div className="st-burst relative flex w-full max-w-sm flex-col items-center gap-4 rounded-3xl bg-gradient-to-b from-violet-600 to-indigo-700 p-6 text-center text-white shadow-2xl">
-          <p className="text-sm font-semibold tracking-widest text-white/80 uppercase">
+          <p className="text-sm font-semibold tracking-widest text-white uppercase">
             Nice work
           </p>
           <h2 id="celebrate-title" className="text-3xl font-extrabold">
@@ -138,7 +138,7 @@ export function Celebration({
                     {b.name}
                   </span>
                   {badges.length === 1 && !levelUp && (
-                    <span className="text-xs text-white/80">{b.how}</span>
+                    <span className="text-xs text-white">{b.how}</span>
                   )}
                 </li>
               ))}

@@ -4,15 +4,17 @@ import type { ExamAttemptRow } from "@/lib/parent/load";
 import { type QuizReport, quizHeadline, triesText } from "@/lib/parent/quiz";
 import { type ChildReport, formatDuration, formatLastActive, INDIA_TZ } from "@/lib/parent/report";
 import type { TalkPoint } from "@/lib/parent/talk";
+import { RecheckLock } from "./RecheckLock";
+import { lockParent } from "./unlock/actions";
 import { Icon } from "@/components/ui/Icon";
 
 /** Progress / Settings switch shown at the top of both Parent pages. */
-export function ParentTabs({ current }: { current: "progress" | "settings" }) {
+export function ParentTabs({ current, locks }: { current: "progress" | "settings"; locks: boolean }) {
   const tab = (key: typeof current, href: string, label: string) => (
     <Link
       href={href}
       aria-current={current === key ? "page" : undefined}
-      className={`rounded-full px-4 py-2 text-sm font-medium ${
+      className={`flex min-h-11 items-center rounded-full px-4 text-sm font-medium ${
         current === key ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
       }`}
     >
@@ -20,9 +22,15 @@ export function ParentTabs({ current }: { current: "progress" | "settings" }) {
     </Link>
   );
   return (
-    <nav aria-label="Parent pages" className="flex gap-1">
+    <nav aria-label="Parent pages" className="flex items-center gap-1">
       {tab("progress", "/parent", "Progress")}
       {tab("settings", "/parent/settings", "Settings")}
+      {locks && (
+        <form action={lockParent} className="ml-auto">
+          <RecheckLock />
+          <button className="min-h-11 rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700">Lock</button>
+        </form>
+      )}
     </nav>
   );
 }

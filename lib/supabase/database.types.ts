@@ -539,6 +539,46 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"parent_pins": {
+                  Row: {
+                    "locked_until": string | null,"pin_hash": string | null,"tries": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "locked_until"?: string | null,"pin_hash"?: string | null,"tries"?: number,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "locked_until"?: string | null,"pin_hash"?: string | null,"tries"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "parent_pins_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"parent_unlocks": {
+                  Row: {
+                    "expires_at": string,"token_hash": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "expires_at": string,"token_hash": string,"user_id": string
+                  }
+                  Update: {
+                    "expires_at"?: string,"token_hash"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "parent_unlocks_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"display_name": string,"id": string,"locale": string,"role": Database["public"]['Enums']["app_role"],"updated_at": string
@@ -1151,6 +1191,9 @@ isOneToOne: false
 "link_learner_login":
 { Args: { "p_auth_user_id": string,"p_created_by": string,"p_student_id": string,"p_username": string }; Returns: undefined
                            },
+"lock_parent":
+{ Args: { "p_token": string }; Returns: undefined
+                           },
 "look_unlock_level":
 { Args: { "p_key": string,"p_kind": string }; Returns: number
                            },
@@ -1178,6 +1221,29 @@ isOneToOne: false
 "parent_friends":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"parent_gate":
+{ Args: { "p_token"?: string }; Returns: Json
+                           },
+"parent_pin_miss":
+{ Args: { "p_status": string }; Returns: Json
+                           },
+"parent_pin_open":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"parent_pin_row":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "locked_until": string | null,
+"pin_hash": string | null,
+"tries": number,
+"updated_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "parent_pins"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "place_key":
 { Args: { "p": string }; Returns: string
                            },
@@ -1247,6 +1313,9 @@ isOneToOne: false
 "set_friends_mode":
 { Args: { "p_mode": string }; Returns: Json
                            },
+"set_parent_pin":
+{ Args: { "p_password": string,"p_pin": string }; Returns: Json
+                           },
 "set_student_look":
 { Args: { "p_avatar": string,"p_student_id": string,"p_theme": string }; Returns: Json
                            },
@@ -1281,6 +1350,9 @@ isOneToOne: false
                            },
 "submit_chapter_exam":
 { Args: { "p_answers": Json,"p_attempt_id": string }; Returns: Json
+                           },
+"unlock_parent":
+{ Args: { "p_pin": string }; Returns: Json
                            },
 "week_start":
 { Args: { "p_day": string }; Returns: string

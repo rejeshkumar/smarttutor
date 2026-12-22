@@ -126,7 +126,7 @@ export function SubjectChapters({ groups, initialId }: { groups: SubjectGroup[];
 
 function DraftBadge() {
   return (
-    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-amber-800 uppercase">
+    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold tracking-wide text-amber-800 uppercase">
       Draft
     </span>
   );

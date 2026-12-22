@@ -8,7 +8,7 @@ import { RevisionFeed } from "./RevisionFeed";
 
 export default function RevisePage({ searchParams }: { searchParams: Promise<{ chapter?: string }> }) {
   return (
-    <Suspense fallback={<div className="fixed inset-0 grid place-items-center bg-slate-950 text-white/70">Shuffling cards…</div>}>
+    <Suspense fallback={<div className="fixed inset-0 grid place-items-center bg-slate-950 text-white/90">Shuffling cards…</div>}>
       <Revise searchParams={searchParams} />
     </Suspense>
   );

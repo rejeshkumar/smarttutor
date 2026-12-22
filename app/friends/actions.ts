@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { CHEER_KEYS } from "@/lib/friends/home";
 import { squadNameOk } from "@/lib/friends/squads";
+import { requireParentOpen } from "@/lib/parent/gate";
 import { getActiveStudent } from "@/lib/students/active";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -151,6 +152,7 @@ export async function setFriendsMode(_prev: FriendFormState, form: FormData): Pr
   const mode = z.enum(["off", "approve", "on"]).safeParse(form.get("mode"));
   if (!mode.success) return { error: "Pick an option." };
   const supabase = await createServerSupabase();
+  await requireParentOpen(supabase, "/parent/settings");
   const { data, error } = await supabase.rpc("set_friends_mode", { p_mode: mode.data });
   if (error) return { error: "Couldn't change Friends. Try again." };
   const res = message(
@@ -172,6 +174,7 @@ export async function approveFriend(form: FormData): Promise<void> {
   const id = Id.safeParse(form.get("friendshipId"));
   if (!id.success) return;
   const supabase = await createServerSupabase();
+  await requireParentOpen(supabase, "/parent/settings");
   await supabase.rpc("parent_approve_friend", { p_friendship_id: id.data });
   revalidatePath("/parent/settings");
   done();

@@ -178,31 +178,47 @@ export function planSlots(b: Blueprint, chapters: PaperChapter[], grade: string)
   }
 
   const weights = chapters.map((c) => chapterWeight(grade, c.title));
-  const sum = weights.reduce((a, w) => a + w, 0);
-  const target = weights.map((w) => (b.total * w) / sum);
-  const given = chapters.map(() => 0);
-  const count = chapters.map(() => 0);
+  const assigned = shareOut(
+    slots.map((s) => s.marks),
+    weights,
+    chapters.map((c) => c.number),
+  );
+  return slots.map((s, i) => ({ ...s, chapterId: chapters[assigned[i]].id }));
+}
 
-  const order = slots.map((_, i) => i).sort((x, y) => slots[y].marks - slots[x].marks || x - y);
-  const assigned = new Array<string>(slots.length);
-  const slotsLeft = () => order.length - assigned.filter(Boolean).length;
-  for (const i of order) {
-    const marks = slots[i].marks;
-    // Chapters still without a question come first while there are enough questions left for each.
-    const empty = chapters.map((_, c) => c).filter((c) => count[c] === 0);
-    const pool = empty.length > 0 && empty.length >= slotsLeft() ? empty : chapters.map((_, c) => c);
+/**
+ * Share questions (given by their marks) between groups (chapters, or Biology/Chemistry/Physics)
+ * in proportion to the groups' weights. The big questions go first, each to the group furthest
+ * below its share; ties go to the group listed first (lowest `order`). Every group gets at least
+ * one question when there are enough. Returns the group index of each question.
+ */
+export function shareOut(marks: number[], weights: number[], order: number[] = weights.map((_, i) => i)): number[] {
+  const total = marks.reduce((a, m) => a + m, 0);
+  const sum = weights.reduce((a, w) => a + w, 0) || 1;
+  const target = weights.map((w) => (total * w) / sum);
+  const given = weights.map(() => 0);
+  const count = weights.map(() => 0);
+  const groups = weights.map((_, g) => g);
+
+  const byMarks = marks.map((_, i) => i).sort((x, y) => marks[y] - marks[x] || x - y);
+  const assigned = new Array<number>(marks.length).fill(-1);
+  let left = marks.length;
+  for (const i of byMarks) {
+    // Groups still without a question come first while there are enough questions left for each.
+    const empty = groups.filter((g) => count[g] === 0);
+    const pool = empty.length > 0 && empty.length >= left ? empty : groups;
     let best = pool[0];
-    for (const c of pool) {
-      const gap = target[c] - given[c];
+    for (const g of pool) {
+      const gap = target[g] - given[g];
       const bestGap = target[best] - given[best];
-      // A big question should not overshoot a small chapter's share by much.
-      if (gap > bestGap + 1e-9 || (Math.abs(gap - bestGap) < 1e-9 && chapters[c].number < chapters[best].number)) best = c;
+      if (gap > bestGap + 1e-9 || (Math.abs(gap - bestGap) < 1e-9 && order[g] < order[best])) best = g;
     }
-    assigned[i] = chapters[best].id;
-    given[best] += marks;
+    assigned[i] = best;
+    given[best] += marks[i];
     count[best] += 1;
+    left--;
   }
-  return slots.map((s, i) => ({ ...s, chapterId: assigned[i] }));
+  return assigned;
 }
 
 /** "Chapter 4" or "Chapters 1, 2 and 5" for a paper's title. */

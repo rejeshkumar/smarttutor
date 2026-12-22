@@ -44,7 +44,7 @@ async function Summary({ params }: { params: Promise<{ chapterSlug: string }> })
       <main className="summary-print mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-6 sm:px-6 print:max-w-none print:p-0">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex flex-col gap-1">
-            <Link href={`/learn/${chapter.slug}`} className="text-sm font-medium text-brand-700 hover:underline print:hidden">
+            <Link href={`/learn/${chapter.slug}`} className="flex min-h-11 items-center self-start text-sm font-medium text-brand-700 hover:underline print:hidden">
               ← Back to the lessons
             </Link>
             <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">

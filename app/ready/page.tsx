@@ -48,7 +48,7 @@ async function Ready({ searchParams }: { searchParams: SearchParams }) {
     <>
       {header}
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:py-10">
-        <Link href={back.href} className="flex items-center gap-1 text-sm font-semibold text-slate-600 hover:text-slate-900">
+        <Link href={back.href} className="-my-2.5 flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-slate-600 hover:text-slate-900">
           <Icon name="chevronLeft" className="h-4 w-4" /> {back.label}
         </Link>
         {!ready ? (
@@ -150,7 +150,7 @@ function ReadyView({ ready, studentId, name, you }: { ready: Readiness; studentI
           </ol>
           {weeks.length > 1 && (
             <details className="rounded-2xl border border-slate-200 bg-white p-4">
-              <summary className="cursor-pointer font-medium text-brand-700">See the whole plan, week by week</summary>
+              <summary className="min-h-11 content-center cursor-pointer font-medium text-brand-700">See the whole plan, week by week</summary>
               <ol className="mt-3 flex flex-col gap-3 text-sm">
                 {weeks.map((w) => (
                   <li key={w.start} className="flex flex-col gap-0.5">
@@ -191,7 +191,7 @@ function ReadyView({ ready, studentId, name, you }: { ready: Readiness; studentI
       ))}
 
       <details className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-700 ring-1 ring-slate-200">
-        <summary className="cursor-pointer font-medium text-slate-900">How the score works</summary>
+        <summary className="min-h-11 content-center cursor-pointer font-medium text-slate-900">How the score works</summary>
         <ul className="mt-2 flex list-disc flex-col gap-1 pl-5">
           <li>Chapter test counts most (60%), then quick checks (30%) and pages read (10%).</li>
           <li>Without a chapter test a chapter stops at 70. 85 and above is board ready.</li>

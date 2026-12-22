@@ -28,7 +28,7 @@ export function PlacesForm({
             list="city-suggestions"
             autoComplete="address-level2"
             placeholder="e.g. Kochi"
-            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-base"
+            className="h-12 rounded-xl border border-slate-300 bg-white px-3 text-base"
           />
           <datalist id="city-suggestions">
             {CITY_SUGGESTIONS.map((c) => (
@@ -44,7 +44,7 @@ export function PlacesForm({
               defaultValue={child.school ?? ""}
               maxLength={120}
               placeholder="School name"
-              className="rounded-md border border-slate-300 bg-white px-3 py-2 text-base"
+              className="h-12 rounded-xl border border-slate-300 bg-white px-3 text-base"
             />
           </label>
         ))}
@@ -52,7 +52,7 @@ export function PlacesForm({
           <button
             type="submit"
             disabled={pending}
-            className="rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+            className="min-h-12 rounded-xl bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
           >
             {pending ? "Saving…" : "Save"}
           </button>

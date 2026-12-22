@@ -17,6 +17,7 @@ import { KindTag, MathsPractice } from "./MathsPractice";
 import { SectionQuiz } from "./SectionQuiz";
 import { useActiveTime } from "./useActiveTime";
 import { useProgressSync } from "./useProgressSync";
+import { pendingFor } from "@/lib/progress/queue";
 import { Icon } from "@/components/ui/Icon";
 
 type Props = {
@@ -132,7 +133,7 @@ export function LessonPlayer({
     }
     return byPage;
   }, [board, chapter.sections]);
-  const { state: saveState, save } = useProgressSync();
+  const { state: saveState, save } = useProgressSync(studentId);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDetailsElement>(null);
@@ -143,11 +144,21 @@ export function LessonPlayer({
   // Record that this page was opened (resume point).
   useEffect(() => {
     if (!page) return;
-    void save({
-      studentId,
-      lessonPageId: page.id,
-      completionStatus: completed.has(page.id) ? "completed" : "in_progress",
-    });
+    // Pages finished without signal, then a reload before they were sent: the server doesn't know
+    // them yet, so tick them here and carry on from the last one.
+    if (firstRender.current) {
+      const waiting = pendingFor(localStorage, studentId).filter((w) => pages.some((p) => p.id === w.lessonPageId));
+      const done = waiting.filter((w) => w.completionStatus === "completed").map((w) => w.lessonPageId);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable after mount
+      if (done.length > 0) setCompleted((prev) => new Set([...prev, ...done]));
+      const last = pages.findIndex((p) => p.id === waiting.at(-1)?.lessonPageId);
+      if (last >= 0 && last !== index && !locked.has(pages[last].sectionId)) {
+        firstRender.current = false;
+        setIndex(last);
+        return;
+      }
+    }
+    save(page.id, completed.has(page.id) ? "completed" : "in_progress");
     // On a new page, bring its start into view (the menu or the buttons may be far down) and
     // move keyboard focus to its heading. The first page opens where the browser put it.
     if (firstRender.current) {
@@ -183,9 +194,10 @@ export function LessonPlayer({
     return <main className="mx-auto max-w-3xl px-6 py-10">This chapter has no published lessons yet.</main>;
   }
 
-  async function markDoneAndContinue() {
+  function markDoneAndContinue() {
     setCompleted((prev) => new Set(prev).add(page.id));
-    await save({ studentId, lessonPageId: page.id, completionStatus: "completed" });
+    // Kept on the phone first, so the next page opens at once, with or without signal.
+    save(page.id, "completed");
     // The last page of a section with a quick check leads into it, until it's passed.
     const next = pages[index + 1];
     const endOfSection = !next || next.sectionId !== page.sectionId;
@@ -242,7 +254,7 @@ export function LessonPlayer({
             <details open={here} className="group rounded-lg">
               <summary className="flex cursor-pointer list-none items-start gap-2 rounded-lg px-2 py-2 font-semibold hover:bg-slate-100">
                 <Icon name="chevronRight" className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 transition group-open:rotate-90" />
-                <span className={`flex-1 ${isLocked ? "text-slate-400" : ""}`}>
+                <span className={`flex-1 ${isLocked ? "text-slate-500" : ""}`}>
                   {s.code} {s.title}
                 </span>
                 <span className="shrink-0 text-xs font-normal text-slate-500">
@@ -271,10 +283,10 @@ export function LessonPlayer({
                         onClick={() => goTo(i)}
                         disabled={isLocked}
                         aria-current={current ? "page" : undefined}
-                        className={`-ml-px flex w-full items-start gap-2 border-l-2 py-1.5 pr-2 pl-3 text-left ${
+                        className={`-ml-px flex w-full items-start gap-2 border-l-2 py-3 pr-2 pl-3 text-left lg:py-1.5 ${
                           current
                             ? "border-brand-600 bg-brand-50 font-semibold text-brand-700"
-                            : "border-transparent text-slate-600 enabled:hover:bg-slate-50 enabled:hover:text-slate-900 disabled:text-slate-400"
+                            : "border-transparent text-slate-600 enabled:hover:bg-slate-50 enabled:hover:text-slate-900 disabled:text-slate-500"
                         }`}
                       >
                         <span aria-hidden className="w-4 shrink-0 text-emerald-600">
@@ -295,7 +307,7 @@ export function LessonPlayer({
                           className="flex w-full flex-col items-start gap-0.5 pr-2 pb-1.5 pl-9 text-left disabled:opacity-60"
                         >
                           <span
-                            className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                            className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${
                               tagOpen ? "border-amber-600 bg-amber-600 text-white" : "border-amber-500 bg-white text-amber-700"
                             }`}
                           >
@@ -315,10 +327,10 @@ export function LessonPlayer({
                       disabled={isLocked}
                       onClick={() => openView({ kind: "board", sectionId: s.id })}
                       aria-current={view.kind === "board" && view.sectionId === s.id && !view.pageId ? "page" : undefined}
-                      className={`-ml-px flex w-full items-start gap-2 border-l-2 py-1.5 pr-2 pl-3 text-left ${
+                      className={`-ml-px flex w-full items-start gap-2 border-l-2 py-3 pr-2 pl-3 text-left lg:py-1.5 ${
                         view.kind === "board" && view.sectionId === s.id && !view.pageId
                           ? "border-brand-600 bg-brand-50 font-semibold text-brand-700"
-                          : "border-transparent text-slate-600 enabled:hover:bg-slate-50 disabled:text-slate-400"
+                          : "border-transparent text-slate-600 enabled:hover:bg-slate-50 disabled:text-slate-500"
                       }`}
                     >
                       <span aria-hidden className="w-4 shrink-0 text-amber-600">
@@ -336,10 +348,10 @@ export function LessonPlayer({
                       disabled={isLocked}
                       onClick={() => openView({ kind: "quiz", sectionId: s.id })}
                       aria-current={view.kind === "quiz" && view.sectionId === s.id ? "page" : undefined}
-                      className={`-ml-px flex min-w-0 flex-1 items-start gap-2 border-l-2 py-1.5 pr-2 pl-3 text-left ${
+                      className={`-ml-px flex min-w-0 flex-1 items-start gap-2 border-l-2 py-3 pr-2 pl-3 text-left lg:py-1.5 ${
                         view.kind === "quiz" && view.sectionId === s.id
                           ? "border-brand-600 bg-brand-50 font-semibold text-brand-700"
-                          : "border-transparent text-slate-600 enabled:hover:bg-slate-50 disabled:text-slate-400"
+                          : "border-transparent text-slate-600 enabled:hover:bg-slate-50 disabled:text-slate-500"
                       }`}
                     >
                       <span aria-hidden className="w-4 shrink-0 text-emerald-600">
@@ -357,7 +369,7 @@ export function LessonPlayer({
                         onClick={() => openView({ kind: "board", sectionId: s.id })}
                         aria-current={view.kind === "board" && view.sectionId === s.id && !view.pageId ? "page" : undefined}
                         aria-label={`${quickCheckTag(board.get(s.id)?.length ?? 0)}: see this section's board exam questions`}
-                        className="my-1 mr-1 shrink-0 rounded-full border border-orange-500 bg-white px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-orange-700 enabled:hover:bg-orange-50 disabled:opacity-60"
+                        className="my-1 mr-1 shrink-0 rounded-full border border-orange-500 bg-white px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-orange-700 enabled:hover:bg-orange-50 disabled:opacity-60"
                       >
                         {quickCheckTag(board.get(s.id)?.length ?? 0)}
                       </button>
@@ -491,14 +503,14 @@ export function LessonPlayer({
       ))}
     </div>
   );
-  const saveText = saveState === "saving" ? "saving…" : saveState === "saved" ? "saved" : saveState === "offline" ? "not saved, check your connection" : null;
+  const saveText = saveState === "saving" ? "saving…" : saveState === "saved" ? "saved" : saveState === "kept" ? "saved on this phone" : saveState === "failed" ? "not saved" : null;
 
   return (
     <div className="mx-auto w-full max-w-7xl flex-1 px-4 pt-4 pb-24 sm:px-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8 lg:pt-6">
       {/* Desktop: the chapter's contents stay beside the lesson. */}
       <nav aria-label="Chapter contents" className="hidden lg:block">
         <div className="sticky top-4 flex max-h-[calc(100vh-2rem)] flex-col gap-4 overflow-y-auto pr-1 text-sm">
-          <Link href="/dashboard" className="text-brand-700 underline">
+          <Link href="/dashboard" className="flex min-h-11 items-center text-brand-700 underline">
             ← Dashboard
           </Link>
           {chapterSummary}
@@ -518,14 +530,14 @@ export function LessonPlayer({
             <Link
               href="/dashboard"
               aria-label="Close the lesson and go Home"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-slate-700 shadow-sm ring-1 ring-slate-200"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-slate-700 shadow-sm ring-1 ring-slate-200"
             >
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>
             </Link>
             <details ref={menuRef} className="min-w-0 flex-1">
-              <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-1 py-0.5">
+              <summary className="flex cursor-pointer list-none items-center gap-2 min-h-11 rounded-xl px-1 py-0.5">
                 <span className="min-w-0 flex-1 text-center">
                   <span className="block truncate text-sm font-semibold">
                     {view.kind === "keywords" ? "Key words" : view.kind === "board" ? "Past board questions" : `${page.sectionCode} ${page.sectionTitle}`}
@@ -617,7 +629,8 @@ export function LessonPlayer({
           <span aria-live="polite">
             {saveState === "saving" && "Saving…"}
             {saveState === "saved" && "Progress saved"}
-            {saveState === "offline" && "Not saved. Check your connection."}
+            {saveState === "kept" && "Saved on this device. It will be sent when you're back online."}
+            {saveState === "failed" && "Not saved. Check your connection."}
           </span>
         </div>
         {segments}
@@ -693,7 +706,7 @@ export function LessonPlayer({
             onClick={() => openView({ kind: "board", sectionId: page.sectionId })}
             className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left hover:bg-amber-100"
           >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-amber-600 ring-1 ring-amber-200">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-amber-600 ring-1 ring-amber-200">
               <Icon name="star" className="h-5 w-5" />
             </span>
             <span className="min-w-0 flex-1">
@@ -719,7 +732,7 @@ export function LessonPlayer({
             <button
               type="button"
               onClick={() => goTo(index)}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 font-medium"
+              className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2 font-medium"
             >
               ← Back to the lesson
             </button>

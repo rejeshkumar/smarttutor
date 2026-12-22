@@ -18,13 +18,6 @@ import { createServerSupabase } from "@/lib/supabase/server";
 // Handing in (and "Mark again") marks the written answers with AI in this request.
 export const maxDuration = 300;
 
-const SECTION_NAMES: Record<string, string> = {
-  A: "Multiple choice",
-  B: "Very short answer",
-  C: "Short answer",
-  D: "Long answer",
-  E: "Case study",
-};
 
 export default function PaperPage({ params }: PageProps<"/papers/[paperId]">) {
   return (
@@ -70,6 +63,7 @@ async function Paper({ params }: { params: Promise<{ paperId: string }> }) {
           started={row.started_at !== null}
           canSit={Boolean(canSit)}
           studentName={studentName}
+          layout={parsePaper(row.paper).layout}
         />
       </>
     );
@@ -103,7 +97,7 @@ async function Paper({ params }: { params: Promise<{ paperId: string }> }) {
     <>
       {header}
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6">
-        <Link href="/papers" className="flex items-center gap-1 text-sm text-brand-700">
+        <Link href="/papers" className="-my-2.5 flex min-h-11 items-center gap-1 self-start text-sm text-brand-700">
           <Icon name="chevronLeft" className="h-4 w-4" /> All papers
         </Link>
         <section className="flex flex-col items-center gap-2 rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-200">
@@ -111,7 +105,7 @@ async function Paper({ params }: { params: Promise<{ paperId: string }> }) {
           {marked && score !== null ? (
             <>
               <p className="text-4xl font-bold">
-                {formatMarks(score)} <span className="text-2xl text-slate-400">/ {row.total_marks}</span>
+                {formatMarks(score)} <span className="text-2xl text-slate-500">/ {row.total_marks}</span>
               </p>
               <p className="font-semibold text-brand-700">
                 {pct}% · Grade {gradeBand(pct)}
@@ -138,9 +132,9 @@ async function Paper({ params }: { params: Promise<{ paperId: string }> }) {
               {sections.map((s) => (
                 <tr key={s.id} className="border-t border-slate-100">
                   <td className="py-1.5 font-semibold">Section {s.id}</td>
-                  <td className="py-1.5 text-slate-600">{SECTION_NAMES[s.id]}</td>
+                  <td className="py-1.5 text-slate-600">{s.name}</td>
                   <td className="py-1.5 text-right font-medium">
-                    {s.id === "A" || marked ? formatMarks(sectionScore(s.items)) : "–"} / {s.marks}
+                    {s.items.every((i) => i.kind !== "written") || marked ? formatMarks(sectionScore(s.items)) : "–"} / {s.marks}
                   </td>
                 </tr>
               ))}
@@ -152,7 +146,7 @@ async function Paper({ params }: { params: Promise<{ paperId: string }> }) {
           <section key={s.id} className="flex flex-col gap-4" aria-labelledby={`r-${s.id}`}>
             <h2 id={`r-${s.id}`} className="text-lg font-bold">
               Section {s.id}
-              <span className="ml-2 text-sm font-normal text-slate-500">{SECTION_NAMES[s.id]}</span>
+              <span className="ml-2 text-sm font-normal text-slate-500">{s.name}</span>
             </h2>
             {s.items.map((i) => {
               const k = key[i.id];
@@ -179,7 +173,7 @@ async function Paper({ params }: { params: Promise<{ paperId: string }> }) {
                             {useOr ? "You answered the OR question (B)." : "You answered question (A); there was an OR choice."}
                           </p>
                         )}
-                        <p className="mt-1 text-xs text-slate-400">Chapter {i.chapter}</p>
+                        <p className="mt-1 text-xs text-slate-500">Chapter {i.chapter}</p>
                       </div>
                       <span
                         className={`shrink-0 self-start rounded-full px-2 py-0.5 text-xs font-semibold ${
