@@ -112,23 +112,23 @@ const CLASS_10: Weight[] = [
 ];
 
 /** Class 9 (2026-27): Number Systems 7, Algebra 20, Coordinate Geometry 4, Geometry 25,
- * Mensuration 14, Statistics & Probability 10. */
+ * Mensuration 14, Statistics & Probability 10. Titles from the new NCERT book "Ganita Manjari"
+ * ("The World of Numbers", "Two Variables, One Line" ...) and the older book both match. */
 const CLASS_9: Weight[] = [
-  { match: /number system|real number/i, marks: 7 },
-  { match: /polynomial/i, marks: 6 },
-  { match: /identit/i, marks: 4 },
-  { match: /linear equation/i, marks: 5 },
+  { match: /world of numbers|number system|real number/i, marks: 7 },
+  { match: /polynomial/i, marks: 5 },
+  { match: /identit/i, marks: 5 },
   { match: /sequence|progression/i, marks: 5 },
+  { match: /two variables|linear equation/i, marks: 5 },
   { match: /coordinate/i, marks: 4 },
-  { match: /euclid/i, marks: 3 },
-  { match: /lines? and angles?/i, marks: 6 },
-  { match: /triangle/i, marks: 6 },
-  { match: /quadrilateral/i, marks: 6 },
-  { match: /circle/i, marks: 6 },
-  { match: /heron/i, marks: 4 },
-  { match: /surface area|volume/i, marks: 10 },
-  { match: /statistic/i, marks: 6 },
-  { match: /probability/i, marks: 4 },
+  { match: /proposition|converse|euclid|lines? and angles?|triangle/i, marks: 9 },
+  { match: /up and down|round and round|circle/i, marks: 8 },
+  { match: /quadrilateral/i, marks: 8 },
+  { match: /perimeter|heron|measuring space/i, marks: 6 },
+  { match: /surface area|volume/i, marks: 8 },
+  { match: /understanding data|statistic|\bdata\b/i, marks: 6 },
+  { match: /probability|maybe/i, marks: 4 },
+  { match: /algorithm/i, marks: 3 },
 ];
 
 /** Typical marks for a chapter the table doesn't know (80 marks over about 14 chapters). */
