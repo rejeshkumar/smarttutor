@@ -1,6 +1,7 @@
 import type { BankChapter } from "./define";
 import { MATHS_10 } from "./maths-10";
 import { MATHS_9 } from "./maths-9";
+import { SCIENCE_10 } from "./science-10";
 import { SCIENCE_9 } from "./science-9";
 
 /**
@@ -13,6 +14,7 @@ type BankBook = { code: string; grade: string; style: "maths" | "science"; chapt
 export const BANK_BOOKS: BankBook[] = [
   { code: "m9", grade: "9", style: "maths", chapters: MATHS_9 },
   { code: "m10", grade: "10", style: "maths", chapters: MATHS_10 },
+  { code: "s10", grade: "10", style: "science", chapters: SCIENCE_10 },
   { code: "s9", grade: "9", style: "science", chapters: SCIENCE_9 },
 ];
 

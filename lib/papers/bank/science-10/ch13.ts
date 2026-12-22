@@ -1,0 +1,53 @@
+import { ar, caseStudy, mcq, q, type BankChapter } from "../define";
+
+/** Chapter 13, Our Environment. */
+export const ch13: BankChapter = {
+  match: /our environment/i,
+  mcq: [
+    mcq("Which of these is biodegradable?", "Cotton cloth", "Plastic bag", "Glass bottle", "Aluminium can", "Cotton comes from a plant and can be broken down by bacteria and fungi."),
+    mcq("In the food chain grass → grasshopper → frog → snake, the secondary consumer is the", "frog", "grasshopper", "snake", "grass", "Grass is the producer, the grasshopper the primary consumer and the frog the secondary consumer."),
+    mcq("The percentage of energy passed on from one trophic level to the next is about", "10%", "1%", "50%", "90%", "Most of the energy is lost as heat or used by the organism."),
+    mcq("Green plants capture about what part of the energy of sunlight that falls on their leaves?", "1%", "10%", "50%", "90%", "Plants in a terrestrial ecosystem change only about 1% into food energy."),
+    mcq("The ozone layer protects us from", "ultraviolet radiation", "visible light", "infrared radiation", "sound", "Ozone in the upper atmosphere shields the Earth from UV rays, which can cause skin cancer."),
+    mcq("The chemicals mainly responsible for the thinning of the ozone layer are", "chlorofluorocarbons", "carbohydrates", "carbonates", "nitrates", "CFCs were used in refrigerators and fire extinguishers."),
+    mcq("Which of these are decomposers?", "Bacteria and fungi", "Grass and trees", "Frogs and snakes", "Deer and goats", "They break down the complex substances in dead organisms into simple ones."),
+    mcq("If 20,000 J of energy is available to the producers' level in a food chain, the energy available to the secondary consumers is", "200 J", "2,000 J", "20 J", "10,000 J", "Primary consumers get 2,000 J and secondary consumers get 200 J."),
+    mcq("Which of these is an artificial ecosystem?", "A crop field", "A forest", "A lake", "A sea", "A crop field is made and looked after by people."),
+    mcq("In a lake sprayed with a pesticide, the greatest amount of the pesticide is found in", "birds that eat fish", "water plants", "small fish", "tiny water animals", "Harmful chemicals collect more and more at each level, so the top level has the most."),
+  ],
+  ar: [
+    ar("Food chains generally have only three or four steps.", "Only about 10% of the energy is passed on to the next trophic level.", 0, "The loss of energy at each step is so great that very little is left after four levels."),
+    ar("An aquarium needs to be cleaned from time to time, but a lake does not.", "An aquarium has a large number of decomposers that clean the water fully.", 2, "An aquarium is an artificial, incomplete ecosystem without enough decomposers, so wastes collect in it. The reason is false."),
+  ],
+  two: [
+    q("Differentiate between biodegradable and non-biodegradable substances with one example each.", "Biodegradable substances are broken down by biological processes, such as vegetable peels.\nNon-biodegradable substances are not, and stay in the environment for a long time, such as plastics.", "1 Biodegradable with example | 1 Non-biodegradable with example"),
+    q("What is the role of decomposers in an ecosystem?", "They break down the complex organic substances of dead plants, animals and wastes into simple inorganic substances.\nThese go into the soil and are used again by plants.", "1 Break down dead matter | 1 Substances used again"),
+    q("What is a trophic level? Write a food chain with four trophic levels.", "Each step or level of a food chain is a trophic level.\nGrass → insect → frog → snake (or any other correct chain)", "1 Meaning | 1 Food chain"),
+    q("Why is a food web a better picture of nature than a food chain?", "Each organism is generally eaten by two or more kinds of other organisms, which are in turn eaten by several others.\nSo feeding relations form a branching network and not a single straight line.", "1 Many feeders for each organism | 1 Branching network"),
+  ],
+  three: [
+    q("What is ozone? How is it formed in the upper atmosphere? Write the equations.", "Ozone (O₃) is a molecule made of three atoms of oxygen.\nHigh-energy UV rays split oxygen molecules into free atoms: O₂ → O + O\nThese atoms combine with oxygen molecules: O + O₂ → O₃", "1 Ozone | 1 First equation | 1 Second equation"),
+    q("What is biological magnification? Why are human beings affected the most?", "The increase in the amount of harmful chemicals, such as pesticides, at each higher trophic level.\nThese chemicals are not biodegradable and collect in the bodies of organisms.\nHuman beings are at the top level of many food chains, so the greatest amount collects in our bodies.", "1 Meaning | 1 Not biodegradable, so collects | 1 Humans at the top level"),
+    q("What will happen if all the organisms of one trophic level are killed? Explain with the chain grass → deer → tiger when all the deer are removed.", "The balance of the ecosystem is disturbed.\nTigers will starve, or go into villages for food, and their number falls.\nGrass will grow without being eaten, so its amount increases.", "1 Balance disturbed | 1 Effect on the tigers | 1 Effect on the grass"),
+    q("Write three ways in which each of us can reduce the problem of waste disposal.", "Separate biodegradable and non-biodegradable waste at home.\nMake compost from kitchen waste, and recycle paper, glass and metal.\nUse cloth or jute bags and avoid single-use plastic (or any other three correct ways).", "1 First way | 1 Second way | 1 Third way"),
+    q("Why is the flow of energy in an ecosystem in one direction only?", "The energy captured by green plants from the Sun does not go back to the Sun.\nThe energy passed on to herbivores does not come back to the plants.\nAt each level, energy is used in life activities and lost to the surroundings as heat, so it cannot be used again.", "1 Not back to the Sun | 1 Not back to the previous level | 1 Lost as heat"),
+  ],
+  five: [
+    q("(i) What is an ecosystem? Name its two kinds of components with two examples of each.\n(ii) Name the producers, consumers and decomposers in a garden.", "(i) All the living things in an area interacting with one another and with the non-living parts of their surroundings.\nBiotic: plants, animals (or microorganisms)\nAbiotic: temperature, rainfall, wind, soil, minerals (any two)\n(ii) Producers: grasses, flowering plants, trees\nConsumers: insects, frogs, birds; decomposers: bacteria and fungi", "1 Meaning | 1 Biotic | 1 Abiotic | 1 Producers | 1 Consumers and decomposers"),
+    q("(i) State the 10% law of energy flow.\n(ii) In the food chain plants → insects → birds → hawks, plants have 50,000 J of energy. Find the energy available at each of the next levels.\n(iii) Why is the number of hawks much smaller than the number of insects?", "(i) On average only 10% of the food eaten is turned into the organism's own body and is available for the next level.\n(ii) Insects 5,000 J, birds 500 J, hawks 50 J\n(iii) Very little energy is left at the top level, so it can support only a few organisms.", "1 10% law | 1 5,000 J | 1 500 J | 1 50 J | 1 Reason"),
+    q("(i) How does the ozone layer help life on the Earth?\n(ii) What caused the sharp fall in the amount of ozone in the 1980s?\n(iii) What was agreed in 1987 to deal with it?\n(iv) How can ozone be both useful and harmful?", "(i) It shields the surface of the Earth from ultraviolet radiation, which can cause skin cancer and harm crops.\n(ii) Synthetic chemicals such as chlorofluorocarbons (CFCs), used in refrigerators and fire extinguishers\n(iii) Under the UNEP, countries agreed to freeze the production of CFCs at 1986 levels. CFC-free refrigerators are now made.\n(iv) At ground level ozone is a deadly poison, but high in the atmosphere it protects us.", "1 Shields from UV | 1 CFCs | 1½ Agreement to freeze production | 1½ Harmful at ground level, useful above"),
+    q("(i) Why are some substances not biodegradable?\n(ii) Write two harmful effects each of biodegradable and non-biodegradable wastes.\n(iii) Why are paper or clay cups better than disposable plastic cups?", "(i) Enzymes of decomposers act only on particular substances. They cannot break down man-made materials like plastics.\n(ii) Biodegradable: they give a foul smell when they rot, and flies and mosquitoes that spread diseases breed on them.\nNon-biodegradable: they stay for a long time and choke drains, and may harm animals or collect in the food chain.\n(iii) Paper and clay break down or mix with the soil after use, while plastic stays for many years.", "1 Enzymes act on particular substances | 1½ Biodegradable wastes | 1½ Non-biodegradable wastes | 1 Reason"),
+  ],
+  cases: [
+    caseStudy("The village pond", "In a village pond, tiny green algae are eaten by small water insects, the insects by small fish, and the fish by herons. Farmers near the pond use a pesticide that is washed into the water by rain. After some years scientists find that the herons have thousands of times more pesticide in their bodies than the water has.",
+      ["Name the producer in this food chain.", "Algae"],
+      ["At which trophic level are the herons?", "Fourth"],
+      ["Name and explain the process that caused so much pesticide in the herons.", "Biological magnification\nThe pesticide does not break down, and its amount increases at each trophic level.", "1 Name | 1 Explanation"],
+      ["The algae hold 1,00,000 J of energy. Find the energy available to the fish and to the herons.", "Insects 10,000 J, fish 1,000 J\nHerons 100 J", "1 1,000 J | 1 100 J"]),
+    caseStudy("Two dustbins", "A housing society puts a green and a blue dustbin at every gate. The green one is for waste that rots and the blue one is for waste that can be recycled. A worker makes compost from the waste in the green dustbins, and the garden is now healthier.",
+      ["In which dustbin should banana peels be thrown?", "The green dustbin"],
+      ["Name the organisms that turn the waste into compost.", "Bacteria and fungi (decomposers)"],
+      ["Write one example of waste for the blue dustbin. Why will it not turn into compost?", "A plastic bottle, a glass jar or a metal can (any one)\nDecomposers do not have enzymes to break it down.", "1 Example | 1 Reason"],
+      ["How does making compost help the garden and the environment?", "The nutrients in the waste go back into the soil and plants use them.\nLess waste goes to dumping grounds, and less chemical fertiliser is needed.", "1 Nutrients return to the soil | 1 Less waste"]),
+  ],
+};
