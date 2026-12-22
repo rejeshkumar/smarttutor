@@ -65,7 +65,7 @@ async function Papers({ searchParams }: { searchParams: Promise<Record<string, s
 
   return (
     <>
-      <AppHeader studentId={active?.id} studentName={active?.displayName} showParent={!learner} />
+      <AppHeader studentId={active?.id} studentName={active?.displayName} showParent={!learner} tab={active && !forChild ? "practise" : undefined} />
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6">
         <div className="flex flex-col gap-1">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">

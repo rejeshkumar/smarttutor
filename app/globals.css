@@ -19,6 +19,13 @@
   --color-maths-700: #5534d9;
 }
 
+/* Room for the bottom tab bar on phones (components/layout/TabBar.tsx). */
+@media (max-width: 47.99rem) {
+  /* On the page's own main, not on body: Next keeps earlier pages hidden in the document. */
+  header:has(.st-tabs) ~ main { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+}
+@media print { .st-tabs { display: none; } }
+
 .dense-text { --text-xs: 0.75rem; --text-xs--line-height: calc(1 / 0.75); }
 
 :focus-visible {

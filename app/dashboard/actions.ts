@@ -75,6 +75,7 @@ export async function setClassPreview(form: FormData) {
   if (drafts) jar.set(PREVIEW_DRAFTS_COOKIE, "1", opts);
   else jar.delete(PREVIEW_DRAFTS_COOKIE);
   revalidatePath("/dashboard");
+  revalidatePath("/learn");
 }
 
 /** Back to the learner's own class and published subjects only. */
@@ -83,4 +84,5 @@ export async function clearClassPreview() {
   jar.delete(PREVIEW_GRADE_COOKIE);
   jar.delete(PREVIEW_DRAFTS_COOKIE);
   revalidatePath("/dashboard");
+  revalidatePath("/learn");
 }

@@ -92,20 +92,8 @@ export function ProfileMenu({
           </Link>
           {studentName && (
             <>
-              <Link role="menuitem" href="/badges" className={item} onClick={() => setOpen(false)}>
-                Level and badges
-              </Link>
-              <Link role="menuitem" href="/challenge" className={item} onClick={() => setOpen(false)}>
-                Daily challenge
-              </Link>
-              <Link role="menuitem" href="/friends" className={item} onClick={() => setOpen(false)}>
-                Friends and league
-              </Link>
-              <Link role="menuitem" href="/ready" className={item} onClick={() => setOpen(false)}>
-                Board-ready score and plan
-              </Link>
-              <Link role="menuitem" href="/style" className={item} onClick={() => setOpen(false)}>
-                Avatar and theme
+              <Link role="menuitem" href="/me" className={item} onClick={() => setOpen(false)}>
+                My progress and friends
               </Link>
               <SoundToggle variant="row" />
             </>

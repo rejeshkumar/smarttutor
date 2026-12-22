@@ -29,6 +29,12 @@ const HOME_DONE_TODAY: Lines = {
   ],
 };
 
+const HOME_ALL_DONE: Lines = {
+  english: ["All done for today, {name}! See you tomorrow."],
+  hinglish: ["Aaj ka sab ho gaya, {name}! Kal milte hain."],
+  manglish: ["Innathe ellam kazhinju, {name}! Naale kaanam."],
+};
+
 const HOME_STREAK_DAYS: Lines = {
   english: ["{streak} days in a row, {name}! You're on fire."],
   hinglish: ["{streak} din lagatar, {name}! Ekdum fire ho tum."],
@@ -101,6 +107,7 @@ const CHAT_THINKING: Lines = {
 const PHRASES = {
   homeNew: HOME_NEW,
   homeDoneToday: HOME_DONE_TODAY,
+  homeAllDone: HOME_ALL_DONE,
   homeStreakDays: HOME_STREAK_DAYS,
   homeStreakWaiting: HOME_STREAK_WAITING,
   homeComeback: HOME_COMEBACK,
@@ -145,9 +152,11 @@ export function homeGreeting(
   m: { streak: number; todayActive: boolean; xp: number } | null,
   name: string,
   day: string,
+  allDone = false,
 ): { text: string; mood: BuddyMood } {
   const firstName = name.trim().split(/\s+/)[0] ?? name;
   const vars = { name: firstName, streak: m?.streak ?? 0 };
+  if (allDone) return { text: buddyLine("homeAllDone", style, vars, day), mood: "cheer" };
   if (!m || m.xp === 0) return { text: buddyLine("homeNew", style, vars, day), mood: "wave" };
   if (m.todayActive) {
     // From 3 days on, every other day Tara counts the streak out loud.

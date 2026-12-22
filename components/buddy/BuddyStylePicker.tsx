@@ -52,7 +52,7 @@ export function BuddyStylePicker({
             aria-checked={style === s}
             title={STYLE_LABELS[s].hint}
             onClick={() => pick(s)}
-            className={`min-h-10 rounded-full border px-3.5 py-1.5 text-sm font-medium ${
+            className={`min-h-11 rounded-full border px-3.5 py-1.5 text-sm font-medium ${
               style === s
                 ? "border-amber-500 bg-amber-100 text-amber-900"
                 : "border-slate-200 bg-white text-slate-700 hover:border-amber-300 hover:bg-amber-50"

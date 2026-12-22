@@ -41,8 +41,8 @@ async function Ready({ searchParams }: { searchParams: SearchParams }) {
   if (!student) redirect("/dashboard");
 
   const ready = await loadReadiness(supabase, student, new Date());
-  const header = <AppHeader studentName={active?.displayName} showAdmin={admin} showParent={!learner} />;
-  const back = fromParent ? { href: `/parent?child=${student.id}`, label: "Parent view" } : { href: "/dashboard", label: "Home" };
+  const header = <AppHeader studentName={active?.displayName} showAdmin={admin} showParent={!learner} tab={active && !fromParent ? "practise" : undefined} />;
+  const back = fromParent ? { href: `/parent?child=${student.id}`, label: "Parent view" } : { href: "/practise", label: "Practise" };
 
   return (
     <>
