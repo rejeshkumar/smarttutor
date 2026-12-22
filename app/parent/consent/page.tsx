@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { io } from "next/cache";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { CONSENT_NOTICE, CONSENT_NOTICE_VERSION } from "@/lib/parent/consent";
+import { requireParentOpen } from "@/lib/parent/gate";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { ConsentForm } from "../forms";
 
@@ -15,10 +17,12 @@ export default function ConsentPage() {
 }
 
 async function Consent() {
+  await io(); // the parent PIN unlock ends with time
   const supabase = await createServerSupabase();
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims?.sub;
   if (!userId) redirect("/login");
+  await requireParentOpen(supabase, "/parent/consent");
   const [{ data: profile }, { data: family }] = await Promise.all([
     supabase.from("profiles").select("display_name, role").eq("id", userId).maybeSingle(),
     supabase.from("families").select("consent_status, consent_version").eq("owner_user_id", userId).maybeSingle(),
@@ -29,7 +33,7 @@ async function Consent() {
     <>
       <AppHeader />
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-10">
-        <Link href="/parent" className="text-sm text-brand-700 underline">
+        <Link href="/parent" className="-my-2.5 flex min-h-11 items-center self-start text-sm text-brand-700 underline">
           ← Parent view
         </Link>
         <h1 className="text-2xl font-bold">Parent consent</h1>

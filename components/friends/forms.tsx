@@ -42,8 +42,8 @@ export function CodeCard({ code, name }: { code: string; name: string }) {
     setTimeout(() => setCopied(false), 2000);
   }
   return (
-    <div className="flex flex-col items-center gap-3 rounded-3xl bg-gradient-to-br from-sky-500 to-violet-600 p-5 text-center text-white">
-      <p className="text-sm font-semibold text-white/90">{name}&apos;s friend code</p>
+    <div className="flex flex-col items-center gap-3 rounded-3xl bg-gradient-to-br from-[#0369a1] to-[#6d28d9] p-5 text-center text-white">
+      <p className="text-sm font-semibold text-white">{name}&apos;s friend code</p>
       <p className="font-mono text-4xl font-black tracking-[0.25em] sm:text-5xl" aria-label={code.split("").join(" ")}>
         {code}
       </p>
@@ -55,7 +55,7 @@ export function CodeCard({ code, name }: { code: string; name: string }) {
         <Icon name="share" className="h-5 w-5" />
         {copied ? "Copied!" : "Share my code"}
       </button>
-      <p className="text-xs text-white/80">Only give it to friends you know from school or home.</p>
+      <p className="text-xs text-white">Only give it to friends you know from school or home.</p>
     </div>
   );
 }
@@ -180,7 +180,7 @@ export function FriendsModeForm({ mode, consent }: { mode: "off" | "approve" | "
   return (
     <form action={action} className="flex flex-col gap-2">
       {MODES.map((m) => (
-        <label key={m.value} className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 px-3 py-2 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
+        <label key={m.value} className="flex cursor-pointer min-h-11 items-start gap-3 rounded-xl border border-slate-200 px-3 py-2.5 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
           <input
             type="radio"
             name="mode"
@@ -198,7 +198,7 @@ export function FriendsModeForm({ mode, consent }: { mode: "off" | "approve" | "
       <button
         type="submit"
         disabled={pending}
-        className="self-start rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+        className="min-h-12 self-start rounded-xl bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
       >
         {pending ? "Saving…" : "Save"}
       </button>

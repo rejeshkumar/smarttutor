@@ -1,41 +1,68 @@
 "use client";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { enqueue, type ProgressStatus } from "@/lib/progress/queue";
+import { flushProgress } from "@/lib/progress/send";
 
-export type SaveState = "idle" | "saving" | "saved" | "offline";
+/** "kept": safe on this phone, waiting for signal. "failed": not saved anywhere. */
+export type SaveState = "idle" | "saving" | "saved" | "kept" | "failed";
 
-type Payload = {
-  studentId: string;
-  lessonPageId: string;
-  completionStatus: "in_progress" | "completed";
-};
+/** How often to try again while pages wait. Phones often report a signal they don't have. */
+const RETRY_MS = 15_000;
 
-/** Saves progress to the server with a few retries; reports state for a small status label. */
-export function useProgressSync() {
+/**
+ * Saves progress on the phone first and then on the server, so the learner never waits for the
+ * network. Waiting pages go out when the signal returns, the app comes back to the front, or the
+ * next lesson opens.
+ */
+export function useProgressSync(studentId: string) {
   const [state, setState] = useState<SaveState>("idle");
 
-  const save = useCallback(async (payload: Payload) => {
-    setState("saving");
-    for (let attempt = 0; attempt < 3; attempt++) {
-      try {
-        const res = await fetch("/api/progress", {
+  const flush = useCallback(async () => {
+    const r = await flushProgress(studentId).catch(() => null);
+    if (!r) return setState("failed");
+    if (r.waiting > 0) setState("kept");
+    else if (r.dropped > 0) setState("failed");
+    else if (r.sent > 0) setState("saved");
+  }, [studentId]);
+
+  const save = useCallback(
+    (lessonPageId: string, completionStatus: ProgressStatus) => {
+      setState("saving");
+      if (!enqueue(localStorage, { studentId, lessonPageId, completionStatus }, Date.now())) {
+        // The phone won't store it: send it straight away instead.
+        void fetch("/api/progress", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
+          body: JSON.stringify({ studentId, lessonPageId, completionStatus }),
           keepalive: true,
-        });
-        if (res.ok) {
-          setState("saved");
-          return true;
-        }
-        if (res.status < 500 && res.status !== 429) break; // not retryable
-      } catch {
-        // network error: retry
+        }).then(
+          (res) => setState(res.ok ? "saved" : "failed"),
+          () => setState("failed"),
+        );
+        return;
       }
-      await new Promise((r) => setTimeout(r, 500 * 2 ** attempt));
-    }
-    setState("offline");
-    return false;
-  }, []);
+      void flush();
+    },
+    [studentId, flush],
+  );
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void flush();
+    };
+    window.addEventListener("online", flush);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("online", flush);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [flush]);
+
+  useEffect(() => {
+    if (state !== "kept") return;
+    const id = setInterval(flush, RETRY_MS);
+    return () => clearInterval(id);
+  }, [state, flush]);
 
   return { state, save };
 }

@@ -9,6 +9,12 @@
   they are an adult parent or guardian and types their name. Each grant or withdrawal is kept in
   `consent_records`. Changing `CONSENT_NOTICE_VERSION` asks every parent to consent again.
   Withdrawing deletes the children's own logins and stops weekly emails.
+- **Parent PIN** (optional, migration 0031): a 4-number PIN that locks `/parent`, its settings, the
+  consent page and every parent-only action. `requireParentOpen()` in `lib/parent/gate.ts` checks it on
+  the server. An unlock lasts 10 minutes after the last use, or until "Lock". Five wrong tries (PIN or
+  password) lock both for 15 minutes. Setting, changing or removing the PIN needs the account
+  password, which is also the way back in after forgetting it. The PIN keeps a child who shares the
+  parent's sign-in out of the app's parent pages; it doesn't replace a login of the child's own.
 - **Child logins**: after consent, the parent picks a username and password for a child. Children
   sign in on the normal sign-in page with their username. Behind the scenes each is an auth user
   `<username>@learners.smarttutor.invalid`, created with the Auth admin API and turned into the

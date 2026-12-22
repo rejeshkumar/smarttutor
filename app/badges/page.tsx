@@ -53,7 +53,7 @@ async function Badges() {
     <>
       {header}
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:py-10">
-        <Link href="/dashboard" className="flex items-center gap-1 text-sm font-semibold text-slate-600 hover:text-slate-900">
+        <Link href="/dashboard" className="-my-2.5 flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-slate-600 hover:text-slate-900">
           <Icon name="chevronLeft" className="h-4 w-4" /> Home
         </Link>
 
@@ -66,7 +66,7 @@ async function Badges() {
               <h1 className="text-2xl font-extrabold">
                 Level {lvl.level} · {lvl.title}
               </h1>
-              <p className="text-white/85">
+              <p className="text-white">
                 {m.xp} XP · {lvl.toNext} XP to level {lvl.level + 1}
               </p>
             </div>
@@ -125,7 +125,7 @@ async function Badges() {
                       <ShareButton
                         card={`kind=badge&badge=${b.key}`}
                         text={`I earned the ${b.name} badge on SmartTutor!`}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-violet-700 hover:bg-violet-50"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-violet-700 hover:bg-violet-50"
                       />
                     </>
                   ) : null}

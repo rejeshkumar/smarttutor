@@ -26,7 +26,7 @@ export function ReadyCard({ ready }: { ready: Readiness }) {
           </p>
         )}
         {task ? (
-          <Link href={stepHref(task.step, task.slug)} className="mt-1 flex items-center gap-1 self-start text-sm font-semibold text-brand-700 hover:underline">
+          <Link href={stepHref(task.step, task.slug)} className="flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-brand-700 hover:underline">
             Today: {stepText(task.step)}, {task.subject} Ch {task.number}
             <Icon name="chevronRight" className="h-4 w-4" />
           </Link>
@@ -36,7 +36,7 @@ export function ReadyCard({ ready }: { ready: Readiness }) {
       </div>
       <Link
         href="/ready"
-        className="flex items-center gap-1 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-50"
+        className="flex min-h-11 items-center gap-1 rounded-xl bg-white px-4 text-sm font-semibold text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-50"
       >
         See your plan <Icon name="arrowRight" className="h-4 w-4" />
       </Link>

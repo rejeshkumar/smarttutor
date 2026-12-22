@@ -27,9 +27,9 @@ export async function AppHeader({
     // data-st-theme switches the page's brand colours (app/globals.css).
     <header className="border-b border-slate-200 bg-white" data-st-theme={look?.theme.key}>
       <div
-        className={`mx-auto flex items-center justify-between gap-4 px-4 py-3 sm:px-6 ${wide ? "max-w-7xl" : "max-w-5xl"}`}
+        className={`mx-auto flex items-center justify-between gap-4 px-4 py-2 sm:px-6 ${wide ? "max-w-7xl" : "max-w-5xl"}`}
       >
-        <Link href="/dashboard" className="font-bold text-brand-700">
+        <Link href="/dashboard" className="flex min-h-11 items-center font-bold text-brand-700">
           SmartTutor
         </Link>
         <ProfileMenu

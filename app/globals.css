@@ -2,6 +2,10 @@
 
 @theme {
   --font-sans: var(--font-lexend), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  /* Smallest text a child reads: 14px. Admin tables and printed sheets use the denser 12px
+     (.dense-text and @media print, below). */
+  --text-xs: 0.875rem;
+  --text-xs--line-height: calc(1.25 / 0.875);
   --color-brand-50: #eef6ff;
   --color-brand-100: #d9eaff;
   --color-brand-600: #2563eb;
@@ -14,6 +18,8 @@
   --color-maths-600: #6b4cf6;
   --color-maths-700: #5534d9;
 }
+
+.dense-text { --text-xs: 0.75rem; --text-xs--line-height: calc(1 / 0.75); }
 
 :focus-visible {
   outline: 3px solid var(--color-brand-600);
@@ -292,6 +298,7 @@ body:has([data-st-theme]:not([data-st-theme="ocean"])) {
   @page { size: A4 landscape; margin: 7mm; }
   html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   /* Tailwind sizes are in rem, so a smaller root font shrinks the whole sheet to fit the page. */
+  :root { --text-xs: 0.75rem; --text-xs--line-height: calc(1 / 0.75); }
   html:has(.summary-print) { font-size: 10.5px; }
   .summary-print { gap: 6px; }
   .summary-print .summary-columns { columns: 3; column-gap: 8px; }

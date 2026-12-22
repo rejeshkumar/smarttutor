@@ -108,7 +108,7 @@ export function PaperMaker({ studentId, subjects }: { studentId: string; subject
           <button
             type="button"
             onClick={() => setPicked(all ? [] : subject.chapters.map((c) => c.id))}
-            className="text-sm font-medium text-brand-700 underline"
+            className="-my-2 min-h-11 px-2 text-sm font-medium text-brand-700 underline"
           >
             {all ? "Clear" : "Whole book"}
           </button>

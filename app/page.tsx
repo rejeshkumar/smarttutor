@@ -17,7 +17,7 @@ export default function Home() {
         >
           Sign in or create a family account
         </Link>
-        <Link href="/pricing" className="font-semibold text-brand-700 underline underline-offset-4">
+        <Link href="/pricing" className="inline-flex min-h-11 items-center font-semibold text-brand-700 underline underline-offset-4">
           {PILOT_FREE ? "Free during the pilot" : `${rupees(PLAN.monthlyRupees)} a month`} · see pricing
         </Link>
       </div>

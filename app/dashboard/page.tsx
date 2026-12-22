@@ -28,6 +28,7 @@ import { ReadyCard } from "@/components/ready/ReadyCard";
 import { PapersCard } from "@/components/papers/PapersCard";
 import { isMathsSubject, isScienceSubject } from "@/lib/exam/subject-style";
 import { loadReadiness, type Readiness } from "@/lib/ready/load";
+import { SendWaitingPages } from "@/components/lesson/SendWaitingPages";
 import { AddStudentForm } from "./AddStudentForm";
 import { PlacesPrompt } from "./PlacesPrompt";
 import { ContinueCard } from "./ContinueCard";
@@ -347,6 +348,7 @@ async function Dashboard() {
           </section>
         )}
       </main>
+      {active && <SendWaitingPages studentId={active.id} />}
       {active && motivation && !previewing && <CelebrateOnce studentId={active.id} m={motivation} />}
     </>
   );

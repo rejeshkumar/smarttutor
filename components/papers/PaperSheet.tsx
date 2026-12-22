@@ -155,7 +155,7 @@ export function PaperSheet({ paperId, title, totalMarks, minutes, started, canSi
   if (stage === "intro" || stage === "loading") {
     return (
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-6">
-        <Link href="/papers" className="flex items-center gap-1 text-sm text-brand-700">
+        <Link href="/papers" className="-my-2.5 flex min-h-11 items-center gap-1 self-start text-sm text-brand-700">
           <Icon name="chevronLeft" className="h-4 w-4" /> All papers
         </Link>
         <div className="flex flex-col gap-1">

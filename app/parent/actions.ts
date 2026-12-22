@@ -7,6 +7,7 @@ import { emailConfigured } from "@/lib/email/resend";
 import { sendWeeklySummary, siteUrl } from "@/lib/email/weekly-send";
 import { createLoginErrorMessage, LearnerPassword, LearnerUsername, learnerEmail } from "@/lib/learners/login";
 import { CONSENT_NOTICE_VERSION } from "@/lib/parent/consent";
+import { requireParentOpen } from "@/lib/parent/gate";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -14,11 +15,13 @@ export type FormState = { error?: string; ok?: string };
 
 const NO_SERVER_KEY = "Child logins are not switched on yet: the server needs SUPABASE_SECRET_KEY.";
 
+/** The signed-in parent, with Parent view unlocked. */
 async function signedIn() {
   const supabase = await createServerSupabase();
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
   if (!userId) redirect("/login");
+  await requireParentOpen(supabase);
   return { supabase, userId };
 }
 
