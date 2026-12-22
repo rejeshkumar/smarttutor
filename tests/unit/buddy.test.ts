@@ -29,6 +29,13 @@ describe("buddy lines", () => {
     expect(buddyLine("homeDoneToday", "hinglish", { name: "Ravi", streak: 4 }, "2026-12-11")).toBe(a);
   });
 
+  it("says the day is done in every style", () => {
+    for (const style of BUDDY_STYLES) {
+      const g = homeGreeting(style, { streak: 3, todayActive: true, xp: 90 }, "Asha Nair", "d", true);
+      expect(g.text).toBe(buddyLine("homeAllDone", style, { name: "Asha" }));
+    }
+  });
+
   it("greets by first name and follows the streak", () => {
     expect(homeGreeting("english", null, "Asha Nair", "d").text).toContain("Asha");
     expect(homeGreeting("english", null, "Asha Nair", "d").text).not.toContain("Nair");

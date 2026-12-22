@@ -31,7 +31,7 @@ async function Badges() {
   const [active, admin, learner] = await Promise.all([getActiveStudent(supabase), isAdmin(supabase), isLearnerAccount(supabase)]);
   if (!active) redirect("/dashboard");
   const m = await loadMotivation(supabase, active.id);
-  const header = <AppHeader studentId={active.id} studentName={active.displayName} showAdmin={admin} showParent={!learner} />;
+  const header = <AppHeader studentId={active.id} studentName={active.displayName} showAdmin={admin} showParent={!learner} tab="me" />;
   if (!m) {
     return (
       <>
@@ -53,8 +53,8 @@ async function Badges() {
     <>
       {header}
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:py-10">
-        <Link href="/dashboard" className="-my-2.5 flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-slate-600 hover:text-slate-900">
-          <Icon name="chevronLeft" className="h-4 w-4" /> Home
+        <Link href="/me" className="-my-2.5 flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-slate-600 hover:text-slate-900">
+          <Icon name="chevronLeft" className="h-4 w-4" /> Me
         </Link>
 
         <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-violet-600 to-indigo-700 p-6 text-white shadow-xl">

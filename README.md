@@ -56,7 +56,10 @@ Create a family account on `/login`, add a child, then open Chapter 7.
 ```
 app/
   login/                 sign in / create family account (server actions)
-  dashboard/             learners + chapter list with progress
+  dashboard/             Home: one next step and today's short list
+  learn/                 Learn tab: chapters with progress
+  practise/              Practise tab: revision, challenge, board-style papers, study plan
+  me/                    Me tab: streak, level, friends, avatar, Tara's language, sounds
   learn/[chapterSlug]/   lesson player (resumes last page)
   api/me                 GET profile, linked students, entitlements
   api/curriculum         GET published curriculum tree

@@ -32,10 +32,10 @@ async function Style() {
 
   return (
     <>
-      <AppHeader studentId={active.id} studentName={active.displayName} showAdmin={admin} showParent={!learner} />
+      <AppHeader studentId={active.id} studentName={active.displayName} showAdmin={admin} showParent={!learner} tab="me" />
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:py-10">
-        <Link href="/dashboard" className="-my-2.5 flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-slate-600 hover:text-slate-900">
-          <Icon name="chevronLeft" className="h-4 w-4" /> Home
+        <Link href="/me" className="-my-2.5 flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-slate-600 hover:text-slate-900">
+          <Icon name="chevronLeft" className="h-4 w-4" /> Me
         </Link>
         <StylePicker
           studentId={active.id}
