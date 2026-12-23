@@ -24,6 +24,11 @@ export type BankChapter = {
   three: BankWritten[];
   five: BankWritten[];
   cases: BankCase[];
+  /**
+   * Class 10 Maths: the harder questions, by their number in each list (from 1, as in question ids).
+   * A Maths Basic paper uses them only after the direct ones.
+   */
+  stretch?: Partial<Record<"mcq" | "ar" | "two" | "three" | "five", number[]>>;
 };
 
 const HALVES: Record<string, number> = { "½": 0.5, "1": 1, "1½": 1.5, "2": 2, "2½": 2.5, "3": 3 };

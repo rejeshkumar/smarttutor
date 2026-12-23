@@ -29,6 +29,7 @@ type Picked<T> = { id: string; chapter: number; question: T };
 
 /**
  * @param used how many times this learner has already had each question (by bank id)
+ * @param level Class 10 Maths Basic takes the harder questions only after the direct ones
  * @returns null when the picked chapters don't have enough questions for the paper
  */
 export function paperFromBank(
@@ -36,13 +37,17 @@ export function paperFromBank(
   sources: BankSource[],
   used: ReadonlyMap<string, number>,
   rand: () => number = Math.random,
+  level: "standard" | "basic" | null = null,
 ): { paper: BoardPaper; key: PaperKey } | null {
   // Every chapter's questions of each kind, least used first and otherwise in random order.
   const decks = new Map<string, Picked<unknown>[]>();
   for (const s of sources) {
     for (const kind of ["mcq", "ar", "two", "three", "five", "cases"] as const) {
       const all = (s.bank[kind] as unknown[]).map((question, i) => ({ id: `${s.code}-${kind}-${i + 1}`, chapter: s.number, question }));
-      decks.set(`${s.id}:${kind}`, shuffle(all, rand).sort((a, b) => (used.get(a.id) ?? 0) - (used.get(b.id) ?? 0)));
+      // On a Basic paper a harder question counts as if it had been used once already.
+      const harder = new Set((level === "basic" && kind !== "cases" ? (s.bank.stretch?.[kind] ?? []) : []).map((n) => `${s.code}-${kind}-${n}`));
+      const turns = (id: string) => (used.get(id) ?? 0) + (harder.has(id) ? 1 : 0);
+      decks.set(`${s.id}:${kind}`, shuffle(all, rand).sort((a, b) => turns(a.id) - turns(b.id)));
     }
   }
   const groupOf = new Map(sources.map((s) => [s.id, s.group]));
