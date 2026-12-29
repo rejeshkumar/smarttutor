@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { LoginForm } from "./LoginForm";
+import Link from "next/link";
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
@@ -11,6 +12,11 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       <Suspense fallback={<LoginForm />}>
         <LoginFormWithNext searchParams={searchParams} />
       </Suspense>
+      <p className="text-xs text-slate-500">
+        By creating an account you agree to our{" "}
+        <Link href="/terms" className="underline">Terms of Use</Link> and{" "}
+        <Link href="/privacy" className="underline">Privacy Policy</Link>.
+      </p>
     </main>
   );
 }

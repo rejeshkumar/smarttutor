@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import { PILOT_FREE, PLAN, rupees } from "@/lib/pricing/plan";
+import { LegalLinks } from "@/components/legal/LegalPage";
 
 export const metadata: Metadata = {
   title: "Pricing · SmartTutor",
@@ -111,6 +112,7 @@ export default function PricingPage() {
           </details>
         ))}
       </section>
+      <LegalLinks />
     </main>
   );
 }

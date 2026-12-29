@@ -1,6 +1,6 @@
 import "server-only";
 import { emailConfigured, sendEmail } from "@/lib/email/resend";
-import { createAdminSupabase } from "@/lib/supabase/admin";
+import { adminAlertRecipients, escapeHtml } from "@/lib/email/admin-recipients";
 import { AiProviderError } from "./types";
 
 /** Don't send the same alert more often than this (per server instance). */
@@ -9,25 +9,6 @@ let lastSentAt = 0;
 
 export function isOutOfCredit(e: unknown): e is AiProviderError {
   return e instanceof AiProviderError && e.reason === "out_of_credit";
-}
-
-/**
- * Who hears that the AI is out of credit: AI_ALERT_EMAIL if set, otherwise every admin account.
- */
-async function alertRecipients(): Promise<string[]> {
-  const fixed = process.env.AI_ALERT_EMAIL?.split(",").map((s) => s.trim()).filter(Boolean);
-  if (fixed && fixed.length > 0) return fixed;
-  const admin = createAdminSupabase();
-  if (!admin) return [];
-  const { data: admins, error } = await admin.from("profiles").select("id").eq("role", "admin");
-  if (error || !admins) {
-    console.error("credit alert: read admins failed", error);
-    return [];
-  }
-  const emails = await Promise.all(
-    admins.map(async (a) => (await admin.auth.admin.getUserById(a.id)).data.user?.email ?? null),
-  );
-  return emails.filter((e): e is string => Boolean(e) && !e!.endsWith(".invalid"));
 }
 
 /**
@@ -46,7 +27,7 @@ export async function alertOutOfCredit(error: AiProviderError, where: string): P
       return;
     }
     lastSentAt = now;
-    const to = await alertRecipients();
+    const to = await adminAlertRecipients("AI_ALERT_EMAIL");
     const site = process.env.NEXT_PUBLIC_SITE_URL ?? "SmartTutor";
     const text = `SmartTutor's AI has run out of credit, so it can't answer right now.
 
@@ -71,6 +52,3 @@ ${site}`;
   }
 }
 
-function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-}
