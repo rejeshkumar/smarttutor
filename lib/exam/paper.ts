@@ -27,7 +27,7 @@ export function answerHint(marks: number): string {
 
 export type MarkingPoint = { point: string; marks: number };
 
-export const MarkingPoints = z.array(z.object({ point: z.string().trim().min(1).max(500), marks: z.number().positive().max(5) })).min(1).max(8);
+export const MarkingPoints = z.array(z.object({ point: z.string().trim().min(1).max(500), marks: z.number().positive().max(5) })).min(1).max(12);
 
 /**
  * Make a marking scheme add up to the question's marks: round each point to halves, then take

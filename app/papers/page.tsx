@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/layout/AppHeader";
+import { GuessPapersCard } from "@/components/papers/GuessPapersCard";
 import { PaperMaker } from "@/components/papers/PaperMaker";
 import { Icon } from "@/components/ui/Icon";
 import { previewIncludesDrafts } from "@/lib/curriculum/preview";
@@ -11,6 +12,8 @@ import { formatMarks, percent } from "@/lib/exam/paper";
 import { isMathsSubject, isScienceSubject } from "@/lib/exam/subject-style";
 import { bankChapter } from "@/lib/papers/bank";
 import { bankCounts } from "@/lib/papers/from-bank";
+import { guessNumber } from "@/lib/papers/guess";
+import { loadGuessPapers } from "@/lib/papers/guess-server";
 import { getActiveStudent, isLearnerAccount, listAccessibleStudents } from "@/lib/students/active";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -45,8 +48,16 @@ async function Papers({ searchParams }: { searchParams: Promise<Record<string, s
   if (!student) redirect("/dashboard");
   const forChild = !learner && student.authUserId !== null && student.authUserId !== claims.claims.sub;
 
-  const [curriculum, { data: papers }] = await Promise.all([
+  const [curriculum, guessPapers, { data: guessTries }, { data: papers }] = await Promise.all([
     listCurriculum(supabase, { grade: student.gradeLevel, includeDrafts }),
+    loadGuessPapers(supabase, student.gradeLevel),
+    supabase
+      .from("board_style_papers")
+      .select("id, started_at, submitted_at, score, total_marks, bank:paper->bank")
+      .eq("student_id", student.id)
+      .like("paper->bank->>0", "guess-%")
+      .order("created_at", { ascending: false })
+      .limit(100),
     supabase
       .from("board_style_papers")
       .select("id, title, total_marks, duration_minutes, created_at, started_at, submitted_at, score, marked_at, set_by")
@@ -68,6 +79,22 @@ async function Papers({ searchParams }: { searchParams: Promise<Record<string, s
       }),
     }));
 
+  const science = subjects.find((s) => s.style === "science");
+  // The newest try at each guess paper: open to go on with, or its marks.
+  const guessRows = guessPapers.map((g) => {
+    const tries = (guessTries ?? []).filter((t) => guessNumber(t.bank) === g.number);
+    const last = tries[0];
+    const open = last && !last.submitted_at ? { id: last.id, started: last.started_at !== null } : null;
+    const done = tries.find((t) => t.submitted_at);
+    return {
+      number: g.number,
+      title: g.title,
+      questions: g.questions.length,
+      open,
+      done: done ? { id: done.id, score: done.score === null ? null : `${formatMarks(Number(done.score))} / ${done.total_marks}` } : null,
+    };
+  });
+
   return (
     <>
       <AppHeader studentId={active?.id} studentName={active?.displayName} showParent={!learner} tab={active && !forChild ? "practise" : undefined} />
@@ -83,6 +110,10 @@ async function Papers({ searchParams }: { searchParams: Promise<Record<string, s
             {forChild ? ` This paper will be for ${student.displayName} to sit on their own login.` : ""}
           </p>
         </div>
+
+        {science && guessRows.length > 0 && (
+          <GuessPapersCard studentId={student.id} subjectId={science.id} forChild={forChild} papers={guessRows} />
+        )}
 
         {subjects.length === 0 ? (
           <p className="rounded-2xl border border-slate-200 bg-white p-5 text-slate-700">

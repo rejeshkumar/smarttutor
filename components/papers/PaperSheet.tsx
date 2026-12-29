@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { addPaperPhoto, markPaper, paperPhotoLinks, removePaperPhoto } from "@/app/papers/actions";
 import { AnswerPhotos, type Photo, type PhotoActions } from "@/components/exam/AnswerPhotos";
+import { RichText } from "@/components/papers/RichText";
 import { Icon } from "@/components/ui/Icon";
 import { clock, secondsLeft } from "@/lib/exam/paper";
 import { blueprintFor, generalInstructions, isPaperSize } from "@/lib/papers/blueprint";
@@ -283,13 +284,13 @@ export function PaperSheet({ paperId, title, totalMarks, minutes, started, canSi
             {s.blocks.map(({ number, items, case: c }) =>
               c ? (
                 <article key={number} className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-                  <div className="flex gap-3">
+                  <div className="flex flex-wrap gap-x-3 gap-y-2 sm:flex-nowrap">
                     <span className="shrink-0 font-semibold text-slate-500">{c.number}.</span>
-                    <div className="flex-1">
+                    <div className="order-3 min-w-0 basis-full sm:order-none sm:flex-1 sm:basis-0">
                       <p className="font-semibold">{c.title}</p>
-                      <p className="mt-1 leading-relaxed whitespace-pre-line text-slate-800">{c.stem}</p>
+                      <RichText text={c.stem} className="mt-1 text-slate-800" />
                     </div>
-                    <span className="shrink-0 self-start rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">4 marks</span>
+                    <span className="ml-auto shrink-0 self-start rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">4 marks</span>
                   </div>
                   {items.map((i) => (
                     <Question key={i.id} item={i} {...{ answers, answer, flush, photos, setPhotos, paperId: paper.id }} />
@@ -369,27 +370,24 @@ function Question({
   const label = item.part ? `(${item.part})` : `${item.number}.`;
   const choseOr = answers[orKey(item.id)] === "B";
   const marks = (
-    <span className="shrink-0 self-start rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
+    <span className="ml-auto shrink-0 self-start rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
       {item.marks} {item.marks === 1 ? "mark" : "marks"}
     </span>
   );
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex gap-3">
+      {/* On a phone the number and marks share a line, so tables and diagrams get the full width. */}
+      <div className="flex flex-wrap gap-x-3 gap-y-2 sm:flex-nowrap">
         <span className="shrink-0 font-semibold text-slate-500">{label}</span>
-        <div className="flex flex-1 flex-col gap-2">
+        <div className="order-3 flex min-w-0 basis-full flex-col gap-2 sm:order-none sm:flex-1 sm:basis-0">
           {item.or_prompt ? (
             <>
-              <p className={`leading-relaxed whitespace-pre-line ${choseOr ? "text-slate-500" : "font-medium"}`}>
-                <span className="font-semibold">(A)</span> {item.prompt}
-              </p>
+              <RichText text={item.prompt} lead={<span className="font-semibold">(A)</span>} className={choseOr ? "text-slate-500" : "font-medium"} />
               <p className="text-center text-xs font-bold tracking-widest text-slate-500">OR</p>
-              <p className={`leading-relaxed whitespace-pre-line ${choseOr ? "font-medium" : "text-slate-500"}`}>
-                <span className="font-semibold">(B)</span> {item.or_prompt}
-              </p>
+              <RichText text={item.or_prompt} lead={<span className="font-semibold">(B)</span>} className={choseOr ? "font-medium" : "text-slate-500"} />
             </>
           ) : (
-            <p className="font-medium leading-relaxed whitespace-pre-line">{item.prompt}</p>
+            <RichText text={item.prompt} className="font-medium" />
           )}
         </div>
         {marks}

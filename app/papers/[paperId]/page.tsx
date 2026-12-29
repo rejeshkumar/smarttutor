@@ -8,6 +8,7 @@ import { McqReview, WrittenReview } from "@/components/exam/Review";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { HomeMarkSteps, HomeMarking } from "@/components/papers/HomeMarking";
 import { PaperSheet } from "@/components/papers/PaperSheet";
+import { RichText } from "@/components/papers/RichText";
 import { Icon } from "@/components/ui/Icon";
 import { aiProvider } from "@/lib/ai/provider";
 import { formatMarks, gradeBand, isBlankAnswer, parseMarking, percent } from "@/lib/exam/paper";
@@ -202,14 +203,14 @@ async function Paper({
                       <p className="font-semibold">
                         {c.number}. {c.title}
                       </p>
-                      <p className="mt-1 text-sm leading-relaxed whitespace-pre-line text-slate-700">{c.stem}</p>
+                      <RichText text={c.stem} className="mt-1 text-sm text-slate-700" />
                     </div>
                   )}
                   <article className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-                    <div className="flex gap-3">
+                    <div className="flex flex-wrap gap-x-3 gap-y-2 sm:flex-nowrap">
                       <span className="shrink-0 font-semibold text-slate-500">{i.part ? `${i.number} (${i.part})` : `${i.number}.`}</span>
-                      <div className="flex-1">
-                        <p className="font-medium leading-relaxed whitespace-pre-line">{useOr ? i.or_prompt : i.prompt}</p>
+                      <div className="order-3 min-w-0 basis-full sm:order-none sm:flex-1 sm:basis-0">
+                        <RichText text={(useOr ? i.or_prompt : i.prompt) ?? ""} className="font-medium" />
                         {i.or_prompt && (
                           <p className="mt-1 text-xs text-slate-500">
                             {useOr ? "You answered the OR question (B)." : "You answered question (A); there was an OR choice."}
@@ -218,7 +219,7 @@ async function Paper({
                         <p className="mt-1 text-xs text-slate-500">Chapter {i.chapter}</p>
                       </div>
                       <span
-                        className={`shrink-0 self-start rounded-full px-2 py-0.5 text-xs font-semibold ${
+                        className={`ml-auto shrink-0 self-start rounded-full px-2 py-0.5 text-xs font-semibold ${
                           got === null ? "bg-slate-100 text-slate-600" : got >= i.marks ? "bg-emerald-50 text-emerald-800" : got > 0 ? "bg-amber-50 text-amber-800" : "bg-orange-50 text-orange-800"
                         }`}
                       >

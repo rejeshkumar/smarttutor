@@ -429,6 +429,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"guess_papers": {
+                  Row: {
+                    "content": NonNullable<Json>,"created_at": string,"grade": string,"id": string,"number": number,"status": string,"subject": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content": NonNullable<Json>,"created_at"?: string,"grade": string,"id"?: string,"number": number,"status"?: string,"subject": string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "content"?: NonNullable<Json>,"created_at"?: string,"grade"?: string,"id"?: string,"number"?: number,"status"?: string,"subject"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"learning_time_daily": {
                   Row: {
                     "day": string,"seconds": number,"student_id": string,"updated_at": string

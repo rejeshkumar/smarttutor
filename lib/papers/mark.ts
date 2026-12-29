@@ -10,6 +10,7 @@ import { downloadPhotos, parseAnswerPhotos } from "@/lib/exam/photos";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import type { ServerSupabase } from "@/lib/supabase/server";
 import { answeredOr, isWrittenKey, itemLabel, markedAtHome, parseKey, parsePaper, settleHomeMarks } from "./paper";
+import { plainText } from "./rich-text";
 
 export type MarkResult = { ok: true } | { ok: false; error: string };
 
@@ -75,7 +76,7 @@ export async function markBoardPaper(supabase: ServerSupabase, paperId: string):
     toMark.push({
       id: item.id,
       marks: item.marks,
-      prompt: c ? `Case study "${c.title}": ${c.stem}\n${prompt}` : prompt,
+      prompt: plainText(c ? `Case study "${c.title}": ${c.stem}\n${prompt}` : prompt),
       modelAnswer: useOr ? k.or!.model_answer : k.model_answer,
       scheme,
       answer: typed,

@@ -6,7 +6,7 @@ import { aiProvider } from "@/lib/ai/provider";
 import { AiProviderError } from "@/lib/ai/types";
 import { previewIncludesDrafts } from "@/lib/curriculum/preview";
 import { isMathsSubject, isScienceSubject } from "@/lib/exam/subject-style";
-import { createAdminSupabase } from "@/lib/supabase/admin";
+import { createAdminSupabase, type AdminSupabase } from "@/lib/supabase/admin";
 import type { ServerSupabase } from "@/lib/supabase/server";
 import { blueprintFor, chaptersLabel, generalInstructions, planSlots, type PaperLevel, type PaperSize } from "./blueprint";
 import { bankChapter } from "./bank";
@@ -154,18 +154,48 @@ export async function makeBoardPaper(supabase: ServerSupabase, input: MakePaperI
   }
 
   const title = `${subject.subject} · ${chaptersLabel(chapters.map((c) => c.chapter_number))} · ${total} marks${level === "basic" ? " (Basic)" : ""}`;
+  return savePaper(admin, {
+    studentId: student.id,
+    setBy: userId,
+    subjectId: subject.id,
+    chapterIds: chapters.map((c) => c.id),
+    title,
+    level,
+    total,
+    minutes,
+    paper: { ...written.paper, layout },
+    key: written.key,
+  });
+}
+
+/** Save a new paper with its answer key. The caller has checked who is asking. */
+export async function savePaper(
+  admin: AdminSupabase,
+  p: {
+    studentId: string;
+    setBy: string;
+    subjectId: string;
+    chapterIds: string[];
+    title: string;
+    level: PaperLevel;
+    total: number;
+    minutes: number;
+    paper: BoardPaper;
+    key: PaperKey;
+  },
+): Promise<MakePaperResult> {
   const { data: saved, error } = await admin
     .from("board_style_papers")
     .insert({
-      student_id: student.id,
-      set_by: userId,
-      curriculum_version_id: subject.id,
-      chapter_ids: chapters.map((c) => c.id),
-      title,
-      level,
-      total_marks: total,
-      duration_minutes: minutes,
-      paper: { ...written.paper, layout },
+      student_id: p.studentId,
+      set_by: p.setBy,
+      curriculum_version_id: p.subjectId,
+      chapter_ids: p.chapterIds,
+      title: p.title,
+      level: p.level,
+      total_marks: p.total,
+      duration_minutes: p.minutes,
+      paper: p.paper,
     })
     .select("id")
     .single();
@@ -173,7 +203,7 @@ export async function makeBoardPaper(supabase: ServerSupabase, input: MakePaperI
     console.error("board paper: save failed", error);
     return { ok: false, error: "Couldn't save the paper. Please try again." };
   }
-  const { error: keyError } = await admin.from("board_style_paper_keys").insert({ paper_id: saved.id, key: written.key });
+  const { error: keyError } = await admin.from("board_style_paper_keys").insert({ paper_id: saved.id, key: p.key });
   if (keyError) {
     console.error("board paper: save key failed", keyError);
     await admin.from("board_style_papers").delete().eq("id", saved.id);
