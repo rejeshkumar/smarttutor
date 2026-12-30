@@ -1,3 +1,4 @@
+import { RichText } from "@/components/papers/RichText";
 import { Icon } from "@/components/ui/Icon";
 import { formatMarks, parseMarkingPoints } from "@/lib/exam/paper";
 
@@ -139,7 +140,9 @@ export function WrittenReview({
             <Icon name="chevronRight" className="h-4 w-4 transition group-open:rotate-90" />
             Model answer
           </summary>
-          <p className="px-3 pb-3 leading-relaxed whitespace-pre-line text-slate-700">{keyItem.model_answer}</p>
+          <div className="px-3 pb-3">
+            <RichText text={keyItem.model_answer} className="text-slate-700" />
+          </div>
         </details>
       )}
       {marker}

@@ -198,7 +198,7 @@ export function scienceMixSummary(total: PaperSize): string {
 }
 
 /** General instructions printed on the paper, in the board's words (2026 Science). */
-export function scienceInstructions(plan: Pick<SciencePlan, "sections">): string[] {
+export function scienceInstructions(plan: { sections: Pick<ScienceSection, "id" | "name" | "marks" | "questions">[] }): string[] {
   const count = plan.sections.reduce((n, s) => n + s.questions, 0);
   const ranges: string[] = [];
   let first = 1;

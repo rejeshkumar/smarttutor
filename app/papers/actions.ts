@@ -1,6 +1,8 @@
 "use server";
 import { z } from "zod";
 import { isPaperSize } from "@/lib/papers/blueprint";
+import { practiceAnswer, type PracticeAnswer } from "@/lib/papers/guess";
+import { loadGuessPapers, makeGuessPaper } from "@/lib/papers/guess-server";
 import { makeBoardPaper, type MakePaperResult } from "@/lib/papers/make";
 import { markBoardPaper, markPaperAtHome, type MarkResult } from "@/lib/papers/mark";
 import { parsePaper } from "@/lib/papers/paper";
@@ -34,6 +36,26 @@ export async function makePaper(input: unknown): Promise<MakePaperResult> {
   return makeBoardPaper(supabase, { ...parsed.data, marks });
 }
 
+/** Open a guess paper for a learner to sit: a new try, or the one they haven't handed in yet. */
+export async function startGuessPaper(input: unknown): Promise<MakePaperResult> {
+  const parsed = z.object({ studentId: z.uuid(), subjectId: z.uuid(), number: z.number().int().min(1).max(50) }).safeParse(input);
+  if (!parsed.success) return { ok: false, error: "That guess paper wasn't found." };
+  return makeGuessPaper(await createServerSupabase(), parsed.data);
+}
+
+/**
+ * The answer to one guess question a learner is practising, once they ask for it. Nothing is
+ * saved. The learner's class decides which papers they may see, as on the page itself.
+ */
+export async function revealGuessAnswer(input: unknown): Promise<PracticeAnswer | null> {
+  const parsed = z.object({ studentId: z.uuid(), ref: z.string().regex(/^\d{1,2}-\d{1,2}$/) }).safeParse(input);
+  if (!parsed.success) return null;
+  const supabase = await createServerSupabase();
+  const { data: student } = await supabase.from("students").select("grade_level").eq("id", parsed.data.studentId).maybeSingle();
+  if (!student) return null;
+  return practiceAnswer(await loadGuessPapers(supabase, student.grade_level), parsed.data.ref);
+}
+
 /** Mark a handed-in paper's written answers (the learner, a parent or a teacher). */
 export async function markPaper(paperId: string): Promise<MarkResult> {
   const id = z.uuid().safeParse(paperId);
@@ -45,7 +67,7 @@ export async function markPaper(paperId: string): Promise<MarkResult> {
 /** Save the marks the learner or a parent gave each step of the written answers. No AI. */
 export async function saveHomeMarks(paperId: string, given: unknown): Promise<MarkResult> {
   const input = z
-    .object({ id: z.uuid(), given: z.record(z.string().max(10), z.array(z.number().min(0).max(5)).max(8)) })
+    .object({ id: z.uuid(), given: z.record(z.string().max(10), z.array(z.number().min(0).max(5)).max(12)) })
     .safeParse({ id: paperId, given });
   if (!input.success) return { ok: false, error: "Those marks couldn't be saved. Please try again." };
   const supabase = await createServerSupabase();

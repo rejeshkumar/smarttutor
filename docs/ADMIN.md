@@ -211,3 +211,18 @@ Subject page → **Past board exam papers** (`/admin/subjects/<id>/board-papers`
 3. **Read with AI** splits each paper into questions with the marking-scheme answer and matches each to a chapter and section. Everything is a draft.
 4. Review on **Board exam questions**, then publish. Learners see published questions at the end of their section and under "Past board questions" in the chapter contents, with the year, marks and a CBSE credit. Repeats (same question in several sets or years) show once, with every year.
 5. Chapters without sections get chapter-level matches. Once a chapter is drafted, **Match to sections** places those questions (questions already in a section are left alone).
+
+## Guess papers (most expected questions)
+
+Admin → **Guess papers** (`/admin/guess-papers`, migration 0032). Ready-made 80-mark papers that learners
+of the class find on Board-style papers. They sit a paper in full, marked at home step by step like papers
+from the question bank, or practise its questions chapter by chapter. No AI credits are used unless
+someone asks for AI marking.
+
+- Upload the papers as one `.json` file. The whole file is checked first (marks, marking steps, chapter
+  names, figures) and nothing is saved if anything is wrong. The format is in `lib/papers/guess.ts`; tables and
+  diagrams inside text are described in `lib/papers/rich-text.ts`.
+- New papers are drafts. Publish them one by one or all together; **Hide** takes a paper back.
+- Uploading a paper with the same number replaces it. Papers learners have already sat keep their own copy.
+- The questions and answers live only in the database. **Never commit a papers file: this repository is
+  public.** Only the server reads the table; learners get an answer once they ask for it.

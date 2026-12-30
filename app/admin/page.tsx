@@ -39,6 +39,12 @@ async function Classes({ searchParams }: { searchParams: Promise<Record<string, 
         </p>
       </div>
 
+      <p>
+        <Link href="/admin/guess-papers" className="font-medium text-brand-700 underline">
+          Guess papers (most expected questions) →
+        </Link>
+      </p>
+
       <nav aria-label="Classes" className="flex flex-wrap gap-2">
         {GRADES.map((g) => (
           <Link
